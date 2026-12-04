@@ -50,7 +50,7 @@ export const autoSubmitQuiz = async ({
       });
       return;
     }
-
+    
     // --- Tính điểm ---
     setSaving(true);
 
@@ -137,9 +137,10 @@ export const autoSubmitQuiz = async ({
     setSubmitted(true);
 
     // --- Tính thời gian ---
-    // --- Auto submit => thời gian làm bài chính là timeLimit ---
-    const timeLimitMinutes = Number(configData?.timeLimit || 0);
-    const durationStr = `${String(timeLimitMinutes).padStart(2, "0")}:00`;
+    const durationSec = startTime
+      ? Math.floor((Date.now() - startTime) / 1000)
+      : 0;
+    const durationStr = formatTime(durationSec);
 
     // --- PDF cho KTDK ---
     const hocKi = window.currentHocKi || "GKI";
@@ -263,21 +264,32 @@ export const autoSubmitQuiz = async ({
     setOpenResultDialog(true);
 
     // ------------------- FIRESTORE -------------------
+    // =========================
+    // KIỂM TRA ĐỊNH KỲ
+    // =========================
 
-    // ❗ Nếu là kiểm tra định kỳ
     if (kiemTraDinhKi) {
       const classKey = studentClass.replace(".", "_");
-      const subjectKey = config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
-      const termDoc = mapHocKyToDocKey(configData?.hocKy || "Giữa kỳ I");
+      const subjectKey =
+        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
-      const hsRef = doc(db, `DATA_${namHocKey}`, classKey, "HOCSINH", studentId);
+      const termDoc = mapHocKyToDocKey(
+        configData?.hocKy || "Giữa kỳ I"
+      );
+
+      const hsRef = doc(
+        db,
+        `DATA_${namHocKey}`,
+        classKey,
+        "HOCSINH",
+        studentId
+      );
 
       await updateDoc(hsRef, {
         [`${subjectKey}.ktdk.${termDoc}.lyThuyet`]: total,
-        //[`${subjectKey}.ktdk.${termDoc}.tongCong`]: total,
         [`${subjectKey}.ktdk.${termDoc}.lyThuyetPhanTram`]: phanTram,
-        [`${subjectKey}.ktdk.${termDoc}.ngayKiemTra`]: ngayKiemTra,          // thêm ngày
-        [`${subjectKey}.ktdk.${termDoc}.thoiGianLamBai`]: durationStr,       // thêm thời gian làm bài
+        [`${subjectKey}.ktdk.${termDoc}.ngayKiemTra`]: ngayKiemTra,
+        [`${subjectKey}.ktdk.${termDoc}.thoiGianLamBai`]: durationStr,
       }).catch(async (err) => {
         if (err.code === "not-found") {
           await setDoc(
@@ -288,7 +300,7 @@ export const autoSubmitQuiz = async ({
                   [termDoc]: {
                     lyThuyet: total,
                     lyThuyetPhanTram: phanTram,
-                    ngayKiemTra: ngayKiemTra,
+                    ngayKiemTra,
                     thoiGianLamBai: durationStr,
                   },
                 },
@@ -300,67 +312,181 @@ export const autoSubmitQuiz = async ({
           throw err;
         }
       });
-    } else if (configData?.examType === "ontap") {
-        const classKey = studentClass.replace(".", "_");
-        const subjectKey =
-          config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+    }
 
-        const termDoc = mapHocKyToDocKey(configData?.hocKy || "CKI");
+    // =========================
+    // ÔN TẬP
+    // =========================
 
-        const hsRef = doc(
-          db,
-          `DATA_${namHocKey}`,
-          classKey,
-          "HOCSINH",
-          studentId
-        );
+    else if (configData?.examType === "ontap") {
+      const classKey = studentClass.replace(".", "_");
 
-        const today = new Date().toLocaleDateString("vi-VN");
+      const subjectKey =
+        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
-        const snap = await getDoc(hsRef);
-        const data = snap.exists() ? snap.data() : {};
+      const termDoc = mapHocKyToDocKey(
+        configData?.hocKy || "CKI"
+      );
 
-        const current =
-          data?.[subjectKey]?.ontap?.[termDoc] || {};
+      const hsRef = doc(
+        db,
+        `DATA_${namHocKey}`,
+        classKey,
+        "HOCSINH",
+        studentId
+      );
 
-        const oldScore = current.lyThuyet ?? 0;
-        const isHigh = total > oldScore;
+      const today = new Date().toLocaleDateString("vi-VN");
 
-        const base = {
-          lyThuyet: isHigh ? total : oldScore,
-          phanTram: isHigh ? phanTram : (current.phanTram ?? phanTram),
-          ngayLam: today,
-          thoiGianLamBai: isHigh ? durationStr : (current.thoiGianLamBai ?? durationStr),
-          soLanLam: (current.soLanLam ?? 0) + 1,
-        };
+      const snap = await getDoc(hsRef);
+      const data = snap.exists() ? snap.data() : {};
 
-        await updateDoc(hsRef, {
-          [`${subjectKey}.ontap.${termDoc}`]: base,
-        }).catch(async (err) => {
-          if (err.code === "not-found") {
-            await setDoc(
-              hsRef,
-              {
-                [subjectKey]: {
-                  ontap: {
-                    [termDoc]: base,
-                  },
+      const current =
+        data?.[subjectKey]?.ontap?.[termDoc] || {};
+
+      const oldScore = current.lyThuyet ?? 0;
+      const isHigh = total > oldScore;
+
+      const base = {
+        lyThuyet: isHigh ? total : oldScore,
+        phanTram: isHigh
+          ? phanTram
+          : current.phanTram ?? phanTram,
+        ngayLam: today,
+        thoiGianLamBai: isHigh
+          ? durationStr
+          : current.thoiGianLamBai ?? durationStr,
+        soLanLam: (current.soLanLam ?? 0) + 1,
+      };
+
+      await updateDoc(hsRef, {
+        [`${subjectKey}.ontap.${termDoc}`]: base,
+      }).catch(async (err) => {
+        if (err.code === "not-found") {
+          await setDoc(
+            hsRef,
+            {
+              [subjectKey]: {
+                ontap: {
+                  [termDoc]: base,
                 },
               },
-              { merge: true }
-            );
-          } else {
-            throw err;
-          }
-        });
-      }
+            },
+            { merge: true }
+          );
+        } else {
+          throw err;
+        }
+      });
+    }
 
-    // ❗ Nếu là bài tập tuần (DGTX)
-    else {
-      const classKey = (studentClass || "").replace(".", "_");
-      const monKey = config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+    // ================= PHIẾU HỌC TẬP =================
+
+    else if (configData?.examType === "phieuhoc") {
+      const classKey = studentClass.replace(/\./g, "_");
+
+      const monKey =
+        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
       const weekNumber = Number(selectedWeek);
+
+      if (!weekNumber) {
+        throw new Error(
+          "Không xác định được tuần học của phiếu học tập!"
+        );
+      }
+
+      const hsRef = doc(
+        db,
+        `DATA_PHT_${namHocKey}`,
+        classKey,
+        "HOCSINH",
+        studentId
+      );
+
+      const weekData = {
+        TN_diem: phanTram,
+        TN_status:
+          phanTram >= 75
+            ? "Hoàn thành tốt"
+            : phanTram >= 50
+            ? "Hoàn thành"
+            : "Chưa hoàn thành",
+        thoiGianLamBai: durationStr,
+        ngayLam: ngayKiemTra,
+      };
+
+      await setDoc(
+        hsRef,
+        {
+          [monKey]: {
+            pht: {
+              [`tuan_${weekNumber}`]: weekData,
+            },
+          },
+        },
+        { merge: true }
+      );
+    }
+
+    // ================= KIỂM TRA BÀI CŨ =================
+
+    else if (configData?.examType === "kiemtrabaicu") {
+      const classKey = studentClass.replace(/\./g, "_");
+
+      const monKey =
+        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+      const weekNumber = Number(selectedWeek);
+
+      if (!weekNumber) {
+        throw new Error(
+          "Không xác định được tuần học của kiểm tra bài cũ!"
+        );
+      }
+
+      const hsRef = doc(
+        db,
+        `DATA_${namHocKey}`,
+        classKey,
+        "HOCSINH",
+        studentId
+      );
+
+      const weekData = {
+        TN_diem: phanTram,
+        TN_status:
+          phanTram >= 75
+            ? "Hoàn thành tốt"
+            : phanTram >= 50
+            ? "Hoàn thành"
+            : "Chưa hoàn thành",
+        thoiGianLamBai: durationStr,
+        ngayLam: ngayKiemTra,
+      };
+
+      await setDoc(
+        hsRef,
+        {
+          [monKey]: {
+            ktbc: {
+              [`tuan_${weekNumber}`]: weekData,
+            },
+          },
+        },
+        { merge: true }
+      );
+    }
+
+    // ================= BÀI TẬP TUẦN (DGTX) =================
+
+    else {
+      const classKey = (studentClass || "").replace(".", "_");
+      const monKey =
+        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+      const weekNumber = Number(selectedWeek);
+
       if (!weekNumber) return;
 
       const hsRef = doc(
@@ -372,6 +498,7 @@ export const autoSubmitQuiz = async ({
       );
 
       const percent = phanTram;
+
       const resultText =
         percent >= 75
           ? "Hoàn thành tốt"
@@ -379,7 +506,6 @@ export const autoSubmitQuiz = async ({
           ? "Hoàn thành"
           : "Chưa hoàn thành";
 
-      // ⚠️ phân biệt ĐÁNH GIÁ TUẦN hay BÀI TẬP TUẦN
       const isDanhGiaTuan = config?.danhGiaTuan === true;
 
       const weekData = isDanhGiaTuan

@@ -549,7 +549,7 @@ export default function TongHopKQ() {
         elevation={6}
       >
         <IconButton
-          onClick={() => navigate("/dashboard")}
+          onClick={() => window.close()}
           sx={{
             position: "absolute",
             top: 12,

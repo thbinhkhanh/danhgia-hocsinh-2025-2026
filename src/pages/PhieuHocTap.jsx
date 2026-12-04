@@ -1,14 +1,31 @@
+// ================= REACT =================
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+} from "react";
 
-import React, { useState, useEffect, useRef } from "react";
+// ================= MATERIAL UI =================
 import {
   Box,
   Paper,
   Typography,
   Button,
+  Chip,
 } from "@mui/material";
 
+// ================= MATERIAL UI ICONS =================
 import SendIcon from "@mui/icons-material/Send";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import PictureAsPdfRoundedIcon from "@mui/icons-material/PictureAsPdfRounded";
+import PersonIcon from "@mui/icons-material/Person";
+import SchoolIcon from "@mui/icons-material/School";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import TaskAltIcon from "@mui/icons-material/TaskAlt";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import SettingsIcon from "@mui/icons-material/Settings";
+import AssignmentTurnedInRoundedIcon from "@mui/icons-material/AssignmentTurnedInRounded";
 
 import {
   doc,
@@ -17,91 +34,101 @@ import {
   collection,
   query,
   where,
-  setDoc,
 } from "firebase/firestore";
 
 import { db } from "../firebase";
+
 import { useLocation } from "react-router-dom";
 
 import confetti from "canvas-confetti";
+
 import QuizLoading from "../components/quiz/QuizLoading";
 import QuizQuestion from "../Types/questions/options/QuizQuestion";
 import ImageZoomDialog from "../dialog/ImageZoomDialog";
+import TimeLimitDialog from "../dialog_Tools/TimeLimitDialog";
+
 import { processQuestions } from "../utils/processQuestions";
-import PersonIcon from "@mui/icons-material/Person";
-import SchoolIcon from "@mui/icons-material/School";
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import TaskAltIcon from "@mui/icons-material/TaskAlt";
 import { buildRuntimeQuestions } from "../utils/buildRuntimeQuestions";
 import { handleSubmitQuizPHT } from "../utils/submitQuizPHT";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import { exportPhieuHocTapPDF } from "../utils/exportPhieuHocTapPDF";
 
 export default function PhieuHocTap() {
-  // ================= ROUTER =================
-  const location = useLocation();
-  const locationState = location.state || {};
 
-  // ================= QUIZ STATE =================
-  const [questions, setQuestions] = useState([]);
-  const [answers, setAnswers] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [score, setScore] = useState(0);
-  const [started, setStarted] = useState(false);
+const DEFAULT_HEADER_BACKGROUND = "";
 
-  // ================= UI STATE =================
-  const [zoomImage, setZoomImage] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [progress, setProgress] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [studentResult, setStudentResult] = useState(null);
+const [headerBackground, setHeaderBackground] = useState(
+  DEFAULT_HEADER_BACKGROUND
+);
 
-  const [snackbar, setSnackbar] = useState({
-    open: false,
-    message: "",
-    severity: "info",
-  });
+const location = useLocation();
+const locationState = location.state || {};
 
-  const [openAlertDialog, setOpenAlertDialog] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [notFoundMessage, setNotFoundMessage] = useState("");
+const [questions, setQuestions] = useState([]);
+const [answers, setAnswers] = useState({});
+const [submitted, setSubmitted] = useState(false);
+const [score, setScore] = useState(0);
+const [started, setStarted] = useState(false);
 
-  const [choXemDiem, setChoXemDiem] = useState(false);
-  const [choXemDapAn, setChoXemDapAn] = useState(false);
+const [startTime, setStartTime] = useState(null);
+const [timeLeft, setTimeLeft] = useState(0);
+const [unansweredQuestions, setUnansweredQuestions] = useState([]);
 
-  const reviewMode = submitted && choXemDapAn;
+const [configData, setConfigData] = useState(null);
+const [selectedWeek, setSelectedWeek] = useState(1);
+const [subject, setSubject] = useState("Tin học");
 
-  const [configData, setConfigData] = useState(null);
-  const [selectedWeek, setSelectedWeek] = useState(1);
-  const [subject, setSubject] = useState("Tin học");
+const [choXemDiem, setChoXemDiem] = useState(false);
+const [choXemDapAn, setChoXemDapAn] = useState(false);
 
-  const [startTime, setStartTime] = useState(null);
-  const [unansweredQuestions, setUnansweredQuestions] = useState([]);
-  const [timeLeft, setTimeLeft] = useState(0);
+const reviewMode = submitted && choXemDapAn;
 
-    // Ghi nhận thời điểm bắt đầu
-useEffect(() => {
-  if (started && !startTime) {
-    setStartTime(Date.now());
-  }
-}, [started, startTime]);
+const [studentResult, setStudentResult] = useState(null);
+const [saving, setSaving] = useState(false);
 
-// Đồng hồ đếm ngược
-useEffect(() => {
-  if (!started || submitted || !startTime) return;
+const [loading, setLoading] = useState(true);
+const [progress, setProgress] = useState(0);
 
-  const timer = setInterval(() => {
-    setTimeLeft((prev) => {
-      if (prev <= 1) {
-        clearInterval(timer);
-        return 0;
-      }
+const [zoomImage, setZoomImage] = useState(null);
 
-      return prev - 1;
-    });
-  }, 1000);
+const [snackbar, setSnackbar] = useState({
+  open: false,
+  message: "",
+  severity: "info",
+});
 
-  return () => clearInterval(timer);
-}, [started, submitted, startTime]);
+const [openAlertDialog, setOpenAlertDialog] = useState(false);
+const [errorMsg, setErrorMsg] = useState("");
+const [notFoundMessage, setNotFoundMessage] = useState("");
+
+const [openTimeDialog, setOpenTimeDialog] = useState(false);
+
+const pdfRef = useRef(null);
+const headerBoxRef = useRef(null);
+
+  // Ghi nhận thời điểm bắt đầu
+  useEffect(() => {
+    if (started && !startTime) {
+      setStartTime(Date.now());
+    }
+  }, [started, startTime]);
+
+  // Đồng hồ đếm ngược
+  useEffect(() => {
+    if (!started || submitted || !startTime) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [started, submitted, startTime]);
 
   const [sourceInfo, setSourceInfo] = useState({
     collectionName: "",
@@ -119,23 +146,52 @@ useEffect(() => {
   // ================= STUDENT STATE =================
   const [studentList, setStudentList] = useState([]);
 
-  const [fullname, setFullname] = useState(
-    locationState.fullname || locationState.studentName || ""
+  const [selectedClass, setSelectedClass] = useState(
+    String(
+      locationState.lop ||
+        locationState.selectedClass ||
+        locationState.className ||
+        locationState.studentClass ||
+        ""
+    ).trim()
   );
 
   const [studentClass, setStudentClass] = useState(
-    locationState.lop ||
-    locationState.selectedClass ||
-    locationState.className ||
-    ""
+    String(
+      locationState.lop ||
+        locationState.selectedClass ||
+        locationState.className ||
+        locationState.studentClass ||
+        ""
+    ).trim()
+  );
+
+  const [fullname, setFullname] = useState(
+    String(
+      locationState.fullname ||
+        locationState.studentName ||
+        locationState.hoVaTen ||
+        locationState.hoTen ||
+        ""
+    ).trim()
   );
 
   const [studentId, setStudentId] = useState(
-    locationState.studentId || ""
+    String(
+      locationState.studentId ||
+        locationState.maDinhDanh ||
+        ""
+    ).trim()
   );
 
   const [selectedStudent, setSelectedStudent] = useState(
-    locationState.fullname || locationState.studentName || ""
+    String(
+      locationState.fullname ||
+        locationState.studentName ||
+        locationState.hoVaTen ||
+        locationState.hoTen ||
+        ""
+    ).trim()
   );
 
   const studentInfo = {
@@ -153,6 +209,15 @@ useEffect(() => {
   const formattedDate = `${today.getDate()}/${today.getMonth() + 1}/${today.getFullYear()}`;
 
   // ================= HELPERS =================
+  const getStudentFullName = (student) =>
+    String(
+      student?.hoVaTen ||
+        student?.hoTen ||
+        student?.fullName ||
+        student?.name ||
+        ""
+    ).trim();
+
   const handleSingleSelect = (questionId, optionKey) => {
     if (submitted) return;
 
@@ -255,14 +320,14 @@ useEffect(() => {
     0
   );
 
-const formatElapsedTime = (seconds) => {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
+  const formatElapsedTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
 
-  return `${String(minutes).padStart(2, "0")}:${String(
-    remainingSeconds
-  ).padStart(2, "0")}`;
-};
+    return `${String(minutes).padStart(2, "0")}:${String(
+      remainingSeconds
+    ).padStart(2, "0")}`;
+  };
 
   // ================= FETCH FIRESTORE DATA =================
   useEffect(() => {
@@ -275,7 +340,9 @@ const formatElapsedTime = (seconds) => {
         setErrorMsg("");
         setNotFoundMessage("");
 
-        // ===== CONFIG =====
+        // =================================================
+        // 1. ĐỌC CONFIG
+        // =================================================
         const configSnap = await getDoc(
           doc(db, "CONFIG", "config")
         );
@@ -284,93 +351,156 @@ const formatElapsedTime = (seconds) => {
           throw new Error("Không tìm thấy CONFIG/config!");
         }
 
-        const configData = configSnap.data();
-        setConfigData(configData);
-        setTimeLeft((Number(configData.timeLimit) || 10) * 60);
+        const currentConfig = configSnap.data();
 
+        // =================================================
+        // ĐỌC HÌNH NỀN PHIẾU HỌC TẬP
+        // Đường dẫn: TOOLS/PHIEU_HOC_TAP
+        // =================================================
+        const headerConfigSnap = await getDoc(
+          doc(db, "TOOLS", "PHIEU_HOC_TAP")
+        );
 
-        const namHoc = configData.namHoc;
-        const hocKiFromConfig = configData.hocKy || "";
-        const monHocFromConfig = configData.mon || "";
+        if (!isMounted) return;
 
-        // ===== QUYỀN XEM ĐIỂM VÀ ĐÁP ÁN =====
-        setChoXemDiem(configData.choXemDiem ?? false);
-        setChoXemDapAn(configData.choXemDapAn ?? false);
+        const headerConfig = headerConfigSnap.exists()
+          ? headerConfigSnap.data()
+          : {};
 
-        // ===== LẤY ID ĐỀ ĐÃ CHỌN GIỐNG TracNghiemGV =====
-        const docId = configData.deTracNghiem;
+        setHeaderBackground(
+          String(headerConfig.headerBackground || "")
+        );
 
-        if (!docId) {
+        if (!isMounted) return;
+
+        setConfigData(currentConfig);
+
+        setTimeLeft(
+          (Number(currentConfig.timeLimit) || 10) * 60
+        );
+
+        const namHoc = currentConfig.namHoc || "";
+
+        // =================================================
+        // 2. QUYỀN XEM ĐIỂM VÀ ĐÁP ÁN
+        // =================================================
+        setChoXemDiem(currentConfig.choXemDiem ?? false);
+        setChoXemDapAn(currentConfig.choXemDapAn ?? false);
+
+        setProgress(15);
+
+        // =================================================
+        // 3. XÁC ĐỊNH LỚP
+        // Ưu tiên lớp trong CONFIG
+        // Ví dụ: 4.1 => khối 4
+        // =================================================
+        const classToUse = String(
+          currentConfig.lop ||
+            locationState.lop ||
+            locationState.selectedClass ||
+            locationState.className ||
+            locationState.studentClass ||
+            studentClass ||
+            ""
+        ).trim();
+
+        if (!classToUse) {
           throw new Error(
-            "Không tìm thấy mã đề trong CONFIG/config.deTracNghiem!"
+            "Không xác định được lớp học sinh trong CONFIG/config!"
           );
         }
 
-        // Phiếu học tập được lưu trong collection PHIEUHOCTAP
-        const collectionName = "PHIEUHOCTAP";
+        const gradeMatch = classToUse.match(/\d+/);
 
-        setProgress(20);
+        if (!gradeMatch) {
+          throw new Error(
+            `Không xác định được khối từ lớp ${classToUse}!`
+          );
+        }
 
-        // ===== TUẦN =====
-        const weekNumber =
-          Number(
-            locationState.selectedWeek ??
+        const grade = gradeMatch[0];
+
+        // =================================================
+        // 4. XÁC ĐỊNH TUẦN
+        // Ưu tiên config.tuan
+        // KHÔNG dùng config.deTuan hoặc config.deTracNghiem
+        // =================================================
+        const configuredWeek = Number(currentConfig.tuan);
+
+        const fallbackWeek = Number(
+          locationState.selectedWeek ??
             locationState.week ??
             locationState.weekValue ??
             locationState.tuan ??
-            locationState.deTuan ??
-            1
+            0
+        );
+
+        const weekNumber =
+          Number.isInteger(configuredWeek) &&
+          configuredWeek >= 1 &&
+          configuredWeek <= 35
+            ? configuredWeek
+            : fallbackWeek;
+
+        if (
+          !Number.isInteger(weekNumber) ||
+          weekNumber < 1 ||
+          weekNumber > 35
+        ) {
+          throw new Error(
+            `Tuần học không hợp lệ: ${weekNumber}. Vui lòng kiểm tra CONFIG/config.tuan!`
           );
+        }
 
         setSelectedWeek(weekNumber);
 
-        // ===== THÔNG TIN LỚP HỌC SINH =====
-        const classToUse =
-          locationState.lop ||
-          locationState.selectedClass ||
-          locationState.className ||
-          studentClass ||
-          "";
-
-        // ===== MÔN HỌC =====
-        const subjectToUse =
-          locationState.mon ||
-          locationState.selectedSubject ||
-          locationState.subject ||
-          monHocFromConfig ||
-          "Tin học";
+        // =================================================
+        // 5. XÁC ĐỊNH MÔN HỌC
+        // =================================================
+        const subjectToUse = String(
+          currentConfig.mon ||
+            locationState.mon ||
+            locationState.selectedSubject ||
+            locationState.subject ||
+            "Tin học"
+        ).trim();
 
         setSubject(subjectToUse);
+        setSelectedClass(classToUse);
+        setStudentClass(classToUse);
 
-        // ===== THÔNG TIN HỌC SINH =====
-        const studentInfo = {
-          id: studentId || locationState.studentId || "HS001",
-          name:
-            fullname ||
-            locationState.fullname ||
-            locationState.studentName ||
-            "Test",
-          className: classToUse,
-          selectedWeek: weekNumber,
-          mon: subjectToUse,
-        };
+        // =================================================
+        // 6. TẠO DOCUMENT ID TỪ LỚP + MÔN + TUẦN
+        // Ví dụ:
+        // quiz_Lớp 4_Tin học_10
+        // =================================================
+        const collectionName = "PHIEUHOCTAP";
 
-        setProgress(45);
+        const docId = `quiz_Lớp ${grade}_${subjectToUse}_${weekNumber}`;
 
-        // ===== LOAD ĐỀ THEO DOCUMENT ID TRONG CONFIG =====
-        const docSnap = await getDoc(
-          doc(db, collectionName, docId)
+        setProgress(35);
+
+        // =================================================
+        // 7. TẢI ĐỀ TỪ FIRESTORE
+        // =================================================
+        const docRef = doc(
+          db,
+          collectionName,
+          docId
         );
+
+        const docSnap = await getDoc(docRef);
+
+        if (!isMounted) return;
 
         if (!docSnap.exists()) {
           throw new Error(
             `Không tìm thấy phiếu học tập!\n` +
-            `Collection: ${collectionName}\n` +
-            `Document ID: ${docId}`
+              `Lớp: ${classToUse}\n` +
+              `Tuần: ${weekNumber}\n` +
+              `Môn học: ${subjectToUse}`
           );
         }
-
-        if (!isMounted) return;
 
         const data = docSnap.data();
 
@@ -379,15 +509,13 @@ const formatElapsedTime = (seconds) => {
           docId,
         });
 
-        setProgress(65);
+        setProgress(60);
 
-        // ===== THÔNG TIN HIỂN THỊ =====
-        const weekToDisplay = data.week ?? selectedWeek;
-
-        const examTitle = `PHIẾU HỌC TẬP`;
-
+        // =================================================
+        // 8. THÔNG TIN HIỂN THỊ
+        // =================================================
         setWorksheetInfo({
-          title: examTitle,
+          title: "PHIẾU HỌC TẬP",
           lessonTitle:
             data.lessonName ||
             data.title ||
@@ -398,33 +526,61 @@ const formatElapsedTime = (seconds) => {
             data.subtitle ||
             (data.week
               ? `Tuần ${data.week}`
-              : `Năm học ${namHoc || ""}`),
+              : `Năm học ${namHoc}`),
           sectionTitle:
             data.sectionTitle || "BÀI TẬP TRẮC NGHIỆM",
         });
 
+        console.log("Dữ liệu document đề:", data);
+
+        // =================================================
+        // 9. XỬ LÝ CÂU HỎI
+        // =================================================
         // ===== XỬ LÝ CÂU HỎI =====
+        const rawQuestions = Array.isArray(data.questions)
+          ? data.questions
+          : [];
+
         processQuestions({
           data,
           buildRuntimeQuestions,
-          setQuestions,
-          setStarted,
+          setQuestions: (processedList) => {
+            if (Array.isArray(processedList) && processedList.length > 0) {
+              setQuestions(processedList);
+            } else if (rawQuestions.length > 0) {
+              // Dự phòng nếu processQuestions trả về rỗng
+              const fallbackList =
+                typeof buildRuntimeQuestions === "function"
+                  ? buildRuntimeQuestions(rawQuestions)
+                  : rawQuestions;
+
+              setQuestions(
+                Array.isArray(fallbackList) && fallbackList.length > 0
+                  ? fallbackList
+                  : rawQuestions
+              );
+            } else {
+              setQuestions([]);
+            }
+          },
+          setStarted: (val) => {
+            setStarted(val ?? rawQuestions.length > 0);
+          },
           setProgress,
           setAnswers,
         });
 
-        // ===== CẬP NHẬT LỚP =====
-        setStudentClass(classToUse || data.class || "");
+        // Đảm bảo bật started và có câu hỏi nếu processQuestions không set
+        if (rawQuestions.length > 0) {
+          setStarted(true);
+        }
 
-        // ===== TẢI DANH SÁCH HỌC SINH =====
-        if (
-          classToUse &&
-          !(
-            fullname ||
-            locationState.fullname ||
-            locationState.studentName
-          )
-        ) {
+        // =================================================
+        // 10. TẢI DANH SÁCH HỌC SINH
+        // =================================================
+        let list = [];
+
+        if (classToUse) {
           const studentsQuery = query(
             collection(db, "hoc_sinh"),
             where("lop", "==", classToUse)
@@ -434,12 +590,62 @@ const formatElapsedTime = (seconds) => {
 
           if (!isMounted) return;
 
-          const list = studentsSnap.docs.map((studentDoc) => ({
+          list = studentsSnap.docs.map((studentDoc) => ({
             id: studentDoc.id,
             ...studentDoc.data(),
           }));
 
           setStudentList(list);
+        } else {
+          setStudentList([]);
+        }
+
+        // =================================================
+        // 11. KHÔI PHỤC TÊN VÀ MÃ HỌC SINH
+        // =================================================
+        const suppliedName = String(
+          fullname ||
+            locationState.fullname ||
+            locationState.studentName ||
+            locationState.hoVaTen ||
+            locationState.hoTen ||
+            ""
+        ).trim();
+
+        const suppliedId = String(
+          studentId ||
+            locationState.studentId ||
+            locationState.maDinhDanh ||
+            ""
+        ).trim();
+
+        const matchedStudent = list.find((student) => {
+          const matchById =
+            suppliedId &&
+            (String(student.maDinhDanh || "") === suppliedId ||
+              String(student.id || "") === suppliedId);
+
+          const matchByName =
+            suppliedName &&
+            getStudentFullName(student).toLowerCase() ===
+              suppliedName.toLowerCase();
+
+          return Boolean(matchById || matchByName);
+        });
+
+        if (matchedStudent) {
+          const resolvedName =
+            getStudentFullName(matchedStudent) || suppliedName;
+
+          const resolvedId =
+            matchedStudent.maDinhDanh || matchedStudent.id;
+
+          setFullname(resolvedName);
+          setSelectedStudent(resolvedName);
+          setStudentId(resolvedId);
+        } else if (suppliedName) {
+          setFullname(suppliedName);
+          setSelectedStudent(suppliedName);
         }
 
         setProgress(100);
@@ -497,13 +703,18 @@ const formatElapsedTime = (seconds) => {
     ).padStart(2, "0")}`;
   };
 
-  // ================= SUBMIT & GRADE =================
   // ================= SUBMIT PHIẾU HỌC TẬP =================
   const handleSubmit = async () => {
-    // Tính thời gian làm bài
-    const totalTime = (Number(configData?.timeLimit) || 10) * 60;
-    const elapsedSeconds = Math.max(0, totalTime - timeLeft);
+    const totalTime =
+      (Number(configData?.timeLimit) || 10) * 60;
+
+    const elapsedSeconds = Math.max(
+      0,
+      totalTime - timeLeft
+    );
+
     const durationStr = formatElapsedTime(elapsedSeconds);
+
     if (!selectedStudent || !studentClass || !studentId) {
       setErrorMsg(
         "Thiếu thông tin học sinh. Vui lòng kiểm tra họ tên, lớp và mã học sinh!"
@@ -518,7 +729,7 @@ const formatElapsedTime = (seconds) => {
 
     setErrorMsg("");
 
-    // Tính điểm để hiển thị kết quả trên giao diện
+    // Tính điểm
     let totalScore = 0;
 
     questions.forEach((question) => {
@@ -531,11 +742,14 @@ const formatElapsedTime = (seconds) => {
 
       switch (question.type) {
         case "single": {
-          const selected = Array.isArray(answer) ? answer[0] : answer;
+          const selected = Array.isArray(answer)
+            ? answer[0]
+            : answer;
 
           isCorrect = Array.isArray(correct)
             ? correct.includes(Number(selected))
             : Number(correct) === Number(selected);
+
           break;
         }
 
@@ -551,7 +765,10 @@ const formatElapsedTime = (seconds) => {
 
           isCorrect =
             selected.length === expected.length &&
-            selected.every((value) => expected.includes(value));
+            selected.every((value) =>
+              expected.includes(value)
+            );
+
           break;
         }
 
@@ -561,8 +778,10 @@ const formatElapsedTime = (seconds) => {
             Array.isArray(correct) &&
             answer.length === correct.length &&
             answer.every(
-              (value, index) => Number(value) === Number(correct[index])
+              (value, index) =>
+                Number(value) === Number(correct[index])
             );
+
           break;
         }
 
@@ -572,9 +791,12 @@ const formatElapsedTime = (seconds) => {
             Array.isArray(correct) &&
             answer.length === correct.length &&
             answer.every((value, index) => {
-              const originalIndex = question.initialOrder?.[index] ?? index;
+              const originalIndex =
+                question.initialOrder?.[index] ?? index;
+
               return value === correct[originalIndex];
             });
+
           break;
         }
 
@@ -586,8 +808,10 @@ const formatElapsedTime = (seconds) => {
             answer.length === question.correctTexts.length &&
             answer.every(
               (optionIndex, index) =>
-                question.options[optionIndex] === question.correctTexts[index]
+                question.options[optionIndex] ===
+                question.correctTexts[index]
             );
+
           break;
         }
 
@@ -601,13 +825,16 @@ const formatElapsedTime = (seconds) => {
             answer.length === correctAnswers.length &&
             correctAnswers.every((item, index) => {
               const correctText =
-                typeof item === "object" ? item?.text : item;
+                typeof item === "object"
+                  ? item?.text
+                  : item;
 
               return (
                 String(answer[index] ?? "").trim().toLowerCase() ===
                 String(correctText ?? "").trim().toLowerCase()
               );
             });
+
           break;
         }
 
@@ -620,14 +847,14 @@ const formatElapsedTime = (seconds) => {
       }
     });
 
-    // 1. Hiển thị kết quả ngay lập tức
+    // 1. Hiển thị kết quả
     setScore(totalScore);
     setSubmitted(true);
 
     // 2. Bật trạng thái đang lưu
     setSaving(true);
 
-    // 3. Lưu Firestore chạy nền, không chờ
+    // 3. Lưu kết quả
     handleSubmitQuizPHT({
       studentName: selectedStudent,
       studentClass,
@@ -644,7 +871,7 @@ const formatElapsedTime = (seconds) => {
       configData,
       selectedWeek,
       startTime,
-      durationStr, // Thêm dòng này
+      durationStr,
 
       setStudentResult,
       setSnackbar,
@@ -657,7 +884,6 @@ const formatElapsedTime = (seconds) => {
       capitalizeName,
       formatTime,
 
-      // Không sử dụng hộp thoại kết quả riêng
       setOpenResultDialog: () => {},
     }).catch((error) => {
       console.error("Lỗi lưu phiếu học tập:", error);
@@ -682,11 +908,11 @@ const formatElapsedTime = (seconds) => {
   };
 
   // Tự động nộp bài khi hết thời gian
-    useEffect(() => {
+  useEffect(() => {
     if (started && !submitted && timeLeft === 0) {
-        handleSubmit();
+      handleSubmit();
     }
-    }, [timeLeft, started, submitted]);
+  }, [timeLeft, started, submitted]);
 
   // ================= RESET =================
   const handleReset = () => {
@@ -696,221 +922,507 @@ const formatElapsedTime = (seconds) => {
     setErrorMsg("");
   };
 
-
   // ================= RENDER =================
-  
-return (
-  <Box
-    id="quiz-container"
-    sx={{
-      minHeight: "100vh",
-      backgroundColor: "#f1f5f9",
-      py: { xs: 2, sm: 3 },
-      px: { xs: 1.5, sm: 2 },
-      fontFamily: "'Nunito', sans-serif",
-    }}
-  >
-    <Paper
-      elevation={0}
+  const answeredCount = Object.values(answers || {}).filter((val) => {
+    if (Array.isArray(val)) return val.length > 0;
+    return val !== undefined && val !== null && String(val).trim() !== "";
+  }).length;
+
+  const timeLimitMinutes = Math.max(
+    1,
+    Math.round((Number(configData?.timeLimit) || 600) / (Number(configData?.timeLimit) > 120 ? 60 : 1))
+  );
+
+  // ======================================================
+  // XUẤT FILE PDF
+  // ======================================================
+
+  const showMessage = useCallback((message, severity = "info") => {
+    setSnackbar({
+      open: true,
+      message,
+      severity,
+    });
+  }, []);
+
+  const handleExportPDF = useCallback(async () => {
+    try {
+      if (!questions || questions.length === 0) {
+        showMessage("Không có câu hỏi để xuất PDF.", "warning");
+        return;
+      }
+
+      await exportPhieuHocTapPDF({
+        headerElement: headerBoxRef.current,
+        questions,
+        worksheetInfo,
+        selectedWeek,
+      });
+    } catch (error) {
+      console.error("Lỗi xuất PDF:", error);
+      showMessage("Không thể xuất file PDF.", "error");
+    }
+  }, [
+    questions,
+    worksheetInfo,
+    selectedWeek,
+    showMessage,
+  ]);
+
+  return (
+    <Box
+      id="quiz-container"
       sx={{
         width: "100%",
         maxWidth: 1000,
         mx: "auto",
-        backgroundColor: "#fff",
-        borderRadius: "24px",
-        overflow: "hidden",
-        border: "1px solid #e2e8f0",
-        boxShadow: "0 10px 25px rgba(0,0,0,0.10)",
+        p: { xs: 1.5, md: 3 },
+        pb: { xs: 12, md: 11 },
+        boxSizing: "border-box",
+        overflow: "visible",
+        position: "relative",
+        fontFamily: "'Nunito', sans-serif",
       }}
     >
-      {/* ================= HEADER ================= */}
-      <Box
+      {/* TIÊU ĐỀ PHIẾU & THÔNG TIN HỌC SINH (STICKY) */}
+      <Paper
+        elevation={0}
         sx={{
-          position: "relative",
-          overflow: "hidden",
-          isolation: "isolate",
-          background: "linear-gradient(120deg, #38bdf8 0%, #0288cc 50%, #0ea5e9 100%)",
-          color: "#fff",
-          textAlign: "center",
-          px: { xs: 2, sm: 4 },
-          py: { xs: 3.5, sm: 4.5 },
-          borderRadius: "14px",
-          boxShadow: "0 5px 16px rgba(2, 136, 204, 0.2)",
+          width: "100%",
+          backgroundColor: "#fff",
+          borderRadius: "16px",
+          overflow: "visible",
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 5px 15px rgba(0,0,0,0.10)",
+          position: "sticky",
+          top: 0,
+          zIndex: 1100,
+          mb: 2,
         }}
       >
-        {/* Hoa văn góc trái */}
+        {/* HEADER */}
         <Box
+          ref={headerBoxRef}
           sx={{
-            position: "absolute",
-            zIndex: -1,
-            top: -65,
-            left: -45,
-            width: 190,
-            height: 190,
-            border: "2px solid rgba(255,255,255,0.20)",
-            borderRadius: "50%",
-            boxShadow:
-              "0 0 0 18px rgba(255,255,255,0.07), 0 0 0 38px rgba(255,255,255,0.05)",
-          }}
-        />
+            position: "relative",
+            overflow: "hidden",
+            isolation: "isolate",
 
-        {/* Hoa văn góc phải */}
-        <Box
-          sx={{
-            position: "absolute",
-            zIndex: -1,
-            top: -35,
-            right: -25,
-            width: 150,
-            height: 150,
-            transform: "rotate(35deg)",
-            border: "2px solid rgba(255,255,255,0.20)",
-            borderRadius: "28px",
-            boxShadow: "0 0 0 16px rgba(255,255,255,0.06)",
-          }}
-        />
+            // Hình nền lấy từ TOOLS/PHIEU_HOC_TAP
+            backgroundImage: headerBackground
+              ? `linear-gradient(rgba(0, 65, 110, 0.25), rgba(0, 65, 110, 0.25)), url("${headerBackground}")`
+              : "linear-gradient(120deg, #38bdf8 0%, #0288cc 50%, #0ea5e9 100%)",
 
-        {/* Các chấm trang trí */}
-        <Box
-          sx={{
-            position: "absolute",
-            zIndex: -1,
-            bottom: 18,
-            left: { xs: 22, sm: 65 },
-            width: 9,
-            height: 9,
-            borderRadius: "50%",
-            backgroundColor: "#fef08a",
-            boxShadow: "22px -14px 0 rgba(255,255,255,0.55), 44px 0 0 rgba(255,255,255,0.35)",
-          }}
-        />
+            backgroundSize: headerBackground ? "cover" : "200% 200%",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
 
-        <Box sx={{ position: "relative", zIndex: 1 }}>
-          <Typography
-            sx={{
-              fontSize: { xs: 19, sm: 27 },
-              fontWeight: 900,
-              letterSpacing: { xs: 0.3, sm: 0.8 },
-              textTransform: "uppercase",
-              lineHeight: 1.4,
-              color: "#ffffff",
-              textShadow: "0 2px 3px rgba(0,60,100,0.15)",
-            }}
-          >
-            {worksheetInfo.title}
-          </Typography>
+            // Chỉ chạy hiệu ứng chuyển màu khi dùng nền mặc định
+            animation: headerBackground
+              ? "none"
+              : "headerGradientMove 10s ease infinite",
 
-          {/* Dải trang trí */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 1,
-              my: 1.8,
-            }}
-          >
-            <Box
-              sx={{
-                width: 35,
-                height: 2,
-                backgroundColor: "rgba(255,255,255,0.65)",
-              }}
-            />
-
-            <Box
-              sx={{
-                width: 9,
-                height: 9,
-                backgroundColor: "#fde68a",
-                transform: "rotate(45deg)",
-                borderRadius: "2px",
-              }}
-            />
-
-            <Box
-              sx={{
-                width: 35,
-                height: 2,
-                backgroundColor: "rgba(255,255,255,0.65)",
-              }}
-            />
-          </Box>
-
-          <Typography
-            sx={{
-              fontSize: { xs: 18, sm: 24 },
-              fontWeight: 900,
-              color: "#fff3b0",
-              textTransform: "uppercase",
-              lineHeight: 1.45,
-              textShadow: "0 2px 3px rgba(0,60,100,0.18)",
-              overflowWrap: "anywhere",
-            }}
-          >
-            {worksheetInfo.lessonTitle}
-          </Typography>
-        </Box>
-      </Box>
-
-      {/* ================= STUDENT INFORMATION ================= */}
-      <Box
-        sx={{
-          backgroundColor: "#f8fafc",
-          px: { xs: 2, sm: 3 },
-          py: 2,
-          borderBottom: "1px solid #e2e8f0",
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-          flexWrap: "wrap",
-        }}
-      >
-        {/* HỌ VÀ TÊN HS */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1.5,
-            backgroundColor: "#ffffff",
-            border: "2px solid #e0f2fe",
+            color: "#fff",
+            textAlign: "center",
+            px: { xs: 2, sm: 4 },
+            py: { xs: 1.5, sm: 2.2 },
             borderRadius: "14px",
-            px: 2,
-            py: 1,
-            boxShadow: "0 2px 6px rgba(2, 132, 199, 0.05)",
-            flex: { xs: 1, sm: "unset" },
-            width: { xs: "100%", sm: "auto" },
+            boxShadow: "0 5px 16px rgba(2, 136, 204, 0.2)",
+            color: "#fff",
+            textAlign: "center",
+            px: { xs: 2, sm: 4 },
+            py: { xs: 1.5, sm: 2.2 },
+            borderRadius: "14px",
+            boxShadow: "0 5px 16px rgba(2, 136, 204, 0.2)",
+            "@keyframes headerGradientMove": {
+              "0%": { backgroundPosition: "0% 50%" },
+              "50%": { backgroundPosition: "100% 50%" },
+              "100%": { backgroundPosition: "0% 50%" },
+            },
+            "@keyframes headerTitleIn": {
+              "0%": { opacity: 0, transform: "translateY(12px)" },
+              "100%": { opacity: 1, transform: "translateY(0)" },
+            },
+            "@keyframes headerLineIn": {
+              "0%": { opacity: 0, transform: "scaleX(0)" },
+              "100%": { opacity: 1, transform: "scaleX(1)" },
+            },
+            "@keyframes headerDecorationFloat": {
+              "0%, 100%": { transform: "translateY(0) rotate(0deg)" },
+              "50%": { transform: "translateY(9px) rotate(5deg)" },
+            },
+            "@keyframes headerDiamond": {
+              "0%, 100%": { transform: "rotate(45deg) scale(1)" },
+              "50%": { transform: "rotate(135deg) scale(1.15)" },
+            },
+            "@media (prefers-reduced-motion: reduce)": {
+              "& *": { animation: "none !important" },
+            },
           }}
         >
+          {/* HOA VĂN GÓC TRÁI */}
           <Box
             sx={{
-              backgroundColor: "#e0f2fe",
-              color: "#0284c7",
-              width: 32,
-              height: 32,
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
+              position: "absolute",
+              zIndex: -1,
+              top: -65,
+              left: -45,
+              width: 190,
+              height: 190,
+              border: "2px solid rgba(255,255,255,0.20)",
+              borderRadius: "50%",
+              boxShadow:
+                "0 0 0 18px rgba(255,255,255,0.07), 0 0 0 38px rgba(255,255,255,0.05)",
+              animation: "headerDecorationFloat 7s ease-in-out infinite",
             }}
-          >
-            <PersonIcon sx={{ fontSize: 19 }} />
-          </Box>
+          />
+
+          {/* HOA VĂN GÓC PHẢI */}
+          <Box
+            sx={{
+              position: "absolute",
+              zIndex: -1,
+              top: -35,
+              right: -25,
+              width: 150,
+              height: 150,
+              transform: "rotate(35deg)",
+              border: "2px solid rgba(255,255,255,0.20)",
+              borderRadius: "28px",
+              boxShadow: "0 0 0 16px rgba(255,255,255,0.06)",
+              animation: "headerDecorationFloat 8s ease-in-out infinite",
+              animationDelay: "0.5s",
+            }}
+          />
+
+          {/* CÁC CHẤM TRANG TRÍ */}
+          <Box
+            sx={{
+              position: "absolute",
+              zIndex: -1,
+              bottom: 18,
+              left: { xs: 22, sm: 65 },
+              width: 9,
+              height: 9,
+              borderRadius: "50%",
+              backgroundColor: "#fef08a",
+              boxShadow:
+                "22px -14px 0 rgba(255,255,255,0.55), 44px 0 0 rgba(255,255,255,0.35)",
+            }}
+          />
 
           <Box
             sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              minWidth: 0,
+              position: "absolute",
+              zIndex: -1,
+              top: 25,
+              right: { xs: 35, sm: 100 },
+              width: 7,
+              height: 7,
+              borderRadius: "50%",
+              backgroundColor: "#fde68a",
+              boxShadow:
+                "18px 15px 0 rgba(255,255,255,0.5), 35px -5px 0 rgba(255,255,255,0.3)",
             }}
-          >
+          />
+
+          {/* NỘI DUNG TIÊU ĐỀ */}
+          <Box sx={{ position: "relative", zIndex: 1 }}>
             <Typography
               sx={{
-                fontSize: 14,
+                fontSize: { xs: 17, sm: 24 },
+                fontWeight: 900,
+                letterSpacing: { xs: 0.2, sm: 0.6 },
+                textTransform: "uppercase",
+                lineHeight: 1.25,
+                color: "#ffffff",
+                textShadow: "0 2px 3px rgba(0,60,100,0.15)",
+                animation: "headerTitleIn 800ms ease both",
+              }}
+            >
+              {worksheetInfo.title}
+            </Typography>
+
+            {/* DẢI TRANG TRÍ */}
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 0.8,
+                my: { xs: 0.8, sm: 1.1 },
+                animation: "headerLineIn 900ms ease both",
+                animationDelay: "200ms",
+              }}
+            >
+              <Box
+                sx={{
+                  width: 28,
+                  height: 2,
+                  backgroundColor: "rgba(255,255,255,0.65)",
+                  borderRadius: 2,
+                }}
+              />
+              <Box
+                sx={{
+                  width: 7,
+                  height: 7,
+                  backgroundColor: "#fde68a",
+                  transform: "rotate(45deg)",
+                  borderRadius: "2px",
+                  animation: "headerDiamond 3s ease-in-out infinite",
+                }}
+              />
+              <Box
+                sx={{
+                  width: 28,
+                  height: 2,
+                  backgroundColor: "rgba(255,255,255,0.65)",
+                  borderRadius: 2,
+                }}
+              />
+            </Box>
+
+            {/* TÊN BÀI HỌC */}
+            {worksheetInfo.lessonTitle && (
+              <Typography
+                sx={{
+                  fontSize: { xs: 15, sm: 20 },
+                  fontWeight: 900,
+                  color: "#fff3b0",
+                  textTransform: "uppercase",
+                  lineHeight: 1.3,
+                  textShadow: "0 2px 3px rgba(0,60,100,0.18)",
+                  overflowWrap: "anywhere",
+                  animation: "headerTitleIn 900ms ease both",
+                  animationDelay: "300ms",
+                }}
+              >
+                {worksheetInfo.lessonTitle}
+              </Typography>
+            )}
+
+            {/* HÀNG CHIP CHỨC NĂNG TRÊN HEADER */}
+            <Box
+              sx={{
+                position: "relative",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                mt: { xs: 1, sm: 1.3 },
+                minHeight: { xs: 34, sm: 38 },
+              }}
+            >
+              {/* CHIP ĐỒNG HỒ */}
+              {/*<Chip
+                icon={<AccessTimeIcon />}
+                label={
+                  started || submitted
+                    ? formatElapsedTime(timeLeft)
+                    : `${timeLimitMinutes} phút`
+                }
+                sx={{
+                  height: { xs: 34, sm: 38 },
+                  fontSize: { xs: 15, sm: 17 },
+                  fontWeight: 900,
+                  color: "#fff",
+                  backgroundColor: started
+                    ? "#dc2626"
+                    : "rgba(255,255,255,0.22)",
+                  border: "1.5px solid rgba(255,255,255,0.75)",
+                  borderRadius: "10px",
+                  boxShadow: "0 2px 7px rgba(0,0,0,0.15)",
+                  "& .MuiChip-icon": {
+                    color: "#fff",
+                    fontSize: { xs: 19, sm: 21 },
+                    ml: 0.8,
+                  },
+                  "& .MuiChip-label": {
+                    px: { xs: 1, sm: 1.3 },
+                  },
+                }}
+              />*/}
+
+              {/* CÁC CHIP BÊN PHẢI (DESKTOP) */}
+              <Box
+                sx={{
+                  position: "absolute",
+                  right: 0,
+                  display: { xs: "none", sm: "flex" },
+                  alignItems: "center",
+                  gap: 0.7,
+                }}
+              >
+                <Chip
+                  icon={<SettingsIcon />}
+                  label="Cấu hình"
+                  clickable
+                  disabled={started && !submitted}
+                  onClick={() => setOpenTimeDialog?.(true)}
+                  sx={{
+                    height: 32,
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: "#fff",
+                    backgroundColor: "rgba(255,255,255,0.20)",
+                    border: "1px solid rgba(255,255,255,0.65)",
+                    borderRadius: "8px",
+                    "& .MuiChip-icon": {
+                      color: "#fff",
+                      fontSize: 17,
+                      ml: 0.6,
+                    },
+                    "& .MuiChip-label": {
+                      px: 0.8,
+                    },
+                    "&:hover": {
+                      backgroundColor: "rgba(255,255,255,0.35)",
+                    },
+                  }}
+                />
+
+                <Chip
+                  icon={<PictureAsPdfRoundedIcon />}
+                  label="Xuất PDF"
+                  clickable
+                  onClick={() => handleExportPDF?.()}
+                  sx={{
+                    height: 32,
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: "#fff",
+                    backgroundColor: "rgba(255,255,255,0.20)",
+                    border: "1px solid rgba(255,255,255,0.65)",
+                    borderRadius: "8px",
+                    "& .MuiChip-icon": {
+                      color: "#fff",
+                      fontSize: 17,
+                      ml: 0.6,
+                    },
+                    "& .MuiChip-label": {
+                      px: 0.8,
+                    },
+                    "&:hover": {
+                      backgroundColor: "rgba(255,255,255,0.35)",
+                    },
+                  }}
+                />
+              </Box>
+            </Box>
+
+            {/* CÁC CHIP CHỨC NĂNG TRÊN ĐIỆN THOẠI */}
+            <Box
+              sx={{
+                display: { xs: "flex", sm: "none" },
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 0.7,
+                mt: 0.8,
+                flexWrap: "wrap",
+              }}
+            >
+              <Chip
+                icon={<SettingsIcon />}
+                label="Cấu hình"
+                clickable
+                disabled={started && !submitted}
+                onClick={() => setOpenTimeDialog?.(true)}
+                sx={{
+                  height: 28,
+                  fontSize: 10,
+                  fontWeight: 800,
+                  color: "#fff",
+                  backgroundColor: "rgba(255,255,255,0.20)",
+                  border: "1px solid rgba(255,255,255,0.65)",
+                  borderRadius: "8px",
+                  "& .MuiChip-icon": {
+                    color: "#fff",
+                    fontSize: 15,
+                    ml: 0.6,
+                  },
+                  "& .MuiChip-label": {
+                    px: 0.7,
+                  },
+                }}
+              />
+
+              <Chip
+                icon={<PictureAsPdfRoundedIcon />}
+                label="Xuất PDF"
+                clickable
+                onClick={() => handleExportPDF?.()}
+                sx={{
+                  height: 28,
+                  fontSize: 10,
+                  fontWeight: 800,
+                  color: "#fff",
+                  backgroundColor: "rgba(255,255,255,0.20)",
+                  border: "1px solid rgba(255,255,255,0.65)",
+                  borderRadius: "8px",
+                  "& .MuiChip-icon": {
+                    color: "#fff",
+                    fontSize: 15,
+                    ml: 0.6,
+                  },
+                  "& .MuiChip-label": {
+                    px: 0.7,
+                  },
+                }}
+              />
+            </Box>
+          </Box>
+        </Box>
+
+        {/* THÔNG TIN HỌC SINH, LỚP, NGÀY & ĐỒNG HỒ */}
+        <Box
+          sx={{
+            backgroundColor: "#f8fafc",
+            px: { xs: 1.5, sm: 2.5 },
+            py: 1.25,
+            borderTop: "1px solid #e2e8f0",
+            borderBottomLeftRadius: "16px",
+            borderBottomRightRadius: "16px",
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+            flexWrap: "wrap",
+          }}
+        >
+          {/* HỌ VÀ TÊN HS */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1.2,
+              backgroundColor: "#ffffff",
+              border: "1.5px solid #e0f2fe",
+              borderRadius: "12px",
+              px: 1.5,
+              py: 0.65,
+              width: { xs: "100%", sm: "auto" },
+            }}
+          >
+            <Box
+              sx={{
+                backgroundColor: "#e0f2fe",
+                color: "#0284c7",
+                width: 28,
+                height: 28,
+                borderRadius: "8px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <PersonIcon sx={{ fontSize: 18 }} />
+            </Box>
+
+            <Typography
+              sx={{
+                fontSize: 13.5,
                 fontWeight: 800,
                 color: "#64748b",
                 whiteSpace: "nowrap",
@@ -919,558 +1431,315 @@ return (
               Họ và tên HS:
             </Typography>
 
-            {fullname ? (
-              <Typography
-                sx={{
-                  color: "#0369a1",
-                  fontWeight: 900,
-                  fontSize: 15,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {fullname}
-              </Typography>
-            ) : (
-              <Box
-                component="select"
-                value={selectedStudent}
-                onChange={(event) => {
-                  const selectedName = event.target.value;
-                  setSelectedStudent(selectedName);
-
-                  const selected = studentList.find(
-                    (student) =>
-                      (
-                        student.hoTen ||
-                        student.fullName ||
-                        student.name ||
-                        ""
-                      ) === selectedName
-                  );
-
-                  setStudentId(selected?.id || "");
-
-                  if (errorMsg) {
-                    setErrorMsg("");
-                  }
-                }}
-                disabled={submitted}
-                sx={{
-                  backgroundColor: "transparent",
-                  border: "none",
-                  color: "#0369a1",
-                  fontWeight: 900,
-                  fontSize: 15,
-                  outline: "none",
-                  cursor: "pointer",
-                  minWidth: 170,
-                  "&:disabled": { opacity: 0.8 },
-                }}
-              >
-                <option value="">-- Chọn tên học sinh --</option>
-
-                {studentList.map((student, index) => {
-                  const name =
-                    student.hoTen ||
-                    student.fullName ||
-                    student.name ||
-                    "";
-
-                  return (
-                    <option
-                      key={student.id || index}
-                      value={name}
-                    >
-                      {name}
-                    </option>
-                  );
-                })}
-              </Box>
-            )}
+            <Typography
+              sx={{
+                color: "#0369a1",
+                fontWeight: 900,
+                fontSize: 14.5,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {fullname || "Chưa xác định"}
+            </Typography>
           </Box>
-        </Box>
 
-        {/* CỤM PHẢI: LỚP & NGÀY LÀM BÀI */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 2,
-            flexWrap: "wrap",
-            justifyContent: { xs: "space-between", sm: "flex-end" },
-            width: { xs: "100%", sm: "auto" },
-          }}
-        >
-          {/* THẺ LỚP */}
+          {/* LỚP, NGÀY & THỜI GIAN */}
           <Box
             sx={{
               display: "flex",
               alignItems: "center",
               gap: 1.2,
-              backgroundColor: "#ffffff",
-              border: "2px solid #fef3c7",
-              borderRadius: "14px",
-              px: 2,
-              py: 1,
-              boxShadow: "0 2px 6px rgba(245, 158, 11, 0.05)",
+              flexWrap: "wrap",
+              justifyContent: { xs: "space-between", sm: "flex-end" },
+              width: { xs: "100%", sm: "auto" },
             }}
           >
-            <Box
-              sx={{
-                backgroundColor: "#fef3c7",
-                color: "#d97706",
-                width: 30,
-                height: 30,
-                borderRadius: "8px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <SchoolIcon sx={{ fontSize: 18 }} />
-            </Box>
-
+            {/* LỚP */}
             <Box
               sx={{
                 display: "flex",
                 alignItems: "center",
-                gap: 1,
+                gap: 0.8,
+                backgroundColor: "#ffffff",
+                border: "1.5px solid #fef3c7",
+                borderRadius: "12px",
+                px: 1.4,
+                py: 0.65,
               }}
             >
-              <Typography
-                sx={{
-                  fontSize: 14,
-                  fontWeight: 800,
-                  color: "#64748b",
-                }}
-              >
+              <SchoolIcon sx={{ fontSize: 18, color: "#d97706" }} />
+              <Typography sx={{ fontSize: 13.5, fontWeight: 800, color: "#64748b" }}>
                 Lớp:
               </Typography>
-
-              <Typography
-                sx={{
-                  color: "#b45309",
-                  fontWeight: 900,
-                  fontSize: 15,
-                }}
-              >
+              <Typography sx={{ color: "#b45309", fontWeight: 900, fontSize: 14.5 }}>
                 {studentClass || "---"}
               </Typography>
             </Box>
-          </Box>
 
-          {/* THẺ NGÀY LÀM BÀI */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.2,
-              backgroundColor: "#ffffff",
-              border: "2px solid #e2e8f0",
-              borderRadius: "14px",
-              px: 2,
-              py: 1,
-              boxShadow: "0 2px 6px rgba(0, 0, 0, 0.02)",
-            }}
-          >
-            <Box
-              sx={{
-                backgroundColor: "#f1f5f9",
-                color: "#475569",
-                width: 30,
-                height: 30,
-                borderRadius: "8px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <CalendarMonthIcon sx={{ fontSize: 18 }} />
-            </Box>
-
+            {/* NGÀY */}
             <Box
               sx={{
                 display: "flex",
                 alignItems: "center",
-                gap: 1,
+                gap: 0.8,
+                backgroundColor: "#ffffff",
+                border: "1.5px solid #e2e8f0",
+                borderRadius: "12px",
+                px: 1.4,
+                py: 0.65,
               }}
             >
-              <Typography
-                sx={{
-                  fontSize: 14,
-                  fontWeight: 800,
-                  color: "#64748b",
-                }}
-              >
+              <CalendarMonthIcon sx={{ fontSize: 18, color: "#475569" }} />
+              <Typography sx={{ fontSize: 13.5, fontWeight: 800, color: "#64748b" }}>
                 Ngày:
               </Typography>
-
-              <Typography
-                sx={{
-                  color: "#334155",
-                  fontWeight: 900,
-                  fontSize: 14,
-                }}
-              >
+              <Typography sx={{ color: "#334155", fontWeight: 900, fontSize: 13.5 }}>
                 {formattedDate}
               </Typography>
             </Box>
-          </Box>
 
-          {/* THẺ THỜI GIAN LÀM BÀI */}
-{started && (
-  <Box
-    sx={{
-      display: "flex",
-      alignItems: "center",
-      gap: 1.2,
-      backgroundColor: "#ffffff",
-      border: "2px solid #fecaca",
-      borderRadius: "14px",
-      px: 2,
-      py: 1,
-      boxShadow: "0 2px 6px rgba(239, 68, 68, 0.05)",
-    }}
-  >
-    <Box
-      sx={{
-        backgroundColor: "#fee2e2",
-        color: "#dc2626",
-        width: 30,
-        height: 30,
-        borderRadius: "8px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <AccessTimeIcon sx={{ fontSize: 18 }} />
-    </Box>
-
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 1,
-      }}
-    >
-      <Typography
-        sx={{
-          fontSize: 14,
-          fontWeight: 800,
-          color: "#64748b",
-        }}
-      >
-        Thời gian:
-      </Typography>
-
-      <Typography
-        sx={{
-          color: submitted ? "#64748b" : "#dc2626",
-          fontWeight: 900,
-          fontSize: 15,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {formatElapsedTime(timeLeft)}
-      </Typography>
-    </Box>
-  </Box>
-)}
-        </Box>
-      </Box>
-
-      {/* ================= MAIN CONTENT ================= */}
-      <Box sx={{ p: { xs: 2, sm: 3 } }}>
-        {errorMsg && (
-          <Box
-            sx={{
-              mb: 2,
-              p: 2,
-              backgroundColor: "#ffe4e6",
-              border: "1px solid #fda4af",
-              color: "#9f1239",
-              borderRadius: 2,
-              fontWeight: 700,
-              fontSize: 14,
-              whiteSpace: "pre-line",
-            }}
-          >
-            ⚠️ {errorMsg}
-          </Box>
-        )}
-
-        <QuizLoading
-          loading={loading}
-          progress={progress}
-        />
-
-        {!loading && questions.length > 0 && (
-          <>
-            {/* ================= QUESTION PANEL ================= */}
-            <Box
-              sx={{
-                border: "2px solid #f59e0b",
-                borderRadius: "24px",
-                overflow: "hidden",
-                mb: 3,
-                boxShadow: "0 2px 5px rgba(0,0,0,0.04)",
-              }}
-            >
-              {/* QUESTION PANEL HEADER */}
+            {/* ĐỒNG HỒ */}
+            {started && (
               <Box
                 sx={{
-                  background:
-                    "linear-gradient(to right, #f59e0b, #f97316)",
-                  color: "#fff",
-                  fontWeight: 900,
-                  fontSize: 16,
-                  textTransform: "uppercase",
-                  px: { xs: 2, sm: 3 },
-                  py: 1.5,
                   display: "flex",
                   alignItems: "center",
+                  gap: 0.8,
+                  backgroundColor: submitted ? "#ffffff" : "#fef2f2",
+                  border: "1.5px solid #fecaca",
+                  borderRadius: "12px",
+                  px: 1.4,
+                  py: 0.65,
                 }}
               >
+                <AccessTimeIcon
+                  sx={{ fontSize: 18, color: submitted ? "#64748b" : "#dc2626" }}
+                />
                 <Typography
-                  component="span"
                   sx={{
-                    fontFamily: "inherit",
-                    fontSize: "inherit",
-                    fontWeight: 700,
+                    color: submitted ? "#64748b" : "#dc2626",
+                    fontWeight: 900,
+                    fontSize: 14.5,
+                    fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {worksheetInfo.sectionTitle}
+                  {formatElapsedTime(timeLeft)}
                 </Typography>
               </Box>
+            )}
+          </Box>
+        </Box>
+      </Paper>
 
-              {/* ALL QUESTIONS */}
-              <Box
-                sx={{
-                  p: { xs: 2, sm: 3 },
-                  backgroundColor: "#fff",
-                  "& .MuiTypography-root": {
-                    fontFamily: "'Nunito', sans-serif",
-                  },
-                }}
-              >
-                {questions.map((question, index) => (
-                  <React.Fragment key={question.id || index}>
-                    <Box
-                      sx={{
-                        width: "100%",
-                        "& .MuiFormControlLabel-root": {
-                          width: "100%",
-                          m: 0,
-                        },
-                      }}
-                    >
-                      <QuizQuestion
-                        currentQuestion={question}
-                        currentIndex={index}
-                        answers={answers}
-                        setAnswers={setAnswers}
-                        submitted={submitted}
-                        started={true}
-                        choXemDapAn={reviewMode}
-                        setZoomImage={setZoomImage}
-                        handleSingleSelect={handleSingleSelect}
-                        handleMultipleSelect={handleMultipleSelect}
-                        handleDragEnd={handleDragEnd}
-                        reorder={reorder}
-                        normalizeValue={normalizeValue}
-                        ratio={ratio}
-                      />
-                    </Box>
+      {/* THÔNG BÁO LỖI / ĐANG TẢI */}
+      {errorMsg && (
+        <Box
+          sx={{
+            mb: 2,
+            p: 2,
+            backgroundColor: "#ffe4e6",
+            border: "1px solid #fda4af",
+            color: "#9f1239",
+            borderRadius: 2,
+            fontWeight: 700,
+            fontSize: 14,
+            whiteSpace: "pre-line",
+          }}
+        >
+          ⚠️ {errorMsg}
+        </Box>
+      )}
 
-                    {index < questions.length - 1 && (
-                      <Box
-                        sx={{
-                          borderTop: "1px solid #f1f5f9",
-                          my: 3,
-                        }}
-                      />
-                    )}
-                  </React.Fragment>
-                ))}
-              </Box>
-            </Box>
+      <QuizLoading loading={loading} progress={progress} />
 
-            {/* ================= SUBMIT / RESET BUTTON ================= */}
+      {/* DANH SÁCH CÂU HỎI */}
+      {!loading && (
+        <Paper
+          elevation={2}
+          sx={{
+            borderRadius: 3,
+            overflow: "hidden",
+          }}
+        >
+          <Box
+            sx={{
+              background: "linear-gradient(135deg, #ed6c02, #ff9800)",
+              color: "#fff",
+              px: 2,
+              py: 1.5,
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+            }}
+          >
+            <TaskAltIcon />
+            <Typography fontWeight={900} fontSize={18}>
+              {worksheetInfo.sectionTitle}
+            </Typography>
+          </Box>
+
+          <Box sx={{ p: { xs: 1.5, md: 3 } }}>
+            {!questions.length ? (
+              <Typography textAlign="center" color="text.secondary" py={5}>
+                Chưa có câu hỏi trong phiếu học tập.
+              </Typography>
+            ) : (
+              questions.map((question, index) => (
+                <Box key={question.id || index} mb={3}>
+                  <QuizQuestion
+                    loading={loading}
+                    currentQuestion={question}
+                    currentIndex={index}
+                    answers={answers}
+                    setAnswers={setAnswers}
+                    setQuestions={setQuestions}
+                    submitted={submitted}
+                    started={started}
+                    choXemDapAn={choXemDapAn || reviewMode}
+                    setZoomImage={setZoomImage}
+                    handleSingleSelect={handleSingleSelect}
+                    handleMultipleSelect={handleMultipleSelect}
+                    handleDragEnd={handleDragEnd}
+                    reorder={reorder}
+                    normalizeValue={normalizeValue}
+                    ratio={ratio}
+                  />
+                </Box>
+              ))
+            )}
+          </Box>
+        </Paper>
+      )}
+
+      {/* THÔNG BÁO SAU KHI NỘP BÀI */}
+      {submitted && (
+        <Paper
+          ref={resultRef}
+          elevation={3}
+          sx={{
+            mt: 3,
+            p: 3,
+            borderRadius: 3,
+            textAlign: "center",
+            border: "1px solid #bbdefb",
+          }}
+        >
+          <Typography fontWeight={900} color="primary" fontSize={22}>
+            KẾT QUẢ BÀI LÀM
+          </Typography>
+
+          {choXemDiem && (
+            <Typography
+              fontWeight={900}
+              fontSize={36}
+              color="error.main"
+              mt={1}
+            >
+              {score} / {maxTotalScore}
+            </Typography>
+          )}
+
+          <Typography color="text.secondary" mt={1}>
+            {answeredCount}/{questions.length} câu đã trả lời
+          </Typography>
+
+          {saving && (
+            <Typography
+              mt={1}
+              fontSize={13}
+              fontWeight={700}
+              color="success.main"
+            >
+              Đang lưu kết quả...
+            </Typography>
+          )}
+        </Paper>
+      )}
+
+      {/* THANH ĐIỀU KHIỂN CỐ ĐỊNH CUỐI MÀN HÌNH */}
+      {!loading && questions.length > 0 && (
+        <Box
+          sx={{
+            position: "fixed",
+            bottom: { xs: 5, sm: 10 },
+            left: 0,
+            right: 0,
+            zIndex: 1200,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            px: 1.5,
+            py: 0.7,
+            backgroundColor: "transparent",
+          }}
+        >
+          <Box
+            sx={{
+              width: "100%",
+              maxWidth: 1100,
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 1,
+            }}
+          >
             {!submitted ? (
               <Button
                 variant="contained"
+                color="success"
+                startIcon={<AssignmentTurnedInRoundedIcon />}
                 onClick={handleSubmit}
                 disabled={saving}
-                startIcon={<TaskAltIcon />}
                 sx={{
-                  width: { xs: "100%", sm: "30%" },
-                  mx: "auto",
-                  display: "flex",
-                  py: { xs: 1, sm: 1.2 },
-                  px: 1.5,
-                  background: "linear-gradient(100deg, #0288cc 0%, #0ea5e9 100%)",
-                  color: "#fff",
-                  fontSize: { xs: 13, sm: 16 },
+                  minWidth: { xs: "100%", sm: 180 },
+                  py: 0.8,
+                  borderRadius: 2,
                   fontWeight: 800,
-                  letterSpacing: 0.2,
-                  borderRadius: "12px",
-                  textTransform: "none",
-                  boxShadow: "0 4px 12px rgba(2, 136, 204, 0.22)",
-                  border: "1px solid rgba(255,255,255,0.25)",
-                  transition: "all 0.2s ease",
-                  "& .MuiButton-startIcon": {
-                    mr: 0.8,
-                    "& svg": {
-                      fontSize: { xs: 18, sm: 20 },
-                    },
-                  },
-                  "&:hover": {
-                    background: "linear-gradient(100deg, #0277b8 0%, #0284c7 100%)",
-                    boxShadow: "0 6px 16px rgba(2, 136, 204, 0.28)",
-                    transform: "translateY(-1px)",
-                  },
-                  "&:active": {
-                    transform: "scale(0.99)",
-                  },
-                  "&.Mui-disabled": {
-                    background: "#94a3b8",
-                    color: "#fff",
-                    boxShadow: "none",
-                  },
+                  fontSize: 13.5,
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                 }}
               >
-                {saving ? "ĐANG CHẤM BÀI..." : "NỘP BÀI – XEM KẾT QUẢ"}
+                NỘP BÀI
               </Button>
             ) : (
-              choXemDapAn === false && (
-                <Button
-                  fullWidth
-                  variant="contained"
-                  onClick={handleReset}
-                  startIcon={<RestartAltIcon />}
-                  sx={{
-                    py: 1.6,
-                    backgroundColor: "#475569",
-                    fontWeight: 900,
-                    borderRadius: "16px",
-                    "&:hover": {
-                      backgroundColor: "#334155",
-                    },
-                  }}
-                >
-                  LÀM LẠI BÀI TẬP
-                </Button>
-              )
-            )}
-          </>
-        )}
-
-        {/* ================= RESULT ================= */}
-        {submitted && (
-          <Paper
-            ref={resultRef}
-            elevation={0}
-            sx={{
-              mt: 3,
-              p: {
-                xs: 3,
-                sm: 4,
-              },
-              backgroundColor: "#ecfdf5",
-              border: "2px solid #6ee7b7",
-              borderRadius: "24px",
-              textAlign: "center",
-            }}
-          >
-            <Typography
-              sx={{
-                fontSize: {
-                  xs: 25,
-                  sm: 32,
-                },
-                fontWeight: 900,
-                color: "#065f46",
-                mb: 1,
-              }}
-            >
-              {choXemDiem
-                ? score === maxTotalScore
-                  ? "🎉 XUẤT SẮC!"
-                  : score >= maxTotalScore / 2
-                    ? "👍 CỐ GẮNG HƠN NHÉ!"
-                    : "💪 HÃY THỬ LẠI NHÉ!"
-                : "ĐÃ NỘP PHIẾU HỌC TẬP!"}
-            </Typography>
-
-            <Typography
-              sx={{
-                fontWeight: 800,
-                color: "#047857",
-                mb: 2,
-              }}
-            >
-              Học sinh: <span style={{ color: "red" }}>{selectedStudent}</span> | Lớp: {studentClass}
-            </Typography>
-
-            {choXemDiem && (
-              <>
-                <Typography
-                  sx={{
-                    fontSize: {
-                      xs: 40,
-                      sm: 52,
-                    },
-                    fontWeight: 900,
-                    color: "#059669",
-                    mb: 2,
-                  }}
-                >
-                  {maxTotalScore > 0
-                    ? (
-                        Math.ceil(
-                          ((score / maxTotalScore) * 10) * 2 - 0.5
-                        ) / 2
-                      ).toString()
-                    : "0"}{" "}
-                  / 10
-                </Typography>
-
-                <Typography
-                  sx={{
-                    fontWeight: 700,
-                    color: "#475569",
-                  }}
-                >
-                  {score === maxTotalScore
-                    ? "Em đã trả lời đúng tất cả các câu hỏi trong phiếu học tập!"
-                    : "Em hãy xem lại các câu trả lời và cố gắng hơn trong những lần làm bài tiếp theo nhé!"}
-                </Typography>
-              </>
-            )}
-
-            {!choXemDiem && (
-              <Typography
+              <Button
+                variant="outlined"
+                color="primary"
+                startIcon={<RestartAltIcon sx={{ fontSize: 17 }} />}
+                onClick={handleReset}
                 sx={{
-                  fontWeight: 700,
-                  color: "#475569",
+                  backgroundColor: "#fff",
+                  minWidth: { xs: "100%", sm: 190 },
+                  py: 0.75,
+                  borderRadius: 2,
+                  fontWeight: 800,
+                  fontSize: 13.5,
                 }}
               >
-                Bài làm của em đã được ghi nhận. Cảm ơn em!
-              </Typography>
+                LÀM LẠI
+              </Button>
             )}
-          </Paper>
-        )}
-      </Box>
-    </Paper>
+          </Box>
+        </Box>
+      )}
 
-    {/* ================= IMAGE ZOOM ================= */}
-    <ImageZoomDialog
-      open={Boolean(zoomImage)}
-      imageSrc={zoomImage}
-      onClose={() => setZoomImage(null)}
-    />
-  </Box>
-);
+      {/* DIALOG PHÓNG TO HÌNH ẢNH */}
+      {/* DIALOG CẤU HÌNH */}
+      <TimeLimitDialog
+        open={openTimeDialog}
+        onClose={() => setOpenTimeDialog(false)}
+        timeLimitMinutes={timeLimitMinutes}
+        headerBackground={headerBackground}
+        onChangeBackground={setHeaderBackground}
+      />
 
+      {/* DIALOG PHÓNG TO HÌNH ẢNH */}
+      <ImageZoomDialog
+        open={Boolean(zoomImage)}
+        image={zoomImage}
+        imageUrl={zoomImage}
+        onClose={() => setZoomImage(null)}
+      />
+    </Box>
+  );
 }

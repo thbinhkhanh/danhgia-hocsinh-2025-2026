@@ -21,7 +21,7 @@ export default function ThanhCongCuDauTrang({
     <>
       {/* Nút đóng / quay lại dashboard */}
       <IconButton
-        onClick={() => navigate("/dashboard")}
+        onClick={() => window.close()}
         sx={{
           position: "absolute",
           top: 12,

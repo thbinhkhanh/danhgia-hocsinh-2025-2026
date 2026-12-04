@@ -1,6 +1,8 @@
+
 import React from "react";
 import { Box, Typography } from "@mui/material";
-import { useNavigate, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import AnalyticsRoundedIcon from "@mui/icons-material/AnalyticsRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
@@ -12,7 +14,7 @@ import BugReportRoundedIcon from "@mui/icons-material/BugReportRounded";
 import LibraryBooksRoundedIcon from "@mui/icons-material/LibraryBooksRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
 import AssessmentRoundedIcon from "@mui/icons-material/AssessmentRounded";
-import PrintRoundedIcon from "@mui/icons-material/PrintRounded"; 
+import PrintRoundedIcon from "@mui/icons-material/PrintRounded";
 import BuildRoundedIcon from "@mui/icons-material/BuildRounded";
 
 function DashboardCard({ item, onClick }) {
@@ -24,21 +26,17 @@ function DashboardCard({ item, onClick }) {
         overflow: "hidden",
         bgcolor: "#fff",
         borderRadius: "24px",
-
         p: {
           xs: 1.75,
           sm: 2.5,
         },
-
         height: {
           xs: 165,
           sm: 180,
         },
-
         cursor: "pointer",
         border: "1px solid #e5e7eb",
         transition: "all .25s ease",
-
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -92,7 +90,6 @@ function DashboardCard({ item, onClick }) {
             },
             color: "#0f172a",
             lineHeight: 1.35,
-
             display: "-webkit-box",
             WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
@@ -108,7 +105,6 @@ function DashboardCard({ item, onClick }) {
             fontSize: 13,
             color: "#64748b",
             lineHeight: 1.5,
-
             display: "-webkit-box",
             WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
@@ -152,9 +148,14 @@ function DashboardCard({ item, onClick }) {
 }
 
 export default function Dashboard({ isLoggedIn }) {
-  const navigate = useNavigate();
+  if (!isLoggedIn) {
+    return <Navigate to="/login" replace />;
+  }
 
-  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  // MỞ CHỨC NĂNG TRONG TAB MỚI
+  const openPageInNewTab = (path) => {
+    window.open(path, "_blank", "noopener,noreferrer");
+  };
 
   const cards = [
     {
@@ -244,7 +245,7 @@ export default function Dashboard({ isLoggedIn }) {
     {
       label: "In phiếu đánh giá",
       description: "In phiếu đánh giá giữa kỳ/cuối kỳ chuẩn khổ A4 nằm ngang",
-      path: "/in-phieu-danh-gia", // <-- Trỏ tới trang InPhieuDanhGia.jsx
+      path: "/in-phieu-danh-gia",
       icon: <PrintRoundedIcon sx={{ fontSize: 28, color: "#00897b" }} />,
       color: "#00897b",
     },
@@ -290,7 +291,6 @@ export default function Dashboard({ isLoggedIn }) {
           sx={{
             display: "grid",
             gap: 2,
-
             gridTemplateColumns: {
               xs: "repeat(2, minmax(0, 1fr))",
               md: "repeat(3, minmax(0, 1fr))",
@@ -305,7 +305,7 @@ export default function Dashboard({ isLoggedIn }) {
             >
               <DashboardCard
                 item={item}
-                onClick={() => navigate(item.path)}
+                onClick={() => openPageInNewTab(item.path)}
               />
             </Box>
           ))}

@@ -16,7 +16,9 @@ export const ConfigProvider = ({ children }) => {
     baiTapTuan: false,
     danhGiaTuan: false,
     phieuHocTap: false, 
-    kiemTraBaiCu: false, // Kiểm tra bài cũ
+    kiemTraBaiCu: false, 
+     diTimKhoBau: false,
+    dauTruongTriThuc: false,
     examType: "danhGiaTuan", 
     loaiKiemTra: "kiemtra", 
     giaoDien: "dang_nhap",

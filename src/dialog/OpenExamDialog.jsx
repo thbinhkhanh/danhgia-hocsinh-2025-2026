@@ -100,9 +100,12 @@ const isDocMatchType = (doc, type) => {
   if (type === "bt") return doc.collection === "BAITAP_TUAN";
   if (type === "ktdk") return doc.collection === "NGANHANG_DE";
   if (type === "luyentap") return doc.collection?.startsWith("TRACNGHIEM");
-  if (type === "ontap") return doc.collection === "DE_ONTAP"; 
+  if (type === "ontap") return doc.collection === "DE_ONTAP";
   if (type === "phieuhoc") return doc.collection === "PHIEUHOCTAP";
   if (type === "kiemtrabaicu") return doc.collection === "KIEMTRA_BAICU";
+
+  if (type === "knowledge-arena") return doc.collection === "DAUTRUONG";
+  if (type === "treasure-map") return doc.collection === "GAME";
 
   return false;
 };
@@ -288,7 +291,16 @@ return (
                 <MenuItem value="luyentap">
                   Luyện tập tin học
                 </MenuItem>
-                <MenuItem value="ontap">Ôn tập</MenuItem>                 
+                <MenuItem value="ontap">
+                  Ôn tập
+                </MenuItem> 
+                <MenuItem value="knowledge-arena">
+                  Đấu trường kiến thức
+                </MenuItem>
+
+                <MenuItem value="treasure-map">
+                  Đi tìm kho báu
+                </MenuItem>                
               </Select>
             </FormControl>
 
@@ -518,6 +530,23 @@ return (
               return 4;
             };
 
+            const getGameTitle = (doc) => {
+              const name = (doc.id || "").replace(/^quiz_/, "");
+              const parts = name.split("_");
+
+              const classPart =
+                parts.find((p) => /^lớp\s*\d+/i.test(p)) || "";
+
+              const classNumber = classPart.match(/\d+/)?.[0] || "";
+
+              const classIndex = parts.indexOf(classPart);
+              const subject = parts[classIndex + 1] || "";
+
+              const week = parts[parts.length - 1];
+
+              return `${subject} - Lớp ${classNumber} - Tuần ${week}`;
+            };
+
             const getTitle = (doc) => {
               switch (dialogExamType) {
                 case "ktdk":
@@ -528,6 +557,12 @@ return (
                   return doc.id;
                 case "ontap": // 👈 THÊM
                   return `Ôn tập - ${doc.id}`;
+                
+                case "knowledge-arena":
+                  return `Đấu trường kiến thức - ${getGameTitle(doc)}`;
+
+                case "treasure-map":
+                  return `Đi tìm kho báu - ${getGameTitle(doc)}`;
                 case "phieuhoc": {
                   const name = doc.id.replace(/^quiz_/, "");
                   const parts = name.split("_");
@@ -583,7 +618,8 @@ return (
                 if (dialogExamType === "luyentap") {
                   return getClassFromLuyenTapCollection(doc.collection) === filterClass;
                 }
-                return doc.class === filterClass;
+
+                return (doc.class || doc.lop) === filterClass;
               })
               .filter((doc) => {
                 if (!["ktdk", "ontap"].includes(dialogExamType)) return true;

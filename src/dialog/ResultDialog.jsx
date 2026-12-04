@@ -22,8 +22,17 @@ const ResultDialog = ({
 }) => {
   const studentName = (studentResult?.hoVaTen || "Học sinh").normalize("NFC");
 
+  
   const getScore = () => {
     if (!choXemDiem) return null;
+
+    // Hai trò chơi: Đi tìm kho báu và Đấu trường kiến thức
+    if (
+      configData?.examType === "treasure-map" ||
+      configData?.examType === "knowledge-arena"
+    ) {
+      return convertPercentToScore(studentResult?.diemTN);
+    }
 
     if (configData?.kiemTraDinhKi) {
       return studentResult?.diem;
@@ -47,6 +56,7 @@ const ResultDialog = ({
 
     return "";
   };
+
 
   return (
   <Dialog

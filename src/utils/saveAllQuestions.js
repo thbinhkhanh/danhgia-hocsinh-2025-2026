@@ -1,4 +1,10 @@
-import { doc, setDoc, getDoc } from "firebase/firestore";
+
+import {
+  doc,
+  setDoc,
+  getDoc,
+  serverTimestamp,
+} from "firebase/firestore";
 
 export const saveAllQuestions = async ({
   questions,
@@ -16,17 +22,20 @@ export const saveAllQuestions = async ({
   setDeTuan,
   setSnackbar,
   setIsEditingNewDoc,
-  lessonName, // ✅ đã truyền từ ngoài
+  lessonName,
 }) => {
   try {
     const weekValue =
       typeof week !== "undefined" && week !== null
         ? week
-        : quizConfig?.deTuan ?? localStorage.getItem("deTuan") ?? "1";
+        : quizConfig?.deTuan ??
+          localStorage.getItem("deTuan") ??
+          "1";
 
     /* =========================
-       UPLOAD IMAGE (THEO HÀM MẪU 1)
+       UPLOAD IMAGE
     ========================== */
+
     const uploadImage = async (file) => {
       if (!(file instanceof File)) return file;
 
@@ -55,23 +64,35 @@ export const saveAllQuestions = async ({
     const isHttp = (v) =>
       typeof v === "string" && v.startsWith("http");
 
-    const toFileFromBase64 = async (dataUrl, name = "image.png") => {
+    const toFileFromBase64 = async (
+      dataUrl,
+      name = "image.png"
+    ) => {
       const res = await fetch(dataUrl);
       const blob = await res.blob();
-      return new File([blob], name, { type: blob.type });
+
+      return new File([blob], name, {
+        type: blob.type,
+      });
     };
 
     /* =========================
-       NORMALIZE IMAGE (MẪU 1)
+       NORMALIZE IMAGE
     ========================== */
+
     const normalizeImage = async (img) => {
       if (!img) return "";
 
-      if (img instanceof File) return await uploadImage(img);
+      if (img instanceof File) {
+        return await uploadImage(img);
+      }
 
       if (isHttp(img)) return img;
 
-      if (typeof img === "string" && img.startsWith("data:")) {
+      if (
+        typeof img === "string" &&
+        img.startsWith("data:")
+      ) {
         const file = await toFileFromBase64(img);
         return await uploadImage(file);
       }
@@ -80,29 +101,51 @@ export const saveAllQuestions = async ({
     };
 
     /* =========================
-       NORMALIZE OPTIONS (MẪU 1)
+       NORMALIZE OPTIONS
     ========================== */
+
     const normalizeOptions = async (options = []) => {
       return Promise.all(
         options.map(async (opt) => {
           if (!opt) {
-            return { text: "", image: "", formats: {} };
+            return {
+              text: "",
+              image: "",
+              formats: {},
+            };
           }
 
           if (typeof opt === "string") {
-            return { text: opt, image: "", formats: {} };
+            return {
+              text: opt,
+              image: "",
+              formats: {},
+            };
           }
 
           let text = opt.text || "";
-          let image = opt.image || opt.imagePreview || "";
+          let image =
+            opt.image ||
+            opt.imagePreview ||
+            "";
 
           if (opt.file instanceof File) {
             const url = await uploadImage(opt.file);
-            return { text: url, image: "", formats: opt.formats || {} };
+
+            return {
+              text: url,
+              image: "",
+              formats: opt.formats || {},
+            };
           }
 
-          if (typeof image === "string" && image.startsWith("data:")) {
-            image = await uploadImage(await toFileFromBase64(image));
+          if (
+            typeof image === "string" &&
+            image.startsWith("data:")
+          ) {
+            image = await uploadImage(
+              await toFileFromBase64(image)
+            );
           }
 
           return {
@@ -115,16 +158,17 @@ export const saveAllQuestions = async ({
     };
 
     /* =========================
-       NORMALIZE MATCHING (MẪU 1)
+       NORMALIZE MATCHING
     ========================== */
+
     const normalizeMatching = async (pairs = []) => {
       return Promise.all(
         pairs.map(async (p) => {
           const url = await normalizeImage(
             p?.leftImage?.file ||
-            p?.leftImage?.url ||
-            p?.leftImage ||
-            ""
+              p?.leftImage?.url ||
+              p?.leftImage ||
+              ""
           );
 
           return {
@@ -139,264 +183,384 @@ export const saveAllQuestions = async ({
       );
     };
 
+    /* =========================
+       MAIN LOOP
+       CHUẨN HÓA CÂU HỎI
+    ========================== */
+
     const questionsToSave = [];
 
-/* =========================
-   MAIN LOOP (FIXED = GIỐNG HÀM GỐC)
-========================= */
-for (let q of questions) {
-  let updatedQ = {
-    ...q,
-    ...(q.type === "matching" && !("columnRatio" in q)
-      ? { columnRatio: { left: 1, right: 1 } }
-      : {}),
-  };
+    for (let q of questions) {
+      let updatedQ = {
+        ...q,
 
-  // =========================
-  // IMAGE QUESTION
-  // =========================
-  const questionImage = await normalizeImage(
-    q.questionImage?.file ||
-    q.questionImage?.url ||
-    q.questionImage ||
-    ""
-  );
-
-  updatedQ.questionImage = questionImage;
-
-  if (q.type === "image") {
-    updatedQ.image = questionImage;
-  }
-
-  // =========================
-  // OPTIONS
-  // =========================
-  if (Array.isArray(q.options)) {
-    updatedQ.options = await normalizeOptions(q.options);
-  }
-
-  // =========================
-  // MATCHING (GIỐNG HÀM GỐC)
-  // =========================
-  if (q.type === "matching") {
-    updatedQ.pairs = await Promise.all(
-      (q.pairs || []).map(async (p) => {
-        let leftImg =
-          p?.leftImage?.file ||
-          p?.leftImage?.url ||
-          "";
-
-        if (leftImg instanceof File) {
-          leftImg = await uploadImage(leftImg);
-        }
-
-        if (
-          typeof leftImg === "string" &&
-          leftImg.startsWith("data:")
-        ) {
-          const res = await fetch(leftImg);
-          const blob = await res.blob();
-          leftImg = await uploadImage(
-            new File([blob], "left.png", { type: blob.type })
-          );
-        }
-
-        return {
-          left: p.left || "",
-          right: p.right || "",
-          leftImage: leftImg
-            ? {
-                url: leftImg,
-                name: p.leftImage?.name || "image.png",
-              }
-            : {
-                url: "",
-                name: "",
+        ...(q.type === "matching" &&
+        !("columnRatio" in q)
+          ? {
+              columnRatio: {
+                left: 1,
+                right: 1,
               },
+            }
+          : {}),
+      };
+
+      // =========================
+      // QUESTION IMAGE
+      // =========================
+
+      const questionImage = await normalizeImage(
+        q.questionImage?.file ||
+          q.questionImage?.url ||
+          q.questionImage ||
+          ""
+      );
+
+      updatedQ.questionImage = questionImage;
+
+      if (q.type === "image") {
+        updatedQ.image = questionImage;
+      }
+
+      // =========================
+      // OPTIONS
+      // =========================
+
+      if (Array.isArray(q.options)) {
+        updatedQ.options = await normalizeOptions(
+          q.options
+        );
+      }
+
+      // =========================
+      // MATCHING
+      // =========================
+
+      if (q.type === "matching") {
+        const rawPairs = Array.isArray(q.pairs) ? q.pairs : [];
+
+        updatedQ.pairs = await Promise.all(
+          rawPairs.map(async (p) => {
+            // Chỉ lấy ảnh thực sự được chọn
+            const rawLeftImg =
+              p?.leftImage?.file instanceof File
+                ? p.leftImage.file
+                : typeof p?.leftImage?.url === "string"
+                ? p.leftImage.url
+                : typeof p?.leftImage === "string"
+                ? p.leftImage
+                : "";
+
+            const leftImg = await normalizeImage(rawLeftImg);
+
+            return {
+              left: p?.left || "",
+              right: p?.right || "",
+
+              // Không có ảnh thì lưu chuỗi rỗng hoàn toàn
+              leftImage: leftImg
+                ? {
+                    url: leftImg,
+                    name: p?.leftImage?.name || "",
+                  }
+                : {
+                    url: "",
+                    name: "",
+                  },
+            };
+          })
+        );
+
+        updatedQ.rightOptions = updatedQ.pairs.map((p, idx) => ({
+          text: p.right || "",
+          image: "",
+          formats: {
+            image: "",
+          },
+          value: idx,
+        }));
+
+        updatedQ.correct = updatedQ.pairs.map((_, i) => i);
+        updatedQ.options = [];
+        updatedQ.type = "matching";
+
+        updatedQ.columnRatio = q.columnRatio || {
+          left: 1,
+          right: 2,
         };
+
+        updatedQ.sortType = q.sortType || "fixed";
+
+        if (q.id) {
+          updatedQ.id = q.id;
+        }
+      }
+
+      // =========================
+      // SORT
+      // =========================
+
+      if (q.type === "sort") {
+        updatedQ.options = (
+          updatedQ.options || []
+        ).map((opt) => ({
+          text: (opt.text || "")
+            .replace(/\s*\d+\s*<\/p>$/i, "</p>")
+            .trim(),
+
+          image: opt.image || "",
+        }));
+
+        updatedQ.correct =
+          updatedQ.options.map((_, i) => i);
+
+        delete updatedQ.correctTexts;
+        delete updatedQ.initialSortOrder;
+      }
+
+      // =========================
+      // SINGLE
+      // =========================
+
+      if (q.type === "single") {
+        updatedQ.correct = q.correct?.length
+          ? q.correct
+          : [0];
+      }
+
+      // =========================
+      // MULTIPLE
+      // =========================
+
+      if (q.type === "multiple") {
+        const maxLen = Array.isArray(updatedQ.options) ? updatedQ.options.length : 0;
+        updatedQ.correct = (Array.isArray(q.correct) ? q.correct : [])
+          .map(Number)
+          .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen);
+      }
+
+      // =========================
+      // TRUE FALSE
+      // =========================
+
+      if (q.type === "truefalse") {
+        updatedQ.correct =
+          q.correct?.length === q.options?.length
+            ? q.correct
+            : (q.options || []).map(() => "");
+      }
+
+      // =========================
+      // FILL BLANK
+      // =========================
+
+      if (q.type === "fillblank") {
+        updatedQ = {
+          ...updatedQ,
+
+          id: q.id || `q_${Date.now()}`,
+          type: "fillblank",
+
+          option: q.option || "",
+          question: q.question || "",
+
+          image: updatedQ.questionImage || "",
+
+          answers: [
+            {
+              option: q.option || "",
+              correct: q.correct || [],
+            },
+          ],
+
+          options: Array.isArray(q.options)
+            ? q.options.map((opt) => ({
+                text: opt.text || "",
+                image: opt.image || "",
+                formats: opt.formats || {},
+              }))
+            : [],
+
+          correct: q.correct || [],
+          score: q.score || 1,
+        };
+
+        // Khắc phục lỗi 2 hình trong Question Image
+        delete updatedQ.image;
+      }
+
+      // =========================
+      // FINAL PUSH
+      // =========================
+
+      questionsToSave.push(updatedQ);
+    }
+
+    /* =========================
+       LOCAL STORAGE
+    ========================== */
+
+    localStorage.setItem(
+      "teacherQuiz",
+      JSON.stringify(questionsToSave)
+    );
+
+    localStorage.setItem(
+      "teacherConfig",
+      JSON.stringify({
+        selectedClass,
+        selectedSubject,
+        semester,
       })
     );
 
-    updatedQ.correct = updatedQ.pairs.map((_, i) => i);
-    updatedQ.options = [];
-
-    updatedQ.type = "matching";
-    updatedQ.columnRatio = q.columnRatio || { left: 1, right: 3 };
-    updatedQ.sortType = q.sortType || "fixed";
-
-    if (q.id) updatedQ.id = q.id;
-  }
-
-  // =========================
-  // SORT
-  // =========================
-  if (q.type === "sort") {
-    updatedQ.options = (updatedQ.options || []).map((opt) => ({
-      text: (opt.text || "")
-        .replace(/\s*\d+\s*<\/p>$/i, "</p>")
-        .trim(),
-      image: opt.image || "",
-    }));
-
-    updatedQ.correct = updatedQ.options.map((_, i) => i);
-
-    delete updatedQ.correctTexts;
-    delete updatedQ.initialSortOrder;
-  }
-
-  // =========================
-  // SINGLE
-  // =========================
-  if (q.type === "single") {
-    updatedQ.correct = q.correct?.length ? q.correct : [0];
-  }
-
-  // =========================
-  // MULTIPLE
-  // =========================
-  if (q.type === "multiple") {
-    updatedQ.correct = q.correct || [];
-  }
-
-  // =========================
-  // TRUEFALSE
-  // =========================
-  if (q.type === "truefalse") {
-    updatedQ.correct =
-      q.correct?.length === q.options?.length
-        ? q.correct
-        : (q.options || []).map(() => "");
-  }
-
-  // =========================
-  // FILL BLANK (GIỮ NGUYÊN LOGIC GỐC, KHÔNG OVERWRITE FULL OBJECT)
-  // =========================
-  if (q.type === "fillblank") {
-    updatedQ = {
-      ...updatedQ,
-
-      id: q.id || `q_${Date.now()}`,
-      type: "fillblank",
-
-      option: q.option || "",
-      question: q.question || "",
-
-      image: updatedQ.questionImage || "",
-
-      answers: [
-        {
-          option: q.option || "",
-          correct: q.correct || [],
-        },
-      ],
-
-      options: Array.isArray(q.options)
-        ? q.options.map((opt) => ({
-            text: opt.text || "",
-            image: opt.image || "",
-            formats: opt.formats || {},
-          }))
-        : [],
-
-      correct: q.correct || [],
-      score: q.score || 1,
-    };
-    
-    delete updatedQ.image;    //khắc phục lỗi 2 hình trong Question Image
-  }
-
-  // =========================
-  // FINAL PUSH
-  // =========================
-  questionsToSave.push(updatedQ);
-}
-
-    localStorage.setItem("teacherQuiz", JSON.stringify(questionsToSave));
-    localStorage.setItem(
-      "teacherConfig",
-      JSON.stringify({ selectedClass, selectedSubject, semester })
-    );
+    /* =========================
+       VALIDATE
+    ========================== */
 
     if (examType === "luyentap") {
       if (!selectedClass) {
-        throw new Error("Vui lòng chọn lớp trước khi lưu");
+        throw new Error(
+          "Vui lòng chọn lớp trước khi lưu"
+        );
       }
     } else {
       if (!selectedClass || !selectedSubject) {
-        throw new Error("Vui lòng chọn lớp và môn trước khi lưu");
+        throw new Error(
+          "Vui lòng chọn lớp và môn trước khi lưu"
+        );
       }
     }
 
-    let collectionName, docId;
+    /* =========================
+       DETERMINE COLLECTION
+    ========================== */
 
-    // ===== LUYỆN TẬP =====
-    if (examType === "luyentap") {
-      const classNumber = selectedClass.match(/\d+/)?.[0];
+    let collectionName;
+    let docId;
+
+    // =========================
+    // ĐI TÌM KHO BÁU
+    // GAME/quiz_Lớp 4_Tin học_10
+    // =========================
+
+    if (examType === "treasure-map") {
+      collectionName = "GAME";
+
+      docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
+    }
+
+    // =========================
+    // ĐẤU TRƯỜNG
+    // DAUTRUONG/quiz_Lớp 4_Tin học_10
+    // =========================
+
+    else if (examType === "knowledge-arena") {
+      collectionName = "DAUTRUONG";
+
+      docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
+    }
+
+    // =========================
+    // LUYỆN TẬP
+    // =========================
+
+    else if (examType === "luyentap") {
+      const classNumber =
+        selectedClass.match(/\d+/)?.[0];
 
       if (!classNumber) {
-        throw new Error("Không xác định được lớp cho luyện tập");
+        throw new Error(
+          "Không xác định được lớp cho luyện tập"
+        );
       }
 
-      // ✅ Ưu tiên theo thứ tự
       let docName =
-        lessonName || // 🥇 tên bài đang mở
-        quizConfig?.deTracNghiem || // 🥈 context
-        localStorage.getItem("deTracNghiemId"); // 🥉 local
+        lessonName ||
+        quizConfig?.deTracNghiem ||
+        localStorage.getItem("deTracNghiemId");
 
-      // 🔥 fallback nếu tạo mới chưa có tên
       if (!docName) {
         docName = `Bài_${Date.now()}`;
       }
 
-      // 🔥 LẤY NĂM HỌC TỪ CONFIG
       let configYear = "";
 
       try {
-        const configRef = doc(db, "CONFIG", "config");
+        const configRef = doc(
+          db,
+          "CONFIG",
+          "config"
+        );
+
         const snap = await getDoc(configRef);
 
         if (snap.exists()) {
-          configYear = snap.data()?.namHoc || "";
+          configYear =
+            snap.data()?.namHoc || "";
         }
       } catch (err) {
-        console.error("❌ Lỗi đọc CONFIG (namHoc):", err);
+        console.error(
+          "❌ Lỗi đọc CONFIG (namHoc):",
+          err
+        );
       }
 
-      // 🔥 normalize để tránh lỗi dấu cách / dấu –
       const normalizeYear = (y = "") =>
-        y.replace(/–/g, "-").replace(/\s/g, "").trim();
+        y
+          .replace(/–/g, "-")
+          .replace(/\s/g, "")
+          .trim();
 
-      const isOldYear = normalizeYear(configYear) === "2025-2026";
+      const isOldYear =
+        normalizeYear(configYear) ===
+        "2025-2026";
 
       collectionName = isOldYear
         ? `TRACNGHIEM${classNumber}`
         : `TRACNGHIEM${classNumber}_New`;
 
-      docId = docName; // ✅ FIX CHUẨN
+      docId = docName;
     }
 
-    // ===== ÔN TẬP (CHỈ THÊM MỚI) =====
+    // =========================
+    // ÔN TẬP
+    // =========================
+
     else if (examType === "ontap") {
       collectionName = "DE_ONTAP";
 
       docId =
         lessonName ||
         quizConfig?.deOntap ||
-        localStorage.getItem("deTracNghiemId") || // 👈 THÊM DÒNG NÀY
+        localStorage.getItem("deTracNghiemId") ||
         `ONTAP_${Date.now()}`;
     }
 
+    // =========================
+    // PHIẾU HỌC TẬP
+    // =========================
+
     else if (examType === "phieuhoc") {
       collectionName = "PHIEUHOCTAP";
+
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
     }
+
+    // =========================
+    // KIỂM TRA BÀI CŨ
+    // =========================
 
     else if (examType === "kiemtrabaicu") {
       collectionName = "KIEMTRA_BAICU";
+
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
     }
 
-    // ===== KTĐK =====
+    // =========================
+    // KTĐK
+    // =========================
+
     else if (examType === "ktdk") {
       collectionName = "NGANHANG_DE";
 
@@ -409,8 +573,11 @@ for (let q of questions) {
 
       const shortSchoolYear = (year) => {
         const parts = year.split("-");
+
         return parts.length === 2
-          ? parts[0].slice(2) + "-" + parts[1].slice(2)
+          ? parts[0].slice(2) +
+              "-" +
+              parts[1].slice(2)
           : year;
       };
 
@@ -419,61 +586,172 @@ for (let q of questions) {
       )} (${examLetter})`;
     }
 
-    // ===== BÀI TẬP TUẦN =====
+    // =========================
+    // BÀI TẬP TUẦN
+    // =========================
+
     else {
       collectionName = "BAITAP_TUAN";
+
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
     }
 
-    const quizRef = doc(db, collectionName, docId);
-    await setDoc(quizRef, {
-      class: selectedClass,
-      subject: selectedSubject,
-      semester,
-      schoolYear,
-      examLetter,
-      week: weekValue,
-      examType,
-      ...(
-        ["phieuhoc", "kiemtrabaicu"].includes(examType) && {
-          lessonName: lessonName || "",
-        }
-      ),
-      questions: questionsToSave,
-    });
+    /* =========================
+       SAVE FIRESTORE
+    ========================== */
+
+    const quizRef = doc(
+      db,
+      collectionName,
+      docId
+    );
+
+    // =========================
+    // ĐI TÌM KHO BÁU
+    // Cấu trúc GAME
+    // =========================
+
+    // =========================
+    // ĐẤU TRƯỜNG + ĐI TÌM KHO BÁU
+    // DÙNG CHUNG CẤU TRÚC CÂU HỎI
+    // =========================
+
+    if (
+      examType === "treasure-map" ||
+      examType === "knowledge-arena"
+    ) {
+      await setDoc(quizRef, {
+        lop: selectedClass,
+        mon: selectedSubject,
+        questions: questionsToSave,
+        tuan: Number(weekValue),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    // =========================
+    // CÁC LOẠI ĐỀ CŨ
+    // =========================
+
+    else {
+      await setDoc(quizRef, {
+        class: selectedClass,
+        subject: selectedSubject,
+        semester,
+        schoolYear,
+        examLetter,
+        week: weekValue,
+        examType,
+
+        ...(
+          [
+            "phieuhoc",
+            "kiemtrabaicu",
+          ].includes(examType) && {
+            lessonName: lessonName || "",
+          }
+        ),
+
+        questions: questionsToSave,
+      });
+    }
+
+    /* =========================
+       UPDATE CONFIG FIRESTORE
+    ========================== */
 
     try {
-      const configRef = doc(db, "CONFIG", "config");
+      const configRef = doc(
+        db,
+        "CONFIG",
+        "config"
+      );
+
       await setDoc(
         configRef,
-        { deTracNghiem: docId, tenDe: docId, deTuan: weekValue },
-        { merge: true }
+        {
+          deTracNghiem: docId,
+          tenDe: docId,
+          deTuan: Number(weekValue),
+          examType,
+        },
+        {
+          merge: true,
+        }
       );
     } catch (err) {
-      console.error("❌ Lỗi khi ghi CONFIG:", err);
+      console.error(
+        "❌ Lỗi khi ghi CONFIG:",
+        err
+      );
     }
+
+    /* =========================
+       UPDATE QUIZ LIST
+    ========================== */
 
     const newDoc = {
       id: docId,
       class: selectedClass,
       subject: selectedSubject,
+      lop: selectedClass,
+      mon: selectedSubject,
       semester,
       week: weekValue,
+      tuan: Number(weekValue),
       examType,
+      collection: collectionName,
       questions: questionsToSave,
     };
 
     setDeTuan(weekValue);
-    localStorage.setItem("deTuan", weekValue);
 
-    const existed = quizConfig.quizList?.some((d) => d.id === docId);
-    if (!existed)
-      updateQuizConfig({ quizList: [...(quizConfig.quizList || []), newDoc] });
+    localStorage.setItem(
+      "deTuan",
+      weekValue
+    );
 
-    setSnackbar({ open: true, message: "✅ Đã lưu thành công!", severity: "success" });
+    const existed =
+      quizConfig.quizList?.some(
+        (d) =>
+          d.id === docId &&
+          d.collection === collectionName
+      );
+
+    const currentList =
+      quizConfig.quizList || [];
+
+    const updatedList = existed
+      ? currentList.map((d) =>
+          d.id === docId &&
+          d.collection === collectionName
+            ? newDoc
+            : d
+        )
+      : [...currentList, newDoc];
+
+    updateQuizConfig({
+      quizList: updatedList,
+      deTracNghiem: docId,
+      examType,
+      collection: collectionName,
+    });
+
+    /* =========================
+       SUCCESS
+    ========================== */
+
+    setSnackbar({
+      open: true,
+      message: "✅ Đã lưu thành công!",
+      severity: "success",
+    });
+
     setIsEditingNewDoc(false);
+
   } catch (err) {
     console.error(err);
+
     setSnackbar({
       open: true,
       message: `❌ Lỗi khi lưu đề: ${err.message}`,

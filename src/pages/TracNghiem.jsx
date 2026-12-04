@@ -485,41 +485,79 @@ const handleMultipleSelect = (questionId, optionIndex, checked) => {
   });
 };
 
+
 const handleDragEnd = (result) => {
   const { source, destination, draggableId } = result;
-  if (!destination) return;
+
+  if (!destination || submitted || !started) return;
+
+  const question = questions[currentIndex];
+  if (!question) return;
+
+  const options =
+    question.shuffledOptions || question.options || [];
+
+  const getWord = (item) =>
+    typeof item === "string" ? item : item?.text || "";
 
   setQuestions((prev) => {
     const updated = [...prev];
-    const q = updated[currentIndex];
+    const q = { ...updated[currentIndex] };
 
-    let filled = q.filled ? [...q.filled] : [];
+    const filled = [...(q.filled || [])];
 
-    // Kéo từ words vào blank
-    if (destination.droppableId.startsWith("blank-") && source.droppableId === "words") {
-      const blankIndex = Number(destination.droppableId.split("-")[1]);
-      const word = draggableId.replace("word-", "");
-      while (filled.length <= blankIndex) filled.push("");
-      filled[blankIndex] = word;
+    // Kéo từ ngân hàng vào ô trống
+    if (
+      source.droppableId === "words" &&
+      destination.droppableId.startsWith("blank-")
+    ) {
+      const wordIndex = Number(draggableId.replace("word-", ""));
+      const blankIndex = Number(
+        destination.droppableId.replace("blank-", "")
+      );
+
+      const word = options[wordIndex];
+      const text = getWord(word);
+
+      if (!text) return prev;
+
+      // Không cho một từ được sử dụng hai lần
+      if (
+        filled.some(
+          (item, index) =>
+            index !== blankIndex && item === text
+        )
+      ) {
+        return prev;
+      }
+
+      filled[blankIndex] = text;
     }
 
-    // Kéo từ blank ra words
-    if (destination.droppableId === "words" && source.droppableId.startsWith("blank-")) {
-      const blankIndex = Number(source.droppableId.split("-")[1]);
-      filled[blankIndex] = ""; // ô blank trở về rỗng
+    // Kéo từ ô trống trở lại ngân hàng
+    if (
+      source.droppableId.startsWith("blank-") &&
+      destination.droppableId === "words"
+    ) {
+      const blankIndex = Number(
+        source.droppableId.replace("blank-", "")
+      );
+
+      filled[blankIndex] = "";
     }
 
-    updated[currentIndex] = { ...q, filled };
+    q.filled = filled;
+    updated[currentIndex] = q;
 
-    // ✅ Cập nhật luôn answers để chấm điểm
     setAnswers((prevAns) => ({
       ...prevAns,
-      [q.id]: filled
+      [q.id]: filled,
     }));
 
     return updated;
   });
 };
+
 
 const normalizeValue = (val) => {
   if (typeof val === "object") {
@@ -785,6 +823,7 @@ return (
                 currentQuestion={currentQuestion}
                 currentIndex={currentIndex}
                 answers={answers}
+                setQuestions={setQuestions}
                 setAnswers={setAnswers}
                 submitted={submitted}
                 started={started}
@@ -804,6 +843,7 @@ return (
                 currentIndex={currentIndex}
                 answers={answers}
                 setAnswers={setAnswers}
+                setQuestions={setQuestions}
                 submitted={submitted}
                 started={started}
                 choXemDapAn={choXemDapAn}
@@ -876,7 +916,14 @@ return (
       dialogMessage={dialogMessage}
       studentResult={studentResult}
       choXemDiem={choXemDiem}
-      configData={configData}
+      configData={{
+        ...configData,
+        baiTapTuan:
+          configData?.examType === "knowledge-arena" ||
+          configData?.examType === "treasure-map"
+            ? true
+            : configData?.baiTapTuan,
+      }}
       convertPercentToScore={convertPercentToScore}
     />
 

@@ -243,7 +243,7 @@ export default function XuatDanhGia() {
             </Typography>
 
             <IconButton
-              onClick={() => navigate("/dashboard")}
+              onClick={() => window.close()}
               sx={{
                 color: "#fff",
                 bgcolor: "rgba(255,255,255,0.12)",

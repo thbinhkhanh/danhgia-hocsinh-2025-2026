@@ -101,12 +101,14 @@ export default function TongHopDanhGia() {
 
       if (!raw || typeof raw !== "object") continue;
 
-      // Lấy đánh giá của 4 nhánh
+      // Lấy đánh giá của 6 nhánh
       const danhGia = [
-        raw.hs,        // NX - Nhận xét
-        raw.gv,        // BT - Bài tập
-        raw.KTBC_diem, // KTBC - Kiểm tra bài cũ
-        raw.PHT_diem,  // PHT - Phiếu học tập
+        raw.hs,         // Nhận xét
+        raw.gv,         // Bài tập
+        raw.KTBC_diem,  // Kiểm tra bài cũ
+        raw.PHT_diem,   // Phiếu học tập
+        raw.GAME_diem,  // Trò chơi
+        raw.DT_diem,    // Đấu trường
       ];
 
       // Quy đổi T/H/C thành điểm
@@ -129,6 +131,17 @@ export default function TongHopDanhGia() {
 
     return { diemTB };
   }
+
+  // ================= QUY ĐỔI TRẠNG THÁI GAME / ĐẤU TRƯỜNG =================
+  const quyDoiTrangThai = (status) => {
+    const value = String(status || "").trim();
+
+    if (value === "Hoàn thành tốt") return "T";
+    if (value === "Hoàn thành") return "H";
+    if (value === "Chưa hoàn thành") return "C";
+
+    return "";
+  };
 
   // Đánh giá học sinh
   function danhGiaHocSinh(student, from, to) {
@@ -265,12 +278,16 @@ export default function TongHopDanhGia() {
         const dgtxWeek = monData.dgtx || {};
         const phtWeek = monData.pht || {};
         const ktbcWeek = monData.ktbc || {};
+        const gameWeek = monData.game || {};
+        const dauTruongWeek = monData.dauTruong || {};
 
         // Gộp tuần từ cả 3 nhánh để không bỏ sót tuần chỉ có KTBC hoặc PHT
         const allWeekKeys = new Set([
           ...Object.keys(dgtxWeek),
           ...Object.keys(phtWeek),
           ...Object.keys(ktbcWeek),
+          ...Object.keys(gameWeek),
+          ...Object.keys(dauTruongWeek),
         ]);
 
         allWeekKeys.forEach((key) => {
@@ -283,6 +300,12 @@ export default function TongHopDanhGia() {
 
             const phtDiem = phtWeek?.[key]?.diem;
             const ktbcDiem = ktbcWeek?.[key]?.TN_diem;
+
+            // Trạng thái GAME
+            const gameStatus = gameWeek?.[key]?.GAME_status;
+
+            // Trạng thái ĐẤU TRƯỜNG
+            const dtStatus = dauTruongWeek?.[key]?.DT_status;
 
             statusByWeek[key] = {
               hs: value?.status || "",
@@ -312,6 +335,12 @@ export default function TongHopDanhGia() {
                     : Number(ktbcDiem) >= 80
                       ? "T"
                       : "H",
+
+              // GAME: quy đổi trạng thái thành T/H/C
+              GAME_diem: quyDoiTrangThai(gameStatus),
+
+              // ĐẤU TRƯỜNG: quy đổi trạng thái thành T/H/C
+              DT_diem: quyDoiTrangThai(dtStatus),
             };
           }
         });
@@ -346,6 +375,8 @@ export default function TongHopDanhGia() {
           acc[`Tuan_${weekNum}_TN`] = raw.TN_diem ?? "";
           acc[`Tuan_${weekNum}_PHT`] = raw.PHT_diem ?? "";
           acc[`Tuan_${weekNum}_KTBC`] = raw.KTBC_diem ?? "";
+          acc[`Tuan_${weekNum}_GAME`] = raw.GAME_diem ?? "";
+          acc[`Tuan_${weekNum}_DT`] = raw.DT_diem ?? "";
 
           return acc;
         }, {});
@@ -433,19 +464,19 @@ export default function TongHopDanhGia() {
   return (
     <Box sx={{ minHeight: "100vh", backgroundColor: "#e3f2fd", pt: 3 }}>
       <Card
-  elevation={6}
-  sx={{
-    p: 2,
-    borderRadius: 3,
-    width: "100%",
-    maxWidth: "100%",
-    boxSizing: "border-box",
-    mx: "auto",
-    position: "relative",
-    transition: "all 0.3s ease",
-    overflow: "visible",
-  }}
->
+        elevation={6}
+        sx={{
+          p: 2,
+          borderRadius: 3,
+          width: "100%",
+          maxWidth: "100%",
+          boxSizing: "border-box",
+          mx: "auto",
+          position: "relative",
+          transition: "all 0.3s ease",
+          overflow: "visible",
+        }}
+      >
         {/* 🔹 Nút chức năng */}
         <Box sx={{ position: "absolute", top: 12, left: 12, display: "flex", gap: 1 }}>
           <Tooltip title="Lưu Xếp loại" arrow>

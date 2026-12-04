@@ -1,4 +1,6 @@
+
 import React, { useContext, useEffect, useState } from "react";
+
 import {
   Routes,
   Route,
@@ -7,24 +9,27 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { AppBar, 
-  Toolbar, 
-  Button, 
-  Typography, 
+
+import {
+  AppBar,
+  Toolbar,
+  Button,
+  Typography,
   Box,
   IconButton,
   Menu,
+  Snackbar,
+  Alert,
 } from "@mui/material";
+
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
-// 🔹 Import các trang
+// ================= IMPORT CÁC TRANG =================
 import HocSinh from "./pages/HocSinh";
 import Login from "./pages/Login";
 import QuanTri from "./pages/QuanTri";
-//import QuanTri_KTDK from "./pages/QuanTri_KTDK";
 
-import GiaoVien from "./pages/GiaoVien";
 import GiaoVien_Kahoot from "./pages/GiaoVien_Kahoot";
 import TongHopDanhGia from "./pages/TongHopDanhGia";
 import NhapdiemKTDK from "./pages/NhapdiemKTDK";
@@ -35,51 +40,52 @@ import DanhSachHS from "./pages/DanhSachHS";
 import PPCT from "./pages/PPCT";
 import TracNghiem from "./pages/TracNghiem";
 import TracNghiemGV from "./pages/TracNghiemGV";
-//import TracNghiemGV_TN from "./pages/TracNghiemGV_TN";
 import DeThi from "./pages/DeThi";
 import TracNghiemTest from "./pages/TracNghiem_Test";
-import TracNghiem_OnTap from "./pages/TracNghiem_OnTap"; // Thêm vào các import page
+import TracNghiem_OnTap from "./pages/TracNghiem_OnTap";
 import PhieuDanhGiaGiaoDuc from "./pages/PhieuDanhGiaGiaoDuc";
 import Dashboard from "./pages/Dashboard";
 import ChangePasswordDialog from "./dialog/ChangePasswordDialog";
 import BangTongHopGiaoDuc from "./pages/BangTongHopGiaoDuc";
 import PhieuHocTap from "./pages/PhieuHocTap";
+import TracNghiem_Game from "./pages/TracNghiem_Game";
+import TracNghiem_DauTruong from "./pages/TracNghiem_DauTruong";
 import Tools from "./pages/Tools";
 
-// 🔹 Import context
+// ================= IMPORT CONTEXT =================
 import { StudentProvider } from "./context/StudentContext";
-import { ConfigProvider, ConfigContext } from "./context/ConfigContext";
-//import { LamVanBenConfigProvider } from "./context/LamVanBenConfigContext"; // 👈 thêm
+import {
+  ConfigProvider,
+  ConfigContext,
+} from "./context/ConfigContext";
+
 import { TracNghiemProvider } from "./context/TracNghiemContext";
 import { StudentDataProvider } from "./context/StudentDataContext";
 import { StudentKTDKProvider } from "./context/StudentKTDKContext";
-import { AdminProvider, AdminContext } from "./context/AdminContext";
+import { AdminProvider } from "./context/AdminContext";
 import { SelectedClassProvider } from "./context/SelectedClassContext";
 
-
-// 🔹 Import icon
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import SchoolIcon from "@mui/icons-material/School";
-import SummarizeIcon from "@mui/icons-material/Summarize";
-import SettingsIcon from "@mui/icons-material/Settings";
+// ================= IMPORT ICON =================
 import LoginIcon from "@mui/icons-material/Login";
 import LogoutIcon from "@mui/icons-material/Logout";
-import BarChartIcon from "@mui/icons-material/BarChart";
 import AppsIcon from "@mui/icons-material/Apps";
-import PersonIcon from "@mui/icons-material/Person";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import LockResetIcon from "@mui/icons-material/LockReset";
 
-
+// =====================================================
+// APP CONTENT
+// =====================================================
 function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
+
   const { config, setConfig } = useContext(ConfigContext);
+
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [loading, setLoading] = useState(true); 
-  const account = localStorage.getItem("account"); // thêm dòng này trước <Routes>
+  const [loading, setLoading] = useState(true);
+
   const [openLogo, setOpenLogo] = useState(false);
-  
+
   const [openChangePw, setOpenChangePw] = useState(false);
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
@@ -88,6 +94,55 @@ function AppContent() {
   const [anchorEl, setAnchorEl] = useState(null);
   const openMenu = Boolean(anchorEl);
 
+  // THÔNG BÁO
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
+  // =====================================================
+  // TỰ ĐỘNG ĐẶT TÊN TAB THEO ĐƯỜNG DẪN
+  // =====================================================
+  useEffect(() => {
+    const pageTitles = {
+      "/": "Đánh giá học sinh",
+      "/dashboard": "Đánh giá học sinh",
+
+      "/hocsinh": "Trắc nghiẹm",
+      "/giaovien": "Tiến trình",
+      "/tonghopdanhgia": "ĐGTX",
+      "/ketqua": "Kết quả KTĐK",
+      "/nhapdiemktdk": "Nhập điểm",
+      "/xuatdanhgia": "Xuất đánh giá",
+      "/danhsach": "Danh sách HS",
+      "/ppct": "PPCT",
+      "/tracnghiem-gv": "Soạn đề",
+      "/tracnghiem-test": "Test đề",
+      "/de-thi": "Đề thi",
+      "/quan-tri": "Hệ thống",
+      "/in-phieu-danh-gia": "In phiếu ĐGHT",
+      "/tools": "Tools",
+
+      "/tracnghiem": "Trắc nghiệm",
+      "/tracnghiem-ontap": "Ôn tập",
+      "/tracnghiem-game": "Đi tìm kho báu",
+      "/tracnghiem-dau-truong": "Đấu trường kiến thức",
+      "/thongke": "Thống kê",
+      "/in-bang-tong-hop": "Bảng tổng hợp",
+      "/login": "Đăng nhập",
+    };
+
+    const path =
+      location.pathname.replace(/\/+$/, "") || "/";
+
+    document.title =
+      pageTitles[path] || "Công cụ giảng dạy";
+  }, [location.pathname]);
+
+  // =====================================================
+  // MENU
+  // =====================================================
   const handleMenuOpen = (event) => {
     setAnchorEl(event.currentTarget);
   };
@@ -96,84 +151,120 @@ function AppContent() {
     setAnchorEl(null);
   };
 
-
-  // ✅ Lấy trạng thái login ban đầu
+  // =====================================================
+  // LẤY TRẠNG THÁI ĐĂNG NHẬP BAN ĐẦU
+  // =====================================================
   useEffect(() => {
-    const loggedIn = localStorage.getItem("loggedIn") === "true";
+    const loggedIn =
+      localStorage.getItem("loggedIn") === "true";
+
     setIsLoggedIn(loggedIn);
-    setLoading(false); 
+    setLoading(false);
   }, []);
 
-  // ✅ Theo dõi thay đổi login giữa các tab
+  // =====================================================
+  // THEO DÕI ĐĂNG NHẬP GIỮA CÁC TAB
+  // =====================================================
   useEffect(() => {
     const handleStorageChange = () => {
-      setIsLoggedIn(localStorage.getItem("loggedIn") === "true");
+      setIsLoggedIn(
+        localStorage.getItem("loggedIn") === "true"
+      );
     };
+
     window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
+
+    return () => {
+      window.removeEventListener(
+        "storage",
+        handleStorageChange
+      );
+    };
   }, []);
 
-  // ✅ Hàm xử lý đăng xuất
+  // =====================================================
+  // ĐĂNG XUẤT
+  // =====================================================
   const handleLogout = () => {
     localStorage.removeItem("loggedIn");
     localStorage.removeItem("account");
 
     setIsLoggedIn(false);
-    setConfig((prev) => ({ ...prev, login: false }));
+
+    setConfig((prev) => ({
+      ...prev,
+      login: false,
+    }));
 
     setAnchorEl(null);
 
-    // 🔥 delay để đảm bảo state update xong
     setTimeout(() => {
       navigate("/hocsinh", { replace: true });
     }, 0);
 
     setTimeout(() => {
       const docRef = doc(db, "CONFIG", "config");
-      setDoc(docRef, { login: false }, { merge: true }).catch(() => {});
+
+      setDoc(
+        docRef,
+        { login: false },
+        { merge: true }
+      ).catch(() => {});
     }, 0);
   };
 
-  // ✅ Hàm thay đổi học kỳ
+  // =====================================================
+  // THAY ĐỔI HỌC KỲ
+  // =====================================================
   const handleHocKyChange = (e) => {
     const hocKy = e.target.value;
 
-    // 🔹 Cập nhật ngay trong context (merge với config cũ)
-    const newConfig = { ...config, hocKy };
+    const newConfig = {
+      ...config,
+      hocKy,
+    };
+
     setConfig(newConfig);
 
-    // 🔹 Lưu vào localStorage để không mất khi reload
-    localStorage.setItem("appConfig", JSON.stringify(newConfig));
+    localStorage.setItem(
+      "appConfig",
+      JSON.stringify(newConfig)
+    );
   };
 
-  if (loading) return null;
-
+  // =====================================================
+  // ĐỔI MẬT KHẨU
+  // =====================================================
   const handleChangePassword = async () => {
     if (!newPw.trim()) {
-      setPwError("❌ Mật khẩu mới không được để trống!");
+      setPwError("Mật khẩu mới không được để trống!");
       return;
     }
 
     if (newPw !== confirmPw) {
-      setPwError("❌ Mật khẩu nhập lại không khớp!");
+      setPwError("Mật khẩu nhập lại không khớp!");
       return;
     }
 
     setPwError("");
     setOpenChangePw(false);
 
-    setSnackbar({
-      open: true,
-      message: "Đổi mật khẩu thành công!",
-      severity: "success",
-    });
-
     const docId = "ADMIN";
 
-    // 🔥 FIRESTORE chạy nền (KHÔNG CHẶN UI)
-    setDoc(doc(db, "MATKHAU", docId), {
-      pass: newPw,
-    }).catch((err) => {
+    try {
+      await setDoc(
+        doc(db, "MATKHAU", docId),
+        {
+          pass: newPw,
+        }
+      );
+
+      setSnackbar({
+        open: true,
+        message: "Đổi mật khẩu thành công!",
+        severity: "success",
+      });
+    } catch (err) {
       console.error("Lỗi lưu mật khẩu:", err);
 
       setSnackbar({
@@ -181,15 +272,38 @@ function AppContent() {
         message: "Lưu mật khẩu thất bại!",
         severity: "error",
       });
-    });
+    }
 
     setNewPw("");
     setConfirmPw("");
   };
 
+  // =====================================================
+  // ĐÓNG THÔNG BÁO
+  // =====================================================
+  const handleCloseSnackbar = (event, reason) => {
+    if (reason === "clickaway") return;
+
+    setSnackbar((prev) => ({
+      ...prev,
+      open: false,
+    }));
+  };
+
+  // =====================================================
+  // LOADING
+  // =====================================================
+  if (loading) return null;
+
+  // =====================================================
+  // GIAO DIỆN
+  // =====================================================
   return (
     <>
-      <AppBar position="fixed" sx={{ background: "#1976d2" }}>
+      <AppBar
+        position="fixed"
+        sx={{ background: "#1976d2" }}
+      >
         <Toolbar
           sx={{
             display: "flex",
@@ -203,8 +317,14 @@ function AppContent() {
             whiteSpace: "nowrap",
           }}
         >
-          {/* 🔹 LEFT: LOGO + DASHBOARD */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* LOGO + DASHBOARD */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+            }}
+          >
             <Box
               component="img"
               src="/Logo.png"
@@ -217,11 +337,13 @@ function AppContent() {
                 mr: 1,
                 cursor: "pointer",
               }}
-            />          
+            />
 
             <Button
               onClick={() =>
-                navigate(isLoggedIn ? "/dashboard" : "/hocsinh")
+                navigate(
+                  isLoggedIn ? "/dashboard" : "/hocsinh"
+                )
               }
               sx={{
                 color: "#fff",
@@ -233,11 +355,16 @@ function AppContent() {
             </Button>
           </Box>
 
-          {/* 🔹 RIGHT: USER AREA */}
+          {/* KHU VỰC TÀI KHOẢN */}
           {isLoggedIn ? (
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-
-              {/* 📅 NĂM HỌC */}
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+              }}
+            >
+              {/* NĂM HỌC */}
               <Box
                 sx={{
                   px: 1.5,
@@ -249,14 +376,22 @@ function AppContent() {
                   whiteSpace: "nowrap",
                 }}
               >
-                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                <Box
+                  component="span"
+                  sx={{
+                    display: {
+                      xs: "none",
+                      sm: "inline",
+                    },
+                  }}
+                >
                   Năm học:{" "}
                 </Box>
 
                 {config?.namHoc || "2025-2026"}
               </Box>
 
-              {/* 👤 ICON TÀI KHOẢN */}
+              {/* ICON TÀI KHOẢN */}
               <Box
                 sx={{
                   width: 24,
@@ -267,7 +402,8 @@ function AppContent() {
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
-                  boxShadow: "0 2px 8px rgba(255,215,0,0.4)",
+                  boxShadow:
+                    "0 2px 8px rgba(255,215,0,0.4)",
                 }}
               >
                 <AdminPanelSettingsIcon
@@ -278,11 +414,13 @@ function AppContent() {
                 />
               </Box>
 
-              {/* 🟦 MENU 9 Ô VUÔNG */}
-            <IconButton onClick={handleMenuOpen} sx={{ color: "#fff" }}>
-              <AppsIcon />
-            </IconButton>
-
+              {/* MENU */}
+              <IconButton
+                onClick={handleMenuOpen}
+                sx={{ color: "#fff" }}
+              >
+                <AppsIcon />
+              </IconButton>
             </Box>
           ) : (
             <Button
@@ -311,6 +449,7 @@ function AppContent() {
         </Toolbar>
       </AppBar>
 
+      {/* MENU TÀI KHOẢN */}
       <Menu
         anchorEl={anchorEl}
         open={openMenu}
@@ -318,9 +457,9 @@ function AppContent() {
         PaperProps={{
           sx: {
             width: 180,
-            //borderRadius: "14px",
             overflow: "hidden",
-            boxShadow: "0 12px 35px rgba(0,0,0,0.18)",
+            boxShadow:
+              "0 12px 35px rgba(0,0,0,0.18)",
             p: 0,
           },
         }}
@@ -334,13 +473,13 @@ function AppContent() {
             fontWeight: 600,
             fontSize: 14,
             borderBottom: "1px solid #eee",
-            color: "#d32f2f", // 🔴 màu đỏ
+            color: "#d32f2f",
           }}
         >
           THÔNG TIN
         </Box>
 
-        {/* ITEM 1 */}
+        {/* ĐỔI MẬT KHẨU */}
         <Box
           onClick={() => {
             handleMenuClose();
@@ -355,14 +494,20 @@ function AppContent() {
             display: "flex",
             alignItems: "center",
             gap: 1,
-            "&:hover": { bgcolor: "#e9eef5" },
+            "&:hover": {
+              bgcolor: "#e9eef5",
+            },
           }}
         >
-          <LockResetIcon sx={{ fontSize: 18, color: "#1976d2" }} />
+          <LockResetIcon
+            sx={{
+              fontSize: 18,
+              color: "#1976d2",
+            }}
+          />
           Đổi mật khẩu
         </Box>
 
-        {/* 🔥 LINE NGĂN CÁCH */}
         <Box
           sx={{
             height: "1px",
@@ -371,7 +516,7 @@ function AppContent() {
           }}
         />
 
-        {/* ITEM 2 */}
+        {/* ĐĂNG XUẤT */}
         <Box
           onClick={() => {
             handleMenuClose();
@@ -386,14 +531,22 @@ function AppContent() {
             display: "flex",
             alignItems: "center",
             gap: 1,
-            "&:hover": { bgcolor: "#e9eef5" },
+            "&:hover": {
+              bgcolor: "#e9eef5",
+            },
           }}
         >
-          <LogoutIcon sx={{ fontSize: 18, color: "#d32f2f" }} />
+          <LogoutIcon
+            sx={{
+              fontSize: 18,
+              color: "#d32f2f",
+            }}
+          />
           Đăng xuất
         </Box>
       </Menu>
 
+      {/* DIALOG ĐỔI MẬT KHẨU */}
       <ChangePasswordDialog
         open={openChangePw}
         onClose={() => setOpenChangePw(false)}
@@ -405,6 +558,7 @@ function AppContent() {
         onSave={handleChangePassword}
       />
 
+      {/* PHÓNG TO LOGO */}
       {openLogo && (
         <Box
           onClick={() => setOpenLogo(false)}
@@ -419,10 +573,9 @@ function AppContent() {
             alignItems: "center",
             justifyContent: "center",
             zIndex: 2000,
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
-          {/* Khung trắng */}
           <Box
             onClick={() => setOpenLogo(false)}
             sx={{
@@ -433,8 +586,9 @@ function AppContent() {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
-              animation: "zoomIn 0.3s ease"
+              boxShadow:
+                "0 10px 40px rgba(0,0,0,0.5)",
+              animation: "zoomIn 0.3s ease",
             }}
           >
             <Box
@@ -444,23 +598,54 @@ function AppContent() {
               sx={{
                 maxWidth: "85%",
                 maxHeight: "85%",
-                objectFit: "contain"
+                objectFit: "contain",
               }}
             />
           </Box>
         </Box>
       )}
 
-      {/* 🔹 Nội dung các trang */}
+      {/* THÔNG BÁO */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3500}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "center",
+        }}
+      >
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+
+      {/* NỘI DUNG CÁC TRANG */}
       <Box sx={{ paddingTop: "44px" }}>
         <Routes>
-          {/* ROOT → DASHBOARD */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          {/* ROOT */}
+          <Route
+            path="/"
+            element={
+              <Navigate
+                to="/dashboard"
+                replace
+              />
+            }
+          />
 
           {/* LOGIN */}
-          <Route path="/login" element={<Login />} />
+          <Route
+            path="/login"
+            element={<Login />}
+          />
 
-          {/* DASHBOARD (TRUNG TÂM 9 Ô) */}
+          {/* DASHBOARD */}
           <Route
             path="/dashboard"
             element={
@@ -473,12 +658,35 @@ function AppContent() {
           />
 
           {/* PUBLIC */}
-          <Route path="/hocsinh" element={<HocSinh />} />
-          <Route 
-            path="/tracnghiem" 
-            element={config?.phieuHocTap ? <PhieuHocTap /> : <TracNghiem />} 
+          <Route
+            path="/hocsinh"
+            element={<HocSinh />}
           />
-          <Route path="/tracnghiem-ontap" element={<TracNghiem_OnTap />} />
+
+          <Route
+            path="/tracnghiem"
+            element={
+              config?.phieuHocTap ? (
+                <PhieuHocTap />
+              ) : (
+                <TracNghiem />
+              )
+            }
+          />
+
+          <Route
+            path="/tracnghiem-ontap"
+            element={<TracNghiem_OnTap />}
+          />
+          <Route
+            path="/tracnghiem-game"
+            element={<TracNghiem_Game />}
+          />
+
+          <Route
+            path="/tracnghiem-dau-truong"
+            element={<TracNghiem_DauTruong />}
+          />
 
           {/* PRIVATE FUNCTIONS */}
           <Route
@@ -491,53 +699,129 @@ function AppContent() {
               )
             }
           />
+
           <Route
             path="/danhsach"
-            element={isLoggedIn ? <DanhSachHS /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <DanhSachHS />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
-          <Route path="/ppct" element={<PPCT />} />
+
+          <Route
+            path="/ppct"
+            element={<PPCT />}
+          />
 
           <Route
             path="/tonghopdanhgia"
-            element={<TongHopDanhGia isLoggedIn={isLoggedIn} />}
+            element={
+              <TongHopDanhGia
+                isLoggedIn={isLoggedIn}
+              />
+            }
           />
 
           <Route
             path="/nhapdiemktdk"
-            element={isLoggedIn ? <NhapdiemKTDK /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <NhapdiemKTDK />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
+
           <Route
             path="/xuatdanhgia"
-            element={isLoggedIn ? <XuatDanhGia /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <XuatDanhGia />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
 
           <Route
             path="/in-phieu-danh-gia"
-            element={isLoggedIn ? <PhieuDanhGiaGiaoDuc /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <PhieuDanhGiaGiaoDuc />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
+
           <Route
             path="/ketqua"
-            element={isLoggedIn ? <TongHopKQ /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <TongHopKQ />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
+
           <Route
             path="/thongke"
-            element={isLoggedIn ? <ThongKe /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <ThongKe />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
+
           <Route
             path="/tracnghiem-gv"
-            element={isLoggedIn ? <TracNghiemGV /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <TracNghiemGV />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
+
           <Route
             path="/tracnghiem-test"
-            element={isLoggedIn ? <TracNghiemTest /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <TracNghiemTest />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
+
           <Route
             path="/de-thi"
-            element={isLoggedIn ? <DeThi /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <DeThi />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
+
           <Route
             path="/quan-tri"
-            element={isLoggedIn ? <QuanTri /> : <Navigate to="/login" replace />}
+            element={
+              isLoggedIn ? (
+                <QuanTri />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
           />
 
           <Route
@@ -545,13 +829,19 @@ function AppContent() {
             element={<BangTongHopGiaoDuc />}
           />
 
-          <Route path="/tools" element={<Tools />} />
+          <Route
+            path="/tools"
+            element={<Tools />}
+          />
         </Routes>
       </Box>
     </>
   );
 }
 
+// =====================================================
+// APP ROOT
+// =====================================================
 export default function App() {
   return (
     <ConfigProvider>
@@ -571,4 +861,3 @@ export default function App() {
     </ConfigProvider>
   );
 }
-
