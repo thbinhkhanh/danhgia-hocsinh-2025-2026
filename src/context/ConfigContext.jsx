@@ -1,88 +1,268 @@
-import React, { createContext, useState, useEffect, useContext } from "react";
-import { doc, onSnapshot, setDoc, getDoc } from "firebase/firestore";
+
+import React, {
+  createContext,
+  useState,
+  useEffect,
+  useContext,
+} from "react";
+
+import {
+  doc,
+  onSnapshot,
+  setDoc,
+} from "firebase/firestore";
+
 import { db } from "../firebase";
 
 export const ConfigContext = createContext();
 
+/* ================= CHUẨN HÓA LOẠI ĐỀ ================= */
+
+const ACTIVITY_ALIASES = {
+  kiemtrabaicu: "kiemtrabaicu",
+  kiemTraBaiCu: "kiemtrabaicu",
+
+  phieuhoctap: "phieuhoctap",
+  phieuHocTap: "phieuhoctap",
+
+  baitap: "baitap",
+  baiTapTuan: "baitap",
+
+  danhgia: "danhgia",
+  danhGiaTuan: "danhgia",
+
+  kiemtra: "kiemtra",
+  kiemTraDinhKi: "kiemtra",
+
+  ontap: "ontap",
+  onTap: "ontap",
+
+  "treasure-map": "treasure-map",
+  diTimKhoBau: "treasure-map",
+
+  "knowledge-arena": "knowledge-arena",
+  dauTruongTriThuc: "knowledge-arena",
+};
+
+const VALID_ACTIVITY_CODES = [
+  "kiemtrabaicu",
+  "phieuhoctap",
+  "baitap",
+  "danhgia",
+  "kiemtra",
+  "ontap",
+  "treasure-map",
+  "knowledge-arena",
+];
+
+const normalizeActivityCode = (value) => {
+  if (!value) return "";
+
+  const normalized = ACTIVITY_ALIASES[value] || value;
+
+  return VALID_ACTIVITY_CODES.includes(normalized)
+    ? normalized
+    : "";
+};
+
+const getActivityFromConfig = (data = {}) => {
+  const directValue =
+    normalizeActivityCode(data.loaiKiemTra) ||
+    normalizeActivityCode(data.examType);
+
+  if (directValue) return directValue;
+
+  if (data.kiemTraBaiCu) return "kiemtrabaicu";
+  if (data.phieuHocTap) return "phieuhoctap";
+  if (data.baiTapTuan) return "baitap";
+  if (data.danhGiaTuan) return "danhgia";
+  if (data.kiemTraDinhKi) return "kiemtra";
+  if (data.onTap) return "ontap";
+  if (data.diTimKhoBau) return "treasure-map";
+  if (data.dauTruongTriThuc) return "knowledge-arena";
+
+  return "kiemtra";
+};
+
+/* ================= CẤU HÌNH MẶC ĐỊNH ================= */
+
+const defaultConfig = {
+  tuan: 1,
+  mon: "Tin học",
+  login: false,
+  hocKy: "Giữa kỳ I",
+  namHoc: "2025-2026",
+  lop: "",
+
+  kiemTraDinhKi: false,
+  baiTapTuan: false,
+  danhGiaTuan: false,
+  phieuHocTap: false,
+  kiemTraBaiCu: false,
+  onTap: false,
+  diTimKhoBau: false,
+  dauTruongTriThuc: false,
+
+  examType: "kiemtra",
+  loaiKiemTra: "kiemtra",
+
+  giaoDien: "dang_nhap",
+
+  timeLimit: 1,
+  choXemDiem: false,
+  choXemDapAn: false,
+  xuatFileBaiLam: false,
+  hienThiTenGanDay: false,
+  khoaHeThong: false,
+
+  de: "A",
+  deTracNghiem: "",
+  deTuan: 1,
+  tenDe: "",
+  tracNghiem: false,
+
+  th_tuan_from: 1,
+  th_tuan_to: 9,
+
+  pass: "",
+
+  knowledgeArenaConfig: {
+    duration: 20,
+    pointsPerQuestion: 10,
+    questionLimit: 5,
+  },
+};
+
+/* ================= CONFIG PROVIDER ================= */
+
 export const ConfigProvider = ({ children }) => {
-  const defaultConfig = {
-    tuan: 1,
-    mon: "Tin học",
-    login: false,
-    hocKy: "Giữa kỳ I",
-    namHoc: "2025-2026",
-    lop: "",
-    kiemTraDinhKi: false,
-    baiTapTuan: false,
-    danhGiaTuan: false,
-    phieuHocTap: false, 
-    kiemTraBaiCu: false, 
-     diTimKhoBau: false,
-    dauTruongTriThuc: false,
-    examType: "danhGiaTuan", 
-    loaiKiemTra: "kiemtra", 
-    giaoDien: "dang_nhap",
-    timeLimit: 1, 
-    choXemDiem: false, 
-    choXemDapAn: false,      
-    xuatFileBaiLam: false,  
-    hienThiTenGanDay: false, 
-    khoaHeThong: false, 
-  };
+  const [config, setConfig] = useState(defaultConfig);
 
-  const storedConfig = JSON.parse(localStorage.getItem("appConfig") || "{}");
-  const allowedKeys = Object.keys(defaultConfig);
-  const filteredStored = Object.fromEntries(
-    Object.entries(storedConfig).filter(([k]) => allowedKeys.includes(k))
-  );
+  // Đường dẫn cấu hình gốc của ứng dụng
+  const configRef = doc(db, "CONFIG", "config");
 
-  const [config, setConfig] = useState({ ...defaultConfig, ...filteredStored });
+  /* ================= ĐỌC FIRESTORE ================= */
 
-  // Lưu localStorage khi config thay đổi
   useEffect(() => {
-    localStorage.setItem("appConfig", JSON.stringify(config));
-  }, [config]);
-
-  // Chỉ đọc Firestore snapshot, không ghi lại
-  useEffect(() => {
-    const docRef = doc(db, "CONFIG", "config");
     const unsubscribe = onSnapshot(
-      docRef,
+      configRef,
       (snapshot) => {
         if (!snapshot.exists()) return;
+
         const data = snapshot.data();
 
+        const activityCode = getActivityFromConfig(data);
+
+        const normalizedConfig = {
+          ...defaultConfig,
+          ...data,
+
+          examType: activityCode,
+          loaiKiemTra: activityCode,
+        };
+
         setConfig((prev) => {
-          const hasDiff = Object.keys(defaultConfig).some(
-            (key) => prev[key] !== data[key]
+          const nextConfig = {
+            ...prev,
+            ...normalizedConfig,
+          };
+
+          const hasDiff = Object.keys(nextConfig).some(
+            (key) => {
+              return (
+                JSON.stringify(prev[key]) !==
+                JSON.stringify(nextConfig[key])
+              );
+            }
           );
-          return hasDiff ? { ...prev, ...data } : prev;
+
+          return hasDiff ? nextConfig : prev;
         });
       },
-      (err) => console.error("❌ Firestore snapshot lỗi:", err)
+      (err) => {
+        console.error(
+          "❌ Firestore snapshot lỗi:",
+          err
+        );
+      }
     );
 
     return () => unsubscribe();
   }, []);
 
-  // Hàm cập nhật config do người dùng thao tác
+  /* ================= CẬP NHẬT CONFIG ================= */
+
   const updateConfig = async (newValues) => {
-    const filtered = Object.fromEntries(
-      Object.entries(newValues).filter(([k]) => allowedKeys.includes(k))
-    );
+    try {
+      if (
+        !newValues ||
+        typeof newValues !== "object" ||
+        Array.isArray(newValues)
+      ) {
+        console.error("❌ Dữ liệu config không hợp lệ");
+        return;
+      }
 
-    // Chỉ update nếu khác hẳn state hiện tại
-    const hasDiff = Object.keys(filtered).some((k) => filtered[k] !== config[k]);
-    if (!hasDiff) return;
+      // Giữ nguyên các trường cũ và chỉ cập nhật trường được truyền vào
+      const filtered = {
+        ...newValues,
+      };
 
-    setConfig((prev) => ({ ...prev, ...filtered }));
+      // Đồng bộ mã loại đề
+      const hasLoaiKiemTra =
+        Object.prototype.hasOwnProperty.call(
+          filtered,
+          "loaiKiemTra"
+        );
 
-    const docRef = doc(db, "CONFIG", "config");
-    await setDoc(docRef, filtered, { merge: true });
+      const hasExamType =
+        Object.prototype.hasOwnProperty.call(
+          filtered,
+          "examType"
+        );
+
+      if (hasLoaiKiemTra || hasExamType) {
+        const activityCode = normalizeActivityCode(
+          hasLoaiKiemTra
+            ? filtered.loaiKiemTra
+            : filtered.examType
+        ) || "kiemtra";
+
+        filtered.loaiKiemTra = activityCode;
+        filtered.examType = activityCode;
+      }
+
+      const newConfig = {
+        ...config,
+        ...filtered,
+      };
+
+      // Cập nhật giao diện ngay
+      setConfig(newConfig);
+
+      // Lưu vào Firestore theo cấu trúc gốc
+      await setDoc(
+        configRef,
+        filtered,
+        { merge: true }
+      );
+
+    } catch (err) {
+      console.error(
+        "❌ Lỗi khi cập nhật Firestore:",
+        err
+      );
+    }
   };
 
   return (
-    <ConfigContext.Provider value={{ config, setConfig: updateConfig }}>
+    <ConfigContext.Provider
+      value={{
+        config,
+        setConfig: updateConfig,
+        updateConfig,
+      }}
+    >
       {children}
     </ConfigContext.Provider>
   );

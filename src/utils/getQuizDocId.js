@@ -57,7 +57,7 @@ export const getQuizDocId = async ({
 
   // ================= ON TAP OLD =================
   if (configData.onTap) {
-    const snap = await getDocs(collection(db, "NGANHANG_DE"));
+    const snap = await getDocs(collection(db, "DE_ONTAP"));
 
     const found = snap.docs.find(d =>
       d.id.includes(classLabel) &&

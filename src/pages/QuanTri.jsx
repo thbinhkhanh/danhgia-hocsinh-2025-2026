@@ -123,26 +123,6 @@ export default function QuanTri() {
         const data = docSnap.exists() ? docSnap.data() : {};
 
         // ⚡ Khởi tạo đầy đủ các field từ defaultConfig
-        setConfig({
-          hocKy: data.hocKy || "Giữa kỳ I",
-          namHoc: data.namHoc || "2025-2026",
-          mon: data.mon || "Tin học",
-          lop: data.lop || "",
-          tuan: data.tuan || 1,
-          baiTapTuan: data.baiTapTuan || false,
-          phieuHocTap: data.phieuHocTap || false, 
-          kiemTraBaiCu: data.kiemTraBaiCu || false, 
-          kiemTraDinhKi: data.kiemTraDinhKi || false,
-          onTap: data.onTap || false, 
-          loaiKiemTra: data.loaiKiemTra || "kiemtra", 
-
-          choXemDiem: data.choXemDiem || false,
-          choXemDapAn: data.choXemDapAn || false,
-          xuatFileBaiLam: data.xuatFileBaiLam || false,
-          timeLimit: data.timeLimit || 1,
-          pass: data.pass || "",
-          hienThiTenGanDay: data.hienThiTenGanDay || false,
-        });
 
         // Đồng bộ các select input
         setSelectedWeek(data.tuan || 1);
@@ -171,19 +151,16 @@ export default function QuanTri() {
   // 🔹 Cập nhật Firestore + Context
   const updateFirestoreAndContext = async (field, value) => {
     try {
-      let newConfig;
+      const updateData =
+        field === null && typeof value === "object"
+          ? value
+          : { [field]: value };
 
-      if (field === null && typeof value === "object") {
-        // value là object chứa nhiều field
-        newConfig = { ...config, ...value };
-      } else {
-        newConfig = { ...config, [field]: value };
-      }
+      // ConfigContext tự cập nhật state và lưu vào CONFIG/config
+      await setConfig(updateData);
 
-      await setDoc(doc(db, "CONFIG", "config"), newConfig, { merge: true });
-      setConfig(newConfig);
     } catch (err) {
-      console.error("❌ Lỗi khi cập nhật Firestore:", err);
+      console.error("❌ Lỗi khi cập nhật cấu hình:", err);
     }
   };
 
