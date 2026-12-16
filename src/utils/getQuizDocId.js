@@ -56,21 +56,41 @@ export const getQuizDocId = async ({
   }
 
   // ================= ON TAP OLD =================
-  if (configData.onTap) {
-    const snap = await getDocs(collection(db, "DE_ONTAP"));
+  
+  // ================= ON TAP =================
+  if (configData.onTap || examType === "ontap") {
+    const classNumber = classLabel.match(/\d+/)?.[0];
+    const subject = (
+      studentInfo?.mon ||
+      monHocFromConfig ||
+      ""
+    ).trim();
 
-    const found = snap.docs.find(d =>
-      d.id.includes(classLabel) &&
-      d.id.includes(hocKiCode)
-    );
-
-    if (!found) {
-      setNotFoundMessage("❌ Không tìm thấy đề ôn tập");
+    if (!classNumber || !subject || !hocKiCode || !yearKey) {
+      setNotFoundMessage(
+        "❌ Không xác định được lớp, môn học, học kỳ hoặc năm học!"
+      );
       return null;
     }
 
-    return { docId: found.id, collectionName: "NGANHANG_DE" };
+    const docId =
+      `quiz_Lớp ${classNumber}_${subject}_${hocKiCode}_${yearKey}`;
+
+    const examRef = doc(db, "DE_ONTAP", docId);
+    const examSnap = await getDoc(examRef);
+
+    if (!examSnap.exists()) {
+      console.error("❌ Không tìm thấy đề ôn tập:", docId);
+      setNotFoundMessage(`❌ Không tìm thấy đề ôn tập: ${docId}`);
+      return null;
+    }
+
+    return {
+      docId,
+      collectionName: "DE_ONTAP",
+    };
   }
+
 
   // ================= KIEM TRA DINH KI =================
   if (configData.kiemTraDinhKi) {

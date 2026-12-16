@@ -603,11 +603,18 @@ const openExamGame = (student) => {
       }
 
       // ================= ÔN TẬP =================
+      // ================= ÔN TẬP =================
       if (mode === "ontap") {
-        navigate("/tracnghiem-ontap", {
+        navigate("/tracnghiem", {
           state: {
+            studentId: student.maDinhDanh,
             fullname: student.hoVaTen,
             lop: selectedClass,
+            selectedWeek,
+            mon: config?.mon || "Tin học",
+            hocKy: config?.hocKy,
+            namHoc: config?.namHoc,
+            autoStart: true,
           },
         });
 
@@ -775,11 +782,14 @@ const openExamGame = (student) => {
       }
 
       // ================= ÔN TẬP =================
+      // ================= ÔN TẬP =================
       if (mode === "ontap") {
-        navigate("/tracnghiem-ontap", {
+        navigate("/tracnghiem", {
           state: {
+            studentId: student.maDinhDanh,
             fullname: student.hoVaTen,
             lop: selectedClass,
+            selectedWeek,
             mon: config?.mon || "Tin học",
             hocKy: config?.hocKy,
             namHoc: config?.namHoc,

@@ -527,15 +527,44 @@ export const saveAllQuestions = async ({
     // ÔN TẬP
     // =========================
 
+   
+    // =========================
+    // ÔN TẬP
+    // =========================
+
     else if (examType === "ontap") {
       collectionName = "DE_ONTAP";
 
-      docId =
-        lessonName ||
-        quizConfig?.deOntap ||
-        localStorage.getItem("deTracNghiemId") ||
-        `ONTAP_${Date.now()}`;
+      const classNumber = selectedClass.match(/\d+/)?.[0];
+
+      const semesterMap = {
+        "Giữa kỳ I": "GKI",
+        "Cuối kỳ I": "CKI",
+        "Giữa kỳ II": "GKII",
+        "Cuối kỳ II": "CKII",
+        "Cả năm": "CN",
+        "Cuối năm": "CN",
+      };
+
+      const semesterCode = semesterMap[semester];
+
+      const shortSchoolYear = (year) => {
+        const parts = String(year || "").split("-");
+
+        return parts.length === 2
+          ? parts[0].slice(-2) + "-" + parts[1].slice(-2)
+          : year;
+      };
+
+      if (!classNumber || !selectedSubject || !semesterCode || !schoolYear) {
+        throw new Error(
+          "Không xác định được lớp, môn học, học kỳ hoặc năm học để lưu đề ôn tập!"
+        );
+      }
+
+      docId = `quiz_Lớp ${classNumber}_${selectedSubject}_${semesterCode}_${shortSchoolYear(schoolYear)}`;
     }
+
 
     // =========================
     // PHIẾU HỌC TẬP
