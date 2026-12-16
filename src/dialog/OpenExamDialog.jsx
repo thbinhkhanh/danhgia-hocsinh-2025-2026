@@ -363,22 +363,19 @@ return (
 
             {/* NĂM HỌC */}
             {(dialogExamType === "ktdk" ||
-              dialogExamType ===
-                "luyentap") && (
+              dialogExamType === "ontap" ||
+              dialogExamType === "luyentap") && (
               <FormControl
                 size="small"
                 sx={{ minWidth: 150 }}
               >
-                <InputLabel>
-                  Năm học
-                </InputLabel>
+                <InputLabel>Năm học</InputLabel>
 
                 <Select
                   value={filterYear}
                   label="Năm học"
                   onChange={(e) => {
-                    const newYear =
-                      e.target.value;
+                    const newYear = e.target.value;
 
                     setFilterYear(newYear);
 
@@ -392,25 +389,18 @@ return (
                     bgcolor: "#fff",
                     borderRadius: "5px",
 
-                    "& .MuiOutlinedInput-notchedOutline":
-                      {
-                        borderColor:
-                          "#dbe2ea",
-                      },
+                    "& .MuiOutlinedInput-notchedOutline": {
+                      borderColor: "#dbe2ea",
+                    },
 
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline":
-                      {
-                        borderColor:
-                          "#1976d2",
-                        borderWidth: 2,
-                      },
+                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                      borderColor: "#1976d2",
+                      borderWidth: 2,
+                    },
                   }}
                 >
                   {years.map((y) => (
-                    <MenuItem
-                      key={y}
-                      value={y}
-                    >
+                    <MenuItem key={y} value={y}>
                       {y}
                     </MenuItem>
                   ))}
@@ -555,8 +545,29 @@ return (
                   return formatBtTitle(doc.id);
                 case "luyentap":
                   return doc.id;
-                case "ontap": // 👈 THÊM
-                  return `Ôn tập - ${doc.id}`;
+                
+                  case "ontap": {
+                    const name = doc.id.replace(/^quiz_/, "");
+                    const parts = name.split("_");
+
+                    const classPart =
+                      parts.find((p) => /^lớp\s*\d+/i.test(p)) || "";
+
+                    const classNumber = classPart.match(/\d+/)?.[0] || "";
+                    const classIndex = parts.indexOf(classPart);
+
+                    const subject = parts[classIndex + 1] || "";
+
+                    const semesterCode =
+                      parts.find((p) =>
+                        ["GKI", "CKI", "GKII", "CKII", "CN"].includes(
+                          p.toUpperCase()
+                        )
+                      ) || "";
+
+                    return `${subject} ${classNumber} - ${semesterCode}`;
+                  }
+
                 
                 case "knowledge-arena":
                   return `Đấu trường kiến thức - ${getGameTitle(doc)}`;
