@@ -522,11 +522,6 @@ export const saveAllQuestions = async ({
 
       docId = docName;
     }
-
-    // =========================
-    // ÔN TẬP
-    // =========================
-
    
     // =========================
     // ÔN TẬP
@@ -634,11 +629,6 @@ export const saveAllQuestions = async ({
       collectionName,
       docId
     );
-
-    // =========================
-    // ĐI TÌM KHO BÁU
-    // Cấu trúc GAME
-    // =========================
 
     // =========================
     // ĐẤU TRƯỜNG + ĐI TÌM KHO BÁU

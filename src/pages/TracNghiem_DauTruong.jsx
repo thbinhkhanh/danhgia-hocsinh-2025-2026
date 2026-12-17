@@ -804,13 +804,11 @@ export default function TracNghiem_DauTruong() {
         setProgress(10);
 
         const className = String(studentInfo.className || "").trim();
-        const classNumber = className.match(/\d+/)?.[0];
 
-        if (!classNumber) {
-          throw new Error(`Không xác định được lớp: ${className}`);
+        if (!className) {
+          throw new Error("Không xác định được lớp học!");
         }
 
-        const classLabel = `Lớp ${classNumber}`;
         const week = studentInfo.selectedWeek;
 
         if (!week) {
@@ -818,7 +816,10 @@ export default function TracNghiem_DauTruong() {
         }
 
         const subject = mon || "Tin học";
-        const docId = `quiz_${classLabel}_${subject}_${week}`;
+
+        // Giữ nguyên tên lớp đầy đủ, ví dụ: 4.1
+        // Khớp với cách saveAllQuestions lưu vào collection DAUTRUONG.
+        const docId = `quiz_${className}_${subject}_${week}`;
 
         const [configSnap, arenaToolSnap, docSnap] = await Promise.all([
           getDoc(doc(db, "CONFIG", "config")),
@@ -873,7 +874,9 @@ export default function TracNghiem_DauTruong() {
         }
 
         if (!docSnap.exists()) {
-          throw new Error(`Không tìm thấy đề: DAUTRUONG/${docId}`);
+          throw new Error(
+            `❌ Không tìm thấy đề Đấu trường - ${subject} - Tuần ${week}`
+          );
         }
 
         const data = docSnap.data();
@@ -2673,10 +2676,7 @@ export default function TracNghiem_DauTruong() {
       open={snackbar.open}
       autoHideDuration={3000}
       onClose={handleCloseSnackbar}
-      anchorOrigin={{
-        vertical: "bottom",
-        horizontal: "center",
-      }}
+      anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
     >
       <Alert
         onClose={handleCloseSnackbar}

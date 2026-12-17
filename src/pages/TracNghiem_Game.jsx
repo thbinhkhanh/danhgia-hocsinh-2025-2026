@@ -998,33 +998,42 @@ export default function TracNghiem_Game() {
         setProgress(20);
 
         const className = String(studentInfo.className || "").trim();
-        const classNumber = className.match(/\d+/)?.[0];
-        if (!classNumber) {
-          throw new Error(`Không xác định được lớp: ${className}`);
+
+        if (!className) {
+          throw new Error("Không xác định được lớp học!");
         }
 
-        const classLabel = `Lớp ${classNumber}`;
         const week = studentInfo.selectedWeek;
+
         if (!week) {
           throw new Error("Không xác định được tuần học!");
         }
 
-        const docId = `quiz_${classLabel}_${subject}_${week}`;
+        // Phải giữ nguyên tên lớp đầy đủ, ví dụ: 4.1
+        // Vì saveAllQuestions lưu selectedClass trực tiếp vào docId.
+        const docId = `quiz_${className}_${subject}_${week}`;
+
         const collectionName = "GAME";
 
         setProgress(35);
 
-        const docSnap = await getDoc(doc(db, collectionName, docId));
+        const docSnap = await getDoc(
+          doc(db, collectionName, docId)
+        );
+
         if (cancelled) return;
 
         if (!docSnap.exists()) {
-          throw new Error(`Không tìm thấy đề: ${docId}`);
+          throw new Error(
+            `❌ Không tìm thấy đề Đi tìm kho báu - ${subject} - Tuần ${week}`
+          );
         }
 
         setProgress(60);
 
         const data = docSnap.data();
         setRawQuizData(data);
+
 
         if (
           !userSavedConfig.themeId &&

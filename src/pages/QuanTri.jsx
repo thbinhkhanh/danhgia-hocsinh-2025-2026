@@ -52,6 +52,7 @@ import FactCheckIcon from "@mui/icons-material/FactCheck";
 import ExploreIcon from "@mui/icons-material/Explore";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import StorageIcon from "@mui/icons-material/Storage";
+import AssignmentIcon from "@mui/icons-material/Assignment";
 
 // ================= ROUTER =================
 import { useNavigate } from "react-router-dom";
@@ -1023,12 +1024,6 @@ export default function QuanTri() {
                   />
 
                   <FormControlLabel
-                    value="phieuHocTap"
-                    control={<Radio size="small" />}
-                    label="Phiếu học tập"
-                  />
-
-                  <FormControlLabel
                     value="baiTapTuan"
                     control={<Radio size="small" />}
                     label="Bài tập tuần"
@@ -1053,6 +1048,91 @@ export default function QuanTri() {
                   />
 
                   <Divider sx={{ my: 1.2, borderColor: "#e8eef6" }} />
+
+                  {/* PHIẾU HỌC TẬP */}
+                  <Box
+                    sx={{
+                      p: 1.35,
+                      mb: 1,
+                      borderRadius: "13px",
+                      border: "1px solid",
+                      borderColor: config.phieuHocTap ? "#8ed1b2" : "#e1f0e9",
+                      background: config.phieuHocTap
+                        ? "linear-gradient(110deg,#eafaf2,#f6fcf9)"
+                        : "#fbfefd",
+                      boxShadow: config.phieuHocTap
+                        ? "0 4px 14px rgba(26,135,84,.10)"
+                        : "none",
+                      transition: "all .2s ease",
+                      "&:hover": {
+                        borderColor: "#8ed1b2",
+                        background: "#f1fbf6",
+                      },
+                    }}
+                  >
+                    <FormControlLabel
+                      value="phieuHocTap"
+                      control={
+                        <Radio
+                          size="small"
+                          sx={{
+                            color: "#1a8754",
+                            "&.Mui-checked": { color: "#1a8754" },
+                          }}
+                        />
+                      }
+                      label={
+                        <Stack direction="row" alignItems="center" spacing={1.2}>
+                          <Box
+                            sx={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: "10px",
+                              bgcolor: "#dcf5e8",
+                              color: "#1a8754",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <AssignmentIcon sx={{ fontSize: 21 }} />
+                          </Box>
+
+                          <Box>
+                            <Typography
+                              sx={{
+                                fontSize: 13.5,
+                                fontWeight: 500,
+                                color: "#40566f",
+                                lineHeight: 1.5,
+                              }}
+                            >
+                              Phiếu học tập
+                            </Typography>
+                            <Typography
+                              sx={{
+                                fontSize: 13.5,
+                                fontWeight: 500,
+                                color: "#40566f",
+                                lineHeight: 1.5,
+                                mt: 0.25,
+                              }}
+                            >
+                              Hoạt động luyện tập và củng cố kiến thức
+                            </Typography>
+                          </Box>
+                        </Stack>
+                      }
+                      sx={{
+                        m: 0,
+                        width: "100%",
+                        "& .MuiFormControlLabel-label": {
+                          flex: 1,
+                        },
+                      }}
+                    />
+                  </Box>
 
                   {/* ĐI TÌM KHO BÁU */}
                   <Box
@@ -1098,11 +1178,7 @@ export default function QuanTri() {
                         />
                       }
                       label={
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          spacing={1.2}
-                        >
+                        <Stack direction="row" alignItems="center" spacing={1.2}>
                           <Box
                             sx={{
                               width: 36,
@@ -1197,11 +1273,7 @@ export default function QuanTri() {
                         />
                       }
                       label={
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          spacing={1.2}
-                        >
+                        <Stack direction="row" alignItems="center" spacing={1.2}>
                           <Box
                             sx={{
                               width: 36,

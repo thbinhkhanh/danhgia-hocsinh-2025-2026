@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useCallback } from "react";
 
 // ================= MUI =================
 import {
@@ -14,23 +14,19 @@ import {
   TableHead,
   TableRow,
   CircularProgress,
-  Button,
   IconButton,
   Stack,
   Tooltip,
   Snackbar,
   Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
 } from "@mui/material";
 
 import { useNavigate } from "react-router-dom";
+
 // ================= ICONS =================
 import { Delete, FileDownload } from "@mui/icons-material";
 import CloseIcon from "@mui/icons-material/Close";
-import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
+import RefreshIcon from "@mui/icons-material/Refresh";
 
 import DeleteDataClassesDialog from "../dialog/DeleteDataClassesDialog";
 import DeleteStudentConfirmDialog from "../dialog/DeleteStudentConfirmDialog";
@@ -42,10 +38,8 @@ import {
   collection,
   getDocs,
   doc,
-  getDoc,
   writeBatch,
-  deleteDoc,
-  updateDoc
+  deleteField,
 } from "firebase/firestore";
 
 // ================= CONTEXT =================
@@ -54,11 +48,173 @@ import { useSelectedClass } from "../context/SelectedClassContext";
 
 // ================= UTILS =================
 import { exportKetQuaExcel } from "../utils/exportKetQuaExcel";
-import { syncONTAPToDATA_ONTAP } from "../utils/syncONTAPToDATA_ONTAP";
-import SyncIcon from "@mui/icons-material/Sync";
+
+const ACTIVITY_TYPES = [
+  { value: "kiem_tra_bai_cu", label: "Kiểm tra bài cũ" },
+  { value: "phieu_hoc_tap", label: "Phiếu học tập" },
+  { value: "bai_tap_tuan", label: "Bài tập tuần" },
+  { value: "kiem_tra_dinh_ki", label: "Kiểm tra định kì" },
+  { value: "on_tap", label: "Ôn tập" },
+  { value: "di_tim_kho_bau", label: "Đi tìm kho báu" },
+  { value: "dau_truong_tri_thuc", label: "Đấu trường tri thức" },
+];
+
+const HOC_KY_OPTIONS = [
+  { label: "Giữa kỳ I", code: "GKI" },
+  { label: "Cuối kỳ I", code: "CKI" },
+  { label: "Giữa kỳ II", code: "GKII" },
+  { label: "Cuối năm", code: "CN" },
+];
+
+const HOC_KY_MAP = {
+  "Giữa kỳ I": "GKI",
+  "Cuối kỳ I": "CKI",
+  "Giữa kỳ II": "GKII",
+  "Cuối năm": "CN",
+};
+
+const WEEK_OPTIONS = Array.from({ length: 35 }, (_, idx) => idx + 1);
+
+const toScale10 = (val) => {
+  if (val === "" || val === null || val === undefined) return "";
+  const num = Number(val);
+  if (!Number.isFinite(num)) return val;
+  const scaled = num > 10 ? num / 10 : num;
+  return Math.round(scaled * 10) / 10;
+};
+
+// Lấy node dữ liệu đúng theo nguồn lưu trong Firestore
+const getNodeByActivityType = (d, subjectKey, hocKyCode, week, type) => {
+  switch (type) {
+    case "kiem_tra_bai_cu":
+      return d?.[subjectKey]?.ktbc?.[`tuan_${week}`] || {};
+    case "phieu_hoc_tap":
+      return d?.[subjectKey]?.pht?.[`tuan_${week}`] || {};
+    case "bai_tap_tuan":
+      return d?.[subjectKey]?.dgtx?.[`tuan_${week}`] || {};
+    case "kiem_tra_dinh_ki":
+      return d?.[subjectKey]?.ktdk?.[hocKyCode] || {};
+    case "on_tap":
+      return (
+        d?.[subjectKey]?.ontap?.[hocKyCode] ||
+        d?.ontap?.[subjectKey]?.[hocKyCode] ||
+        {}
+      );
+    case "di_tim_kho_bau":
+      return (
+        d?.[subjectKey]?.game?.[`tuan_${week}`] ||
+        d?.[subjectKey]?.diTimKhoBau?.[`tuan_${week}`] ||
+        d?.[subjectKey]?.khoBau?.[`tuan_${week}`] ||
+        {}
+      );
+    case "dau_truong_tri_thuc":
+      return (
+        d?.[subjectKey]?.dauTruong?.[`tuan_${week}`] ||
+        d?.[subjectKey]?.dauTruongTriThuc?.[`tuan_${week}`] ||
+        {}
+      );
+    default:
+      return {};
+  }
+};
+
+// Chuẩn hóa các trường hiển thị cho từng loại (bài tập tuần quy đổi thang điểm 10)
+const mapNodeToRow = (docSnap, subjectKey, hocKyCode, week, type) => {
+  const d = docSnap.data() || {};
+  const node = getNodeByActivityType(d, subjectKey, hocKyCode, week, type);
+
+  let diem = "";
+  if (type === "bai_tap_tuan") {
+    diem = toScale10(node.TN_diem ?? node.diem ?? "");
+  } else if (type === "kiem_tra_bai_cu") {
+    diem = node.TN_diem ?? node.diem ?? "";
+  } else if (type === "phieu_hoc_tap") {
+    diem = node.diem ?? node.TN_diem ?? "";
+  } else if (type === "kiem_tra_dinh_ki" || type === "on_tap") {
+    diem = node.lyThuyet ?? node.diem ?? "";
+  } else if (type === "di_tim_kho_bau") {
+    diem = node.GAME_diem ?? node.diem ?? node.TN_diem ?? "";
+  } else if (type === "dau_truong_tri_thuc") {
+    diem = node.DT_diem ?? node.diem ?? node.TN_diem ?? "";
+  } else {
+    diem = node.diem ?? node.TN_diem ?? node.lyThuyet ?? "";
+  }
+
+  return {
+    docId: docSnap.id,
+    hoVaTen: d.hoVaTen || node.tenHS || "",
+    diem,
+    ngayHienThi: node.ngayLam ?? node.ngayKiemTra ?? node.ngay ?? "",
+    soLanLam: node.soLanLam ?? "",
+    thoiGianLamBai: node.thoiGianLamBai ?? "",
+    phanTram:
+      node.phanTram ??
+      node.lyThuyetPhanTram ??
+      (type === "di_tim_kho_bau"
+        ? node.GAME_diem ?? ""
+        : type === "dau_truong_tri_thuc"
+        ? node.DT_diem ?? ""
+        : ""),
+    trangThai:
+      type === "di_tim_kho_bau"
+        ? node.GAME_status ?? ""
+        : type === "dau_truong_tri_thuc"
+        ? node.DT_status ?? ""
+        : "",
+  };
+};
+
+// Tạo object cập nhật xóa dữ liệu theo từng loại
+const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
+  switch (type) {
+    case "kiem_tra_bai_cu":
+      return {
+        [`${subjectKey}.ktbc.tuan_${week}`]: deleteField(),
+      };
+    case "phieu_hoc_tap":
+      return {
+        [`${subjectKey}.pht.tuan_${week}`]: deleteField(),
+      };
+    case "bai_tap_tuan":
+      return {
+        [`${subjectKey}.dgtx.tuan_${week}.TN_diem`]: null,
+        [`${subjectKey}.dgtx.tuan_${week}.TN_status`]: "",
+        [`${subjectKey}.dgtx.tuan_${week}.thoiGianLamBai`]: null,
+      };
+    case "on_tap":
+      return {
+        [`${subjectKey}.ontap.${hocKyCode}.lyThuyet`]: null,
+        [`${subjectKey}.ontap.${hocKyCode}.ngayLam`]: "",
+        [`${subjectKey}.ontap.${hocKyCode}.phanTram`]: null,
+        [`${subjectKey}.ontap.${hocKyCode}.soLanLam`]: null,
+        [`${subjectKey}.ontap.${hocKyCode}.thoiGianLamBai`]: "",
+      };
+    case "kiem_tra_dinh_ki":
+      return {
+        [`${subjectKey}.ktdk.${hocKyCode}.lyThuyet`]: null,
+        [`${subjectKey}.ktdk.${hocKyCode}.lyThuyetPhanTram`]: null,
+        [`${subjectKey}.ktdk.${hocKyCode}.ngayKiemTra`]: null,
+        [`${subjectKey}.ktdk.${hocKyCode}.thoiGianLamBai`]: null,
+      };
+    case "di_tim_kho_bau":
+      return {
+        [`${subjectKey}.game.tuan_${week}`]: deleteField(),
+        [`${subjectKey}.diTimKhoBau.tuan_${week}`]: deleteField(),
+        [`${subjectKey}.khoBau.tuan_${week}`]: deleteField(),
+      };
+    case "dau_truong_tri_thuc":
+      return {
+        [`${subjectKey}.dauTruong.tuan_${week}`]: deleteField(),
+        [`${subjectKey}.dauTruongTriThuc.tuan_${week}`]: deleteField(),
+      };
+    default:
+      return {};
+  }
+};
 
 export default function TongHopKQ() {
   const navigate = useNavigate();
+
   // ================= CONTEXT =================
   const { config } = useContext(ConfigContext);
 
@@ -72,11 +228,31 @@ export default function TongHopKQ() {
 
   // ================= DATA STATE =================
   const [selectedMon, setSelectedMon] = useState("Tin học");
+  const [activityType, setActivityType] = useState("kiem_tra_dinh_ki");
+  const [selectedHocKy, setSelectedHocKy] = useState(
+    config?.hocKy || "Giữa kỳ I"
+  );
+  const [selectedWeek, setSelectedWeek] = useState(Number(config?.tuan) || 1);
   const [results, setResults] = useState([]);
+
+  // Đồng bộ giá trị mặc định khi config tải xong hoặc đổi
+  useEffect(() => {
+    if (config?.hocKy) {
+      setSelectedHocKy(config.hocKy);
+    }
+  }, [config?.hocKy]);
+
+  useEffect(() => {
+    if (config?.tuan) {
+      setSelectedWeek(Number(config.tuan) || 1);
+    }
+  }, [config?.tuan]);
+
+  const isSemesterBased =
+    activityType === "on_tap" || activityType === "kiem_tra_dinh_ki";
 
   // ================= LOADING / ACTION =================
   const [loading, setLoading] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   // ================= SNACKBAR =================
   const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -84,16 +260,7 @@ export default function TongHopKQ() {
   const [snackbarSeverity, setSnackbarSeverity] = useState("success");
 
   // ================= DIALOG =================
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogTitle, setDialogTitle] = useState("");
-  const [dialogContent, setDialogContent] = useState("");
-  const [dialogAction, setDialogAction] = useState(null);
-  const [dialogSeverity, setDialogSeverity] = useState("info");
   const [openExportDialog, setOpenExportDialog] = useState(false);
-
-  // ================= VIEW MODE =================
-  const [ExamType, setExamType] = useState("ktdk");
-
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [hoverRow, setHoverRow] = useState(null);
   const [deleteItem, setDeleteItem] = useState(null);
@@ -102,11 +269,11 @@ export default function TongHopKQ() {
   const circleIconStyle = {
     bgcolor: "white",
     boxShadow: 1,
-    p: 0.5,              // 🔴 giảm padding
-    width: 35,           // 🔴 kích thước vòng tròn
+    p: 0.5,
+    width: 35,
     height: 35,
     "& svg": {
-      fontSize: 20,      // 🔴 giảm kích thước icon
+      fontSize: 20,
     },
     "&:hover": {
       bgcolor: "primary.light",
@@ -114,122 +281,131 @@ export default function TongHopKQ() {
     },
   };
 
-  // Load kết quả và sắp xếp tên chuẩn Việt Nam
-  const hocKyMap = {
-    "Giữa kỳ I": "GKI",
-    "Cuối kỳ I": "CKI",
-    "Giữa kỳ II": "GKII",
-    "Cuối năm": "CN",
-  };
+  const loadResults = useCallback(
+    async ({ showRefreshToast = false } = {}) => {
+      if (!selectedLop || !selectedMon) return;
+      if (isSemesterBased && !selectedHocKy) return;
+      if (!isSemesterBased && !selectedWeek) return;
 
-  const loadResults = async () => {
-    if (!selectedLop || !selectedMon || !config?.hocKy) return;
+      setLoading(true);
 
-    setLoading(true);
+      try {
+        const classKey = selectedLop.replace(/\./g, "_");
+        const subjectKey =
+          selectedMon === "Công nghệ" ? "CongNghe" : "TinHoc";
+        const hocKyCode = HOC_KY_MAP[selectedHocKy] || "";
+        const currentTypeLabel =
+          ACTIVITY_TYPES.find((item) => item.value === activityType)?.label ||
+          activityType;
 
-    try {
-      const classKey = selectedLop.replace(".", "_");
-      const subjectKey = selectedMon === "Công nghệ" ? "CongNghe" : "TinHoc";
-      const hocKyCode = hocKyMap[config.hocKy];
-      const isOnTap = ExamType === "ontap";
-
-      const colRef = collection(
-        db,
-        `DATA_${namHocKey}`,
-        classKey,
-        "HOCSINH"
-      );
-
-      const snapshot = await getDocs(colRef);
-
-      if (snapshot.empty) {
-        setResults([]);
-        setSnackbarSeverity("warning");
-        setSnackbarMessage(
-          isOnTap
-            ? `Không có dữ liệu ôn tập lớp ${selectedLop}`
-            : `Không tìm thấy học sinh trong lớp ${selectedLop}`
+        const colRef = collection(
+          db,
+          `DATA_${namHocKey}`,
+          classKey,
+          "HOCSINH"
         );
+
+        const snapshot = await getDocs(colRef);
+
+        if (snapshot.empty) {
+          setResults([]);
+          setSnackbarSeverity("warning");
+          setSnackbarMessage(
+            `Không có dữ liệu "${currentTypeLabel}" của lớp ${selectedLop}`
+          );
+          setSnackbarOpen(true);
+          setLoading(false);
+          return;
+        }
+
+        const data = snapshot.docs.map((docSnap) =>
+          mapNodeToRow(
+            docSnap,
+            subjectKey,
+            hocKyCode,
+            selectedWeek,
+            activityType
+          )
+        );
+
+        // Sắp xếp tên chuẩn tiếng Việt
+        const compareVietnameseName = (a, b) => {
+          const namePartsA = (a.hoVaTen || "").trim().split(" ").reverse();
+          const namePartsB = (b.hoVaTen || "").trim().split(" ").reverse();
+
+          const len = Math.max(namePartsA.length, namePartsB.length);
+
+          for (let i = 0; i < len; i++) {
+            const cmp = (namePartsA[i] || "")
+              .toLowerCase()
+              .localeCompare((namePartsB[i] || "").toLowerCase(), "vi");
+
+            if (cmp !== 0) return cmp;
+          }
+          return 0;
+        };
+
+        data.sort(compareVietnameseName);
+
+        setResults(
+          data.map((item, idx) => ({
+            stt: idx + 1,
+            ...item,
+          }))
+        );
+
+        if (showRefreshToast) {
+          const scopeLabel = isSemesterBased
+            ? selectedHocKy
+            : `Tuần ${selectedWeek}`;
+          setSnackbarSeverity("info");
+          setSnackbarMessage(
+            `Đã làm mới dữ liệu lớp ${selectedLop} - ${selectedMon} (${currentTypeLabel} - ${scopeLabel})`
+          );
+          setSnackbarOpen(true);
+        }
+      } catch (err) {
+        console.error("❌ Lỗi khi load kết quả:", err);
+        setResults([]);
+        setSnackbarSeverity("error");
+        setSnackbarMessage("❌ Lỗi khi load kết quả!");
         setSnackbarOpen(true);
-        setLoading(false);
-        return;
       }
 
-      const data = snapshot.docs.map(docSnap => {
-        const d = docSnap.data();
-
-        // ================== LẤY NODE ==================
-        let node = {};
-
-        if (isOnTap) {
-          node =
-            d?.[subjectKey]?.ontap?.[hocKyCode] ||
-            d?.ontap?.[subjectKey]?.[hocKyCode] ||
-            {};
-        } else {
-          node = d?.[subjectKey]?.ktdk?.[hocKyCode] || {};
-        }
-
-        return {
-          docId: docSnap.id,
-          hoVaTen: d.hoVaTen || "",
-          diem: node.lyThuyet ?? "",
-          ngayHienThi: node.ngayLam ?? node.ngayKiemTra ?? "",
-          soLanLam: node.soLanLam ?? "",
-          thoiGianLamBai: node.thoiGianLamBai ?? "",
-          phanTram: node.phanTram ?? "",
-        };
-      });
-
-      // ================== SORT ==================
-      const compareVietnameseName = (a, b) => {
-        const namePartsA = (a.hoVaTen || "").trim().split(" ").reverse();
-        const namePartsB = (b.hoVaTen || "").trim().split(" ").reverse();
-
-        const len = Math.max(namePartsA.length, namePartsB.length);
-
-        for (let i = 0; i < len; i++) {
-          const cmp = (namePartsA[i] || "")
-            .toLowerCase()
-            .localeCompare((namePartsB[i] || "").toLowerCase());
-
-          if (cmp !== 0) return cmp;
-        }
-        return 0;
-      };
-
-      data.sort(compareVietnameseName);
-
-      setResults(
-        data.map((item, idx) => ({
-          stt: idx + 1,
-          ...item,
-        }))
-      );
-    } catch (err) {
-      console.error("❌ Lỗi khi load kết quả:", err);
-      setResults([]);
-      setSnackbarSeverity("error");
-      setSnackbarMessage("❌ Lỗi khi load kết quả!");
-      setSnackbarOpen(true);
-    }
-
-    setLoading(false);
-  };
-
+      setLoading(false);
+    },
+    [
+      selectedLop,
+      selectedMon,
+      isSemesterBased,
+      selectedHocKy,
+      selectedWeek,
+      activityType,
+      namHocKey,
+    ]
+  );
 
   useEffect(() => {
-    if (!config?.hocKy) return;
+    if (!selectedLop || !selectedMon) return;
+    if (isSemesterBased && !selectedHocKy) return;
+    if (!isSemesterBased && !selectedWeek) return;
     loadResults();
-  }, [selectedLop, selectedMon, config?.hocKy, ExamType]);
+  }, [
+    selectedLop,
+    selectedMon,
+    activityType,
+    selectedHocKy,
+    selectedWeek,
+    isSemesterBased,
+    loadResults,
+  ]);
 
   const handleResetStudent = async (student) => {
     if (!student) return;
 
-    const classKey = selectedLop.replace(".", "_");
+    const classKey = selectedLop.replace(/\./g, "_");
     const subjectKey = selectedMon === "Công nghệ" ? "CongNghe" : "TinHoc";
-    const hocKyCode = hocKyMap?.[config?.hocKy];
-    const isOnTap = ExamType === "ontap";
+    const hocKyCode = HOC_KY_MAP?.[selectedHocKy] || "";
 
     const docRef = doc(
       db,
@@ -239,7 +415,6 @@ export default function TongHopKQ() {
       student.docId
     );
 
-    // ================= UI OPTIMISTIC =================
     setResults((prev) =>
       prev.map((r) =>
         r.docId === student.docId
@@ -250,6 +425,7 @@ export default function TongHopKQ() {
               soLanLam: "",
               thoiGianLamBai: "",
               phanTram: "",
+              trangThai: "",
             }
           : r
       )
@@ -262,25 +438,13 @@ export default function TongHopKQ() {
     setOpenDeleteRow(false);
     setDeleteItem(null);
 
-    // ================= FIRESTORE BATCH =================
     const batch = writeBatch(db);
-
-    let updates = isOnTap
-      ? {
-          [`${subjectKey}.ontap.${hocKyCode}.lyThuyet`]: null,
-          [`${subjectKey}.ontap.${hocKyCode}.ngayLam`]: "",
-          [`${subjectKey}.ontap.${hocKyCode}.phanTram`]: null,
-          [`${subjectKey}.ontap.${hocKyCode}.soLanLam`]: null,
-          [`${subjectKey}.ontap.${hocKyCode}.thoiGianLamBai`]: "",
-        }
-      : {
-          [`${subjectKey}.ktdk.${hocKyCode}.lyThuyet`]: null,
-          [`${subjectKey}.ktdk.${hocKyCode}.ngayKiemTra`]: "",
-          [`${subjectKey}.ktdk.${hocKyCode}.thoiGianLamBai`]: "",
-          [`${subjectKey}.ktdk.${hocKyCode}.mucDat`]: "",
-          [`${subjectKey}.ktdk.${hocKyCode}.nhanXet`]: "",
-          [`${subjectKey}.ktdk.${hocKyCode}.tongCong`]: null,
-        };
+    const updates = buildClearUpdatesByType(
+      subjectKey,
+      hocKyCode,
+      selectedWeek,
+      activityType
+    );
 
     batch.update(docRef, updates);
 
@@ -288,14 +452,12 @@ export default function TongHopKQ() {
       await batch.commit();
     } catch (err) {
       console.error("RESET FAIL:", err);
-
       setSnackbarSeverity("error");
       setSnackbarMessage("❌ Reset thất bại trên server!");
       setSnackbarOpen(true);
     }
   };
 
-  //Xóa điểm nhiều lớp
   const handleResetMultipleClasses = async (selectedClasses) => {
     try {
       setResults([]);
@@ -305,29 +467,18 @@ export default function TongHopKQ() {
 
       const subjectKey =
         selectedMon === "Công nghệ" ? "CongNghe" : "TinHoc";
+      const hocKyCode = HOC_KY_MAP?.[selectedHocKy] || "";
 
-      const hocKyCode = hocKyMap?.[config?.hocKy];
+      if (!selectedClasses?.length) return;
 
-      if (!hocKyCode || !selectedClasses?.length) return;
-
-      // =========================
-      // 1. LOAD ALL CLASSES PARALLEL
-      // =========================
-      const classKeys = selectedClasses.map((lop) =>
-        lop.replace(".", "_")
-      );
+      const classKeys = selectedClasses.map((lop) => lop.replace(/\./g, "_"));
 
       const snapshots = await Promise.all(
         classKeys.map((classKey) =>
-          getDocs(
-            collection(db, `DATA_${namHocKey}`, classKey, "HOCSINH")
-          )
+          getDocs(collection(db, `DATA_${namHocKey}`, classKey, "HOCSINH"))
         )
       );
 
-      // =========================
-      // 2. BUILD UPDATE TASKS
-      // =========================
       const updatesTasks = [];
 
       snapshots.forEach((snapshot, index) => {
@@ -342,142 +493,48 @@ export default function TongHopKQ() {
             docSnap.id
           );
 
-          const updates =
-            ExamType === "ktdk"
-              ? {
-                  [`${subjectKey}.ktdk.${hocKyCode}.lyThuyet`]: null,
-                  [`${subjectKey}.ktdk.${hocKyCode}.ngayKiemTra`]: "",
-                  [`${subjectKey}.ktdk.${hocKyCode}.thoiGianLamBai`]: "",
-                  [`${subjectKey}.ktdk.${hocKyCode}.mucDat`]: "",
-                  [`${subjectKey}.ktdk.${hocKyCode}.nhanXet`]: "",
-                  [`${subjectKey}.ktdk.${hocKyCode}.tongCong`]: null,
-                  [`${subjectKey}.ktdk.${hocKyCode}.thucHanh`]: null,
-                }
-              : {
-                  [`${subjectKey}.ontap.${hocKyCode}.lyThuyet`]: null,
-                  [`${subjectKey}.ontap.${hocKyCode}.ngayLam`]: "",
-                  [`${subjectKey}.ontap.${hocKyCode}.phanTram`]: null,
-                  [`${subjectKey}.ontap.${hocKyCode}.soLanLam`]: null,
-                  [`${subjectKey}.ontap.${hocKyCode}.thoiGianLamBai`]: "",
-                };
+          const updates = buildClearUpdatesByType(
+            subjectKey,
+            hocKyCode,
+            selectedWeek,
+            activityType
+          );
 
           updatesTasks.push({ docRef, updates });
         });
       });
 
-      // =========================
-      // 3. FIRESTORE BATCH PARALLEL
-      // =========================
       const CHUNK_SIZE = 450;
-
       const commitTasks = [];
 
       for (let i = 0; i < updatesTasks.length; i += CHUNK_SIZE) {
         const batch = writeBatch(db);
 
-        updatesTasks
-          .slice(i, i + CHUNK_SIZE)
-          .forEach(({ docRef, updates }) => {
-            batch.update(docRef, updates);
-          });
+        updatesTasks.slice(i, i + CHUNK_SIZE).forEach(({ docRef, updates }) => {
+          batch.update(docRef, updates);
+        });
 
         commitTasks.push(batch.commit());
       }
 
       await Promise.all(commitTasks);
 
-      // =========================
-      // 4. DONE
-      // =========================
       setSnackbarSeverity("success");
       setSnackbarMessage("✅ Reset dữ liệu hoàn tất!");
       setSnackbarOpen(true);
-
     } catch (err) {
       console.error("RESET MULTI FAIL:", err);
-
       setSnackbarSeverity("error");
       setSnackbarMessage("❌ Reset dữ liệu thất bại!");
       setSnackbarOpen(true);
     }
   };
 
-  /*const syncOntapAllClasses = async () => {
-    const hocKy = "CN"; // ⭐ cố định Cuối năm
-
-    const classList = [
-      "4_1","4_2","4_3","4_4","4_5","4_6",
-      "5_1","5_2","5_3","5_4"
-    ];
-
-    try {
-      await Promise.all(
-        classList.map(async (classKey) => {
-          const colRef = collection(
-            db,
-            `DATA_ONTAP_${namHocKey}`,
-            classKey,
-            "HOCSINH"
-          );
-
-          const snapshot = await getDocs(colRef);
-          if (snapshot.empty) return;
-
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-
-            const congNghe = data?.subjects?.CongNghe;
-            const tinHoc = data?.subjects?.TinHoc;
-
-            if (!congNghe && !tinHoc) return;
-
-            const studentRef = doc(
-              db,
-              `DATA_${namHocKey}`,
-              classKey,
-              "HOCSINH",
-              docSnap.id
-            );
-
-            const updateData = {};
-
-            // ================= CÔNG NGHỆ =================
-            if (congNghe) {
-              updateData["CongNghe.ontap.CN"] = {
-                lyThuyet: congNghe.lyThuyet ?? null,
-                ngayLam: congNghe.ngayLam ?? null,
-                phanTram: congNghe.phanTram ?? null,
-                soLanLam: congNghe.soLanLam ?? null,
-                thoiGianLamBai: congNghe.thoiGianLamBai ?? null,
-              };
-            }
-
-            // ================= TIN HỌC =================
-            if (tinHoc) {
-              updateData["TinHoc.ontap.CN"] = {
-                lyThuyet: tinHoc.lyThuyet ?? null,
-                ngayLam: tinHoc.ngayLam ?? null,
-                phanTram: tinHoc.phanTram ?? null,
-                soLanLam: tinHoc.soLanLam ?? null,
-                thoiGianLamBai: tinHoc.thoiGianLamBai ?? null,
-              };
-            }
-
-            return updateDoc(studentRef, updateData);
-          });
-        })
-      );
-    } catch (err) {
-      console.error("❌ Lỗi sync ôn tập:", err);
-    }
-  };*/
-
-  // Xuất Excel
   const handleExportExcel = () => {
-      setOpenExportDialog(true);
-    };
+    setOpenExportDialog(true);
+  };
 
-    const handleConfirmExport = () => {
+  const handleConfirmExport = () => {
     setOpenExportDialog(false);
 
     if (!results || results.length === 0) {
@@ -487,29 +544,15 @@ export default function TongHopKQ() {
       return;
     }
 
-    exportKetQuaExcel(
-      results,
-      selectedLop,
-      selectedMon,
-      config.hocKy
-    );
+    const scopeLabel = isSemesterBased
+      ? selectedHocKy
+      : `Tuần ${selectedWeek}`;
+
+    exportKetQuaExcel(results, selectedLop, selectedMon, scopeLabel);
 
     setSnackbarSeverity("success");
     setSnackbarMessage("✅ Xuất file Excel thành công!");
     setSnackbarOpen(true);
-  };
-
-  const openConfirmDialog = (title, content, onConfirm, severity = "info") => {
-    setDialogTitle(title);
-    setDialogContent(content);
-    setDialogSeverity(severity);
-
-    setDialogAction(() => () => {
-      setDialogOpen(false);
-      setTimeout(onConfirm, 0);
-    });
-
-    setDialogOpen(true);
   };
 
   const snackbarStyleMap = {
@@ -535,8 +578,23 @@ export default function TongHopKQ() {
     },
   };
 
+  const canRefresh =
+    !loading &&
+    Boolean(selectedLop) &&
+    Boolean(selectedMon) &&
+    (isSemesterBased ? Boolean(selectedHocKy) : Boolean(selectedWeek));
+
   return (
-    <Box sx={{ minHeight: "100vh", background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)", pt: 3, px: 2, display: "flex", justifyContent: "center" }}>
+    <Box
+      sx={{
+        minHeight: "100vh",
+        background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
+        pt: 3,
+        px: 2,
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
       <Paper
         sx={{
           p: 4,
@@ -544,7 +602,7 @@ export default function TongHopKQ() {
           width: "100%",
           maxWidth: 800,
           bgcolor: "white",
-          position: "relative", // ⭐ BẮT BUỘC
+          position: "relative",
         }}
         elevation={6}
       >
@@ -565,14 +623,10 @@ export default function TongHopKQ() {
         >
           <CloseIcon />
         </IconButton>
-        <Box
-          sx={{
-            position: "relative",
-            mb: 2,
-          }}
-        >
+
+        <Box sx={{ position: "relative", mb: 2 }}>
           {/* ICONS – luôn căn trái */}
-          <Box sx={{ display:"flex", alignItems:"center", mt:-2, ml:-2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", mt: -2, ml: -2 }}>
             <Stack direction="row" spacing={1}>
               <Tooltip title="Xuất Excel">
                 <IconButton
@@ -602,70 +656,37 @@ export default function TongHopKQ() {
                 </IconButton>
               </Tooltip>
 
-              {/*<Tooltip title="Đồng bộ ONTAP → DATA_ONTAP">
-                <IconButton
-                  onClick={async () => {
-                    try {
-                      await syncONTAPToDATA_ONTAP({
-                        db,
-                      });
-
-                      alert("✅ Đồng bộ thành công!");
-                    } catch (err) {
-                      console.error(err);
-                      alert("❌ Đồng bộ thất bại!");
-                    }
-                  }}
-                  sx={{
-                    ...circleIconStyle,
-                    color: "#1976d2",
-                    "&:hover": {
-                      bgcolor: "#1976d2",
-                      color: "white",
-                    },
-                  }}
-                >
-                  <SyncIcon />
-                </IconButton>
-              </Tooltip>*/}
-
-              {/*<Tooltip title="Đồng bộ ONTAP → DATA_...">
-                <IconButton
-                  onClick={async () => {
-                    try {
-                      await syncOntapAllClasses({
-                        db,
-                      });
-
-                      alert("✅ Đồng bộ thành công!");
-                    } catch (err) {
-                      console.error(err);
-                      alert("❌ Đồng bộ thất bại!");
-                    }
-                  }}
-                  sx={{
-                    ...circleIconStyle,
-                    color: "#1976d2",
-                    "&:hover": {
-                      bgcolor: "#1976d2",
-                      color: "white",
-                    },
-                  }}
-                >
-                  <SyncIcon />
-                </IconButton>
-              </Tooltip>*/}
+              <Tooltip title="Tải lại dữ liệu đang hiển thị">
+                <span>
+                  <IconButton
+                    disabled={!canRefresh}
+                    onClick={() => loadResults({ showRefreshToast: true })}
+                    sx={{
+                      ...circleIconStyle,
+                      color: "info.main",
+                      "&:hover": {
+                        bgcolor: "info.main",
+                        color: "white",
+                      },
+                    }}
+                  >
+                    <RefreshIcon
+                      sx={{
+                        animation: loading ? "spin 1s linear infinite" : "none",
+                        "@keyframes spin": {
+                          "0%": { transform: "rotate(0deg)" },
+                          "100%": { transform: "rotate(360deg)" },
+                        },
+                      }}
+                    />
+                  </IconButton>
+                </span>
+              </Tooltip>
             </Stack>
           </Box>
 
           {/* TIÊU ĐỀ */}
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              mb: 1,          
-            }}
-          >
+          <Box sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
             <Typography
               variant="h5"
               fontWeight="bold"
@@ -688,7 +709,7 @@ export default function TongHopKQ() {
             justifyContent: "center",
             flexWrap: "nowrap",
             overflowX: "auto",
-            paddingTop: 1, 
+            paddingTop: 1,
             "&::-webkit-scrollbar": {
               display: "none",
             },
@@ -728,35 +749,126 @@ export default function TongHopKQ() {
           <TextField
             select
             label="Loại"
-            value={ExamType}
-            onChange={(e) => setExamType(e.target.value)}
+            value={activityType}
+            onChange={(e) => setActivityType(e.target.value)}
             size="small"
-            sx={{ width: 120, flexShrink: 0 }}
+            sx={{ width: 190, flexShrink: 0 }}
           >
-            <MenuItem value="ktdk">KTĐK</MenuItem>
-            <MenuItem value="ontap">Ôn tập</MenuItem>
+            {ACTIVITY_TYPES.map((item) => (
+              <MenuItem key={item.value} value={item.value}>
+                {item.label}
+              </MenuItem>
+            ))}
           </TextField>
+
+          {isSemesterBased ? (
+            <TextField
+              select
+              label="Học kì"
+              value={selectedHocKy}
+              onChange={(e) => setSelectedHocKy(e.target.value)}
+              size="small"
+              sx={{ width: 140, flexShrink: 0 }}
+            >
+              {HOC_KY_OPTIONS.map((hk) => (
+                <MenuItem key={hk.code} value={hk.label}>
+                  {hk.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : (
+            <TextField
+              select
+              label="Tuần"
+              value={selectedWeek}
+              onChange={(e) => setSelectedWeek(Number(e.target.value))}
+              size="small"
+              sx={{ width: 105, flexShrink: 0 }}
+            >
+              {WEEK_OPTIONS.map((week) => (
+                <MenuItem key={week} value={week}>
+                  Tuần {week}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
         </Box>
 
         {loading ? (
-          <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}><CircularProgress /></Box>
+          <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
+            <CircularProgress />
+          </Box>
         ) : (
           <Box sx={{ width: "100%", overflowX: "auto" }}>
-            <TableContainer component={Paper} sx={{ boxShadow: "none", minWidth: 700 }}>
+            <TableContainer
+              component={Paper}
+              sx={{ boxShadow: "none", minWidth: 700 }}
+            >
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ bgcolor: "#1976d2", color: "#fff", textAlign: "center", width: 50 }}>STT</TableCell>
-                    <TableCell sx={{ bgcolor: "#1976d2", color: "#fff", textAlign: "center", width: 200 }}>Họ và tên</TableCell>
-
-                    <TableCell sx={{ bgcolor: "#1976d2", color: "#fff", textAlign: "center", width: 70 }}>Điểm</TableCell>
-                    {ExamType === "ontap" && ( // ⭐ thêm điều kiện
-                      <TableCell sx={{ bgcolor: "#1976d2", color: "#fff", textAlign: "center", width: 80 }}>
+                    <TableCell
+                      sx={{
+                        bgcolor: "#1976d2",
+                        color: "#fff",
+                        textAlign: "center",
+                        width: 50,
+                      }}
+                    >
+                      STT
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        bgcolor: "#1976d2",
+                        color: "#fff",
+                        textAlign: "center",
+                        width: 200,
+                      }}
+                    >
+                      Họ và tên
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        bgcolor: "#1976d2",
+                        color: "#fff",
+                        textAlign: "center",
+                        width: 70,
+                      }}
+                    >
+                      Điểm
+                    </TableCell>
+                    {activityType === "on_tap" && (
+                      <TableCell
+                        sx={{
+                          bgcolor: "#1976d2",
+                          color: "#fff",
+                          textAlign: "center",
+                          width: 80,
+                        }}
+                      >
                         Số lần
                       </TableCell>
                     )}
-                    <TableCell sx={{ bgcolor: "#1976d2", color: "#fff", textAlign: "center", width: 70 }}>Thời gian</TableCell>
-                    <TableCell sx={{ bgcolor: "#1976d2", color: "#fff", textAlign: "center", width: 100 }}>Ngày</TableCell>
+                    <TableCell
+                      sx={{
+                        bgcolor: "#1976d2",
+                        color: "#fff",
+                        textAlign: "center",
+                        width: 70,
+                      }}
+                    >
+                      Thời gian
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        bgcolor: "#1976d2",
+                        color: "#fff",
+                        textAlign: "center",
+                        width: 100,
+                      }}
+                    >
+                      Ngày
+                    </TableCell>
                     <TableCell
                       sx={{
                         bgcolor: "#1976d2",
@@ -772,14 +884,17 @@ export default function TongHopKQ() {
                 <TableBody>
                   {(() => {
                     const filtered = results.filter(
-                      r => r.diem !== "" && r.diem !== null && r.diem !== undefined
+                      (r) =>
+                        r.diem !== "" &&
+                        r.diem !== null &&
+                        r.diem !== undefined
                     );
 
                     const displayData =
                       filtered.length > 0
                         ? filtered.map((item, idx) => ({
                             ...item,
-                            stt: idx + 1, // ✅ đánh lại STT sau khi lọc
+                            stt: idx + 1,
                           }))
                         : Array.from({ length: 5 }, (_, i) => ({
                             stt: i + 1,
@@ -798,7 +913,7 @@ export default function TongHopKQ() {
 
                       return (
                         <TableRow
-                          key={r.docId}
+                          key={r.docId || r.stt}
                           onMouseEnter={() => hasData && setHoverRow(r.docId)}
                           onMouseLeave={() => setHoverRow(null)}
                           sx={{
@@ -841,7 +956,7 @@ export default function TongHopKQ() {
                             {r.diem}
                           </TableCell>
 
-                          {ExamType === "ontap" && (
+                          {activityType === "on_tap" && (
                             <TableCell
                               sx={{
                                 px: 1,
@@ -873,7 +988,6 @@ export default function TongHopKQ() {
                             {r.ngayHienThi}
                           </TableCell>
 
-                          {/* CỘT XÓA */}
                           <TableCell
                             sx={{
                               width: 40,
@@ -923,8 +1037,6 @@ export default function TongHopKQ() {
             sx={{
               width: "100%",
               ...snackbarStyleMap[snackbarSeverity],
-
-              // ✅ icon luôn màu trắng (kể cả warning)
               "& .MuiAlert-icon": {
                 color: "#fff",
               },
@@ -941,21 +1053,20 @@ export default function TongHopKQ() {
           onClose={() => setOpenExportDialog(false)}
           onConfirm={handleConfirmExport}
         />
-      
+
         <DeleteDataClassesDialog
           open={deleteDialogOpen}
           onClose={() => setDeleteDialogOpen(false)}
           classesList={classesList}
           selectedLop={selectedLop}
-          hocKi={config?.hocKy}
-          setHocKi={() => {}}
-          examType={ExamType}
+          hocKi={selectedHocKy}
+          setHocKi={setSelectedHocKy}
+          examType={activityType}
           onConfirmDelete={async (selectedClasses) => {
             setDeleteDialogOpen(false);
 
             if (!selectedClasses || selectedClasses.length === 0) return;
 
-            // 👉 gọi hàm xóa mới
             await handleResetMultipleClasses(selectedClasses);
           }}
         />
@@ -969,9 +1080,7 @@ export default function TongHopKQ() {
           }}
           onConfirm={handleResetStudent}
         />
-
       </Paper>
     </Box>
   );
 }
-
