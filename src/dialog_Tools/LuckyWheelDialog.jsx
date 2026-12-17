@@ -73,7 +73,7 @@ export default function LuckyWheelDialog({
 
   // Lấy năm học từ ConfigContext
   const namHocKey = (
-    config?.namHoc || "2025-2026"
+    config?.namHoc || "2026-2027"
   ).replace(/-/g, "_");
 
   // Lớp đang được chọn từ component cha

@@ -69,7 +69,7 @@ export default function NhapdiemKTDK() {
   } = useSelectedClass();
 
   // ================= CONFIG DERIVED =================
-  const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   // ================= CLASS / DATA STATE =================
   const [students, setStudents] = useState([]);

@@ -46,7 +46,7 @@ export default function ThongKe() {
         setConfig({
           hocKy: data.hocKy || "Giữa kỳ I",
           mon: data.mon || "Tin học",
-          namHoc: data.namHoc || "2025-2026"
+          namHoc: data.namHoc || "2026-2027"
         });
       } else {
         setConfig({ hocKy: "Giữa kỳ I", mon: "Tin học" });
@@ -211,7 +211,7 @@ export default function ThongKe() {
         setConfig({
           hocKy: data.hocKy || "Giữa kỳ I",
           mon: data.mon || "Tin học",
-          namHoc: data.namHoc || "2025-2026",
+          namHoc: data.namHoc || "2026-2027",
         });
       }
     });

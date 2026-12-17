@@ -716,7 +716,7 @@ export default function TracNghiem_Game() {
 
       // Xác định năm học trực tiếp từ cấu hình
       const yearKey = String(
-        config?.namHoc || configData?.namHoc || "2025-2026"
+        config?.namHoc || configData?.namHoc || "2026-2027"
       ).replace(/-/g, "_");
 
       // Tạo đường dẫn hồ sơ học sinh

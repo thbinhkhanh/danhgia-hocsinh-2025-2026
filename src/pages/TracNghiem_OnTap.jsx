@@ -71,7 +71,7 @@ export default function TracNghiem_OnTap() {
   // ===== config context =====
   const { config } = useContext(ConfigContext);
   const [selectedYear, setSelectedYear] = useState(
-    config?.namHoc || "2025-2026"
+    config?.namHoc || "2026-2027"
   );
   const [hocKi, setHocKi] = useState(config?.hocKy || "Cuối kỳ I");
   const displayHocKi = hocKi === "Cả năm" ? "Cuối năm" : hocKi;

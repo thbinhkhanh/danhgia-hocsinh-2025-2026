@@ -95,7 +95,7 @@ export default function QuanTri() {
   // ================= SCHOOL SETTINGS =================
   const [selectedWeek, setSelectedWeek] = useState(1);
   const [selectedSemester, setSelectedSemester] = useState("Giữa kỳ I");
-  const [selectedYear, setSelectedYear] = useState("2025-2026");
+  const [selectedYear, setSelectedYear] = useState("2026-2027");
 
   // ================= PASSWORD =================
   const [newPw, setNewPw] = useState("");
@@ -224,7 +224,7 @@ export default function QuanTri() {
       const lop = data.lop || "";
       const mon = data.mon || "Tin học";
       const hocKy = data.hocKy || "Giữa kỳ I";
-      const namHoc = data.namHoc || "2025-2026";
+      const namHoc = data.namHoc || "2026-2027";
       const deTracNghiem = data.deTracNghiem || "";
       const khoaHeThong = data.khoaHeThong ?? false;
       const phieuHocTap = data.phieuHocTap || false; // ✅ BỔ SUNG MỚI

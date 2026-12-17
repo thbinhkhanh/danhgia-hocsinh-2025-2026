@@ -19,7 +19,7 @@ const SelectedClassContext = createContext();
 export const SelectedClassProvider = ({ children }) => {
   const { config } = useContext(ConfigContext);
 
-  const namHoc = config?.namHoc || "2025-2026";
+  const namHoc = config?.namHoc || "2026-2027";
   const namHocKey = namHoc.replace(/-/g, "_");
 
   const classesKey = `classes_${namHocKey}`;

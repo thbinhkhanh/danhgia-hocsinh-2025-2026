@@ -1,51 +1,63 @@
+
 import React, { createContext, useState, useEffect } from "react";
 
 export const StudentContext = createContext();
 
 export const StudentProvider = ({ children }) => {
-  // 🧩 Dữ liệu học sinh (cache theo từng lớp và học kỳ)
-  // Cấu trúc: { [termDoc]: { [classKey]: [students] } }
-  const [studentData, setStudentData] = useState({});
-  // 🧩 Dữ liệu danh sách lớp
-  const [classData, setClassData] = useState([]);
+  // Cấu trúc:
+  // {
+  //   "2026_2027": {
+  //     "4_1": [students]
+  //   }
+  // }
 
-  // 🔄 Lưu xuống localStorage khi studentData thay đổi
+  const [studentData, setStudentData] = useState(() => {
+    try {
+      const stored = localStorage.getItem("studentData");
+      if (!stored) return {};
+
+      const parsed = JSON.parse(stored);
+
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (err) {
+      console.error("Lỗi đọc studentData:", err);
+      return {};
+    }
+  });
+
+  const [classData, setClassData] = useState(() => {
+    try {
+      const stored = localStorage.getItem("classData");
+      return stored ? JSON.parse(stored) : [];
+    } catch (err) {
+      console.error("Lỗi đọc classData:", err);
+      return [];
+    }
+  });
+
+  // Lưu cache học sinh
   useEffect(() => {
     localStorage.setItem("studentData", JSON.stringify(studentData));
   }, [studentData]);
 
-  // 🔄 Lưu xuống localStorage khi classData thay đổi
+  // Lưu danh sách lớp
   useEffect(() => {
     localStorage.setItem("classData", JSON.stringify(classData));
   }, [classData]);
 
-  // ⚡ Load lại từ storage khi mount
-  useEffect(() => {
-    const storedStudent = localStorage.getItem("studentData");
-    const storedClass = localStorage.getItem("classData");
-
-    if (storedStudent && Object.keys(studentData).length === 0) {
-      setStudentData(JSON.parse(storedStudent));
-    }
-
-    if (storedClass && classData.length === 0) {
-      setClassData(JSON.parse(storedClass));
-    }
-  }, []);
-
-  // 🟢 Helper: lấy dữ liệu theo lớp và học kỳ
-  const getStudentsForClass = (termDoc, classKey) => {
-    return studentData?.[termDoc]?.[classKey] || null;
+  // Lấy danh sách học sinh theo năm học và lớp
+  const getStudentsForClass = (namHocKey, classKey) => {
+    return studentData?.[namHocKey]?.[classKey] || null;
   };
 
-  // 🟢 Helper: set dữ liệu theo lớp và học kỳ
-  const setStudentsForClass = (termDoc, classKey, students) => {
-    setStudentData(prev => ({
+  // Cập nhật danh sách học sinh theo năm học và lớp
+  const setStudentsForClass = (namHocKey, classKey, students) => {
+    setStudentData((prev) => ({
       ...prev,
-      [termDoc]: {
-        ...prev[termDoc],
-        [classKey]: students
-      }
+      [namHocKey]: {
+        ...(prev[namHocKey] || {}),
+        [classKey]: students,
+      },
     }));
   };
 
@@ -57,7 +69,7 @@ export const StudentProvider = ({ children }) => {
         classData,
         setClassData,
         getStudentsForClass,
-        setStudentsForClass
+        setStudentsForClass,
       }}
     >
       {children}

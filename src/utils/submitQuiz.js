@@ -40,7 +40,7 @@ export const handleSubmitQuiz = async ({
     const kiemTraDinhKi = config?.kiemTraDinhKi === true;
     const hocKiConfig = configData.hocKy || "UNKNOWN";
     const hocKiKey = mapHocKyToDocKey(hocKiConfig);
-    const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+    const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
     if (!studentClass || !studentName) {
       setSnackbar({
@@ -346,7 +346,10 @@ export const handleSubmitQuiz = async ({
     // ÔN TẬP
     // =========================
 
-    else if (configData?.examType === "ontap") {
+    else if (
+      configData?.examType === "ontap" ||
+      configData?.onTap === true
+    ) {
       const classKey = studentClass.replace(".", "_");
 
       const subjectKey =

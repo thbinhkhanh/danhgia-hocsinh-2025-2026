@@ -49,7 +49,7 @@ const currentYear = new Date().getFullYear();
 const { config, setConfig } = useContext(ConfigContext);
 
 // ================= CONFIG DERIVED =================
-const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
 // ================= STATE: FILTERS =================
 const [namHoc, setNamHoc] = useState(

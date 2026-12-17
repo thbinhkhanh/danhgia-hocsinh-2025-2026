@@ -93,7 +93,7 @@ export default function DanhSachHS() {
   } = useContext(ConfigContext);
 
   const namHocKey = (
-    config?.namHoc || "2025-2026"
+    config?.namHoc || "2026-2027"
   ).replace(/-/g, "_");
 
   // =========================================================
@@ -200,7 +200,7 @@ export default function DanhSachHS() {
         const data = docSnap.data();
 
         const namHoc =
-          data.namHoc || "2025-2026";
+          data.namHoc || "2026-2027";
 
         const lop =
           data.lop || "";
@@ -225,45 +225,48 @@ export default function DanhSachHS() {
   // =========================================================
   // LẤY DANH SÁCH HỌC SINH
   // =========================================================
+  
+  // =========================================================
+  // LẤY DANH SÁCH HỌC SINH REALTIME
+  // Nguồn dữ liệu duy nhất:
+  // DATA_{namHocKey}/{classKey}/HOCSINH
+  // Không lấy cache làm nguồn dữ liệu chính
+  // =========================================================
   useEffect(() => {
-    if (!selectedClass) return;
+    if (!selectedClass) {
+      setStudents([]);
+      return;
+    }
 
-    const classKey =
-      normalizeClassKey(selectedClass);
+    const classKey = normalizeClassKey(selectedClass);
 
-    // =======================================================
-    // SO SÁNH TÊN TỪ PHẢI SANG TRÁI
-    // =======================================================
+    const classRef = collection(
+      db,
+      `DATA_${namHocKey}`,
+      classKey,
+      "HOCSINH"
+    );
+
     const compareFullNamesRightToLeft = (a, b) => {
-      const partsA = a.hoVaTen
+      const partsA = String(a.hoVaTen || "")
         .replace(/\\/g, " ")
         .trim()
         .split(/\s+/);
 
-      const partsB = b.hoVaTen
+      const partsB = String(b.hoVaTen || "")
         .replace(/\\/g, " ")
         .trim()
         .split(/\s+/);
 
-      const len = Math.max(
-        partsA.length,
-        partsB.length
-      );
+      const len = Math.max(partsA.length, partsB.length);
 
       for (let i = 1; i <= len; i++) {
-        const wordA =
-          partsA[partsA.length - i] || "";
+        const wordA = partsA[partsA.length - i] || "";
+        const wordB = partsB[partsB.length - i] || "";
 
-        const wordB =
-          partsB[partsB.length - i] || "";
-
-        const cmp = wordA.localeCompare(
-          wordB,
-          "vi",
-          {
-            sensitivity: "base",
-          }
-        );
+        const cmp = wordA.localeCompare(wordB, "vi", {
+          sensitivity: "base",
+        });
 
         if (cmp !== 0) return cmp;
       }
@@ -271,98 +274,45 @@ export default function DanhSachHS() {
       return 0;
     };
 
-    // =====================================================
-    // LẤY TỪ CACHE
-    // =====================================================
-    const cached =
-      studentData[selectedClass];
+    const unsubscribe = onSnapshot(
+      classRef,
+      (snapshot) => {
+        const studentList = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
 
-    if (
-      cached &&
-      cached.length > 0
-    ) {
-      const sorted = [...cached]
-        .sort(compareFullNamesRightToLeft)
-        .map((stu, idx) => ({
-          ...stu,
-          stt: idx + 1,
+          return {
+            ...data,
+            maDinhDanh: docSnap.id,
+            hoVaTen: data.hoVaTen || "",
+            ghiChu: data.ghiChu || "",
+            lop: data.lop || selectedClass,
+          };
+        });
+
+        studentList.sort(compareFullNamesRightToLeft);
+
+        const sortedList = studentList.map((student, index) => ({
+          ...student,
+          stt: index + 1,
         }));
-
-      setStudents(sorted);
-      return;
-    }
-
-    // =====================================================
-    // FETCH FIRESTORE
-    // =====================================================
-    const fetchStudents = async () => {
-      try {
-        const classRef = collection(
-          db,
-          `DATA_${namHocKey}`,
-          classKey,
-          "HOCSINH"
-        );
-
-        const snapshot =
-          await getDocs(classRef);
-
-        const studentList =
-          snapshot.docs.map(
-            (docSnap, idx) => {
-              const data =
-                docSnap.data();
-
-              return {
-                maDinhDanh:
-                  docSnap.id,
-
-                hoVaTen:
-                  data.hoVaTen || "",
-
-                stt: idx + 1,
-
-                ghiChu: data.ghiChu || "",
-              };
-            }
-          );
-
-        studentList.sort(
-          compareFullNamesRightToLeft
-        );
-
-        const sortedList =
-          studentList.map(
-            (student, idx) => ({
-              ...student,
-              stt: idx + 1,
-            })
-          );
 
         setStudents(sortedList);
 
+        // Chỉ cập nhật cache để các component khác có thể sử dụng
         setStudentData((prev) => ({
           ...prev,
-          [selectedClass]:
-            sortedList,
+          [selectedClass]: sortedList,
         }));
-      } catch (err) {
-        console.error(
-          "❌ Lỗi load students:",
-          err
-        );
-
+      },
+      (err) => {
+        console.error("❌ Lỗi realtime danh sách học sinh:", err);
         setStudents([]);
       }
-    };
+    );
 
-    fetchStudents();
-  }, [
-    selectedClass,
-    namHocKey,
-    studentData,
-    setStudentData,
-  ]);
+    return () => unsubscribe();
+  }, [selectedClass, namHocKey, setStudentData]);
+
 
   // =========================================================
   // LẤY TRẠNG THÁI ĐIỂM DANH CỦA NGÀY HIỆN TẠI
@@ -429,10 +379,9 @@ export default function DanhSachHS() {
   // =========================================================
   // IMPORT DANH SÁCH HỌC SINH
   // =========================================================
+  
   const handleFileChange = async (e) => {
-    const files = Array.from(
-      e.target.files || []
-    );
+    const files = Array.from(e.target.files || []);
 
     if (!files.length) return;
 
@@ -445,11 +394,10 @@ export default function DanhSachHS() {
     setUploadProgress(0);
 
     try {
-      for (
-        let i = 0;
-        i < files.length;
-        i++
-      ) {
+      // ===================================================
+      // IMPORT NHIỀU FILE
+      // ===================================================
+      for (let i = 0; i < files.length; i++) {
         const file = files[i];
 
         await uploadStudents({
@@ -459,81 +407,93 @@ export default function DanhSachHS() {
           namHocKey,
 
           onProgress: (p) => {
-            const global =
-              Math.round(
-                (
-                  (i + p / 100) /
-                  files.length
-                ) * 100
-              );
-
-            setUploadProgress(
-              global
+            const global = Math.round(
+              ((i + p / 100) / files.length) * 100
             );
+
+            setUploadProgress(global);
           },
         });
       }
 
       // ===================================================
-      // RELOAD DANH SÁCH HỌC SINH
+      // RELOAD ĐÚNG NGUỒN DỮ LIỆU HỌC SINH
+      // DATA_{namHocKey}/{classKey}/HOCSINH
       // ===================================================
-      const classDocRef = doc(
+      const classKey = normalizeClassKey(selectedClass);
+
+      const classRef = collection(
         db,
-        `DANHSACH_${namHocKey}`,
-        selectedClass
+        `DATA_${namHocKey}`,
+        classKey,
+        "HOCSINH"
       );
 
-      const classSnap =
-        await getDoc(
-          classDocRef
-        );
+      const snapshot = await getDocs(classRef);
 
-      if (classSnap.exists()) {
-        const data =
-          classSnap.data();
+      const studentList = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
 
-        const studentList =
-          Object.entries(data).map(
-            (
-              [maDinhDanh, info],
-              idx
-            ) => ({
-              maDinhDanh,
-              hoVaTen:
-                info.hoVaTen || "",
-              stt: idx + 1,
-              ghiChu: "",
-            })
-          );
+        return {
+          ...data,
+          maDinhDanh: docSnap.id,
+          hoVaTen: data.hoVaTen || "",
+          ghiChu: data.ghiChu || "",
+          lop: data.lop || selectedClass,
+        };
+      });
 
-        setStudentData(
-          (prev) => ({
-            ...prev,
-            [selectedClass]:
-              studentList,
-          })
-        );
+      // ===================================================
+      // SẮP XẾP TÊN TỪ PHẢI SANG TRÁI
+      // ===================================================
+      studentList.sort((a, b) => {
+        const partsA = String(a.hoVaTen || "")
+          .replace(/\\/g, " ")
+          .trim()
+          .split(/\s+/);
 
-        setStudents(
-          studentList
-        );
-      } else {
-        setStudentData(
-          (prev) => ({
-            ...prev,
-            [selectedClass]: [],
-          })
-        );
+        const partsB = String(b.hoVaTen || "")
+          .replace(/\\/g, " ")
+          .trim()
+          .split(/\s+/);
 
-        setStudents([]);
-      }
+        const len = Math.max(partsA.length, partsB.length);
+
+        for (let j = 1; j <= len; j++) {
+          const wordA = partsA[partsA.length - j] || "";
+          const wordB = partsB[partsB.length - j] || "";
+
+          const cmp = wordA.localeCompare(wordB, "vi", {
+            sensitivity: "base",
+          });
+
+          if (cmp !== 0) return cmp;
+        }
+
+        return 0;
+      });
+
+      // ===================================================
+      // ĐÁNH SỐ THỨ TỰ
+      // ===================================================
+      const sortedList = studentList.map((student, index) => ({
+        ...student,
+        stt: index + 1,
+      }));
+
+      // ===================================================
+      // CẬP NHẬT STATE VÀ CACHE
+      // ===================================================
+      setStudents(sortedList);
+
+      setStudentData((prev) => ({
+        ...prev,
+        [selectedClass]: sortedList,
+      }));
 
       setUploadProgress(100);
     } catch (err) {
-      console.error(
-        "❌ Lỗi import danh sách học sinh:",
-        err
-      );
+      console.error("❌ Lỗi import danh sách học sinh:", err);
     } finally {
       setTimeout(() => {
         setUploading(false);
@@ -543,6 +503,7 @@ export default function DanhSachHS() {
       e.target.value = null;
     }
   };
+
 
   // =========================================================
   // SỬA HỌC SINH

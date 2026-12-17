@@ -29,8 +29,8 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import DanhGiaGVDialog from "../dialog/DanhGiaGVDialog";
 import StatusResultDialogGV from "../dialog/StatusResultDialogGV";
 import ConfirmDeleteCoreDialog from "../dialog/ConfirmDeleteCoreDialog";
-import BangXepHang from "./BangXepHang";
-import DanhSachHS_ShowFull from "./DanhSachHS_ShowFull";
+import GiaoVien_Kahoot_Rank from "./GiaoVien_Kahoot_Rank";
+import GiaoVien_Kahoot_ShowFull from "./GiaoVien_Kahoot_ShowFull";
 import ThongKe_XepHang from "./ThongKe_XepHang";
 
 
@@ -46,7 +46,7 @@ export default function GiaoVien_Kahoot() {
   const { classes } = useSelectedClass();
 
   const namHocKey =
-    (config?.namHoc || "2025-2026").replace(/-/g, "_");
+    (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   // Local state
   const [students, setStudents] = useState([]);
@@ -1053,7 +1053,7 @@ const statusColors = {
 
         {/* ================= TOÀN BỘ DANH SÁCH HỌC SINH ================= */}
         {!showRanking && (
-          <DanhSachHS_ShowFull
+          <GiaoVien_Kahoot_ShowFull
             students={students}
             config={config}
             studentScores={studentScores}
@@ -1130,7 +1130,7 @@ const statusColors = {
             />
 
             {/* ================= BẢNG XẾP HẠNG ================= */}
-            <BangXepHang
+            <GiaoVien_Kahoot_Rank
               config={config}
               students={students}
               studentStatus={studentStatus}

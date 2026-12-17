@@ -514,7 +514,7 @@ export const saveAllQuestions = async ({
 
       const isOldYear =
         normalizeYear(configYear) ===
-        "2025-2026";
+        "2026-2027";
 
       collectionName = isOldYear
         ? `TRACNGHIEM${classNumber}`

@@ -121,7 +121,7 @@ export default function LearningLeaderboardDialog({
   const { config } = useConfig();
 
   // Năm học lấy từ ConfigContext
-  const namHocKey = (config?.namHoc || "2025-2026")
+  const namHocKey = (config?.namHoc || "2026-2027")
     .replace(/-/g, "_");
 
   // Lớp lấy trực tiếp từ prop className

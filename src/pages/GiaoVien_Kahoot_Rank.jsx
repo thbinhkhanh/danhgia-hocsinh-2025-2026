@@ -13,7 +13,7 @@ import {
    BẢNG XẾP HẠNG VÀ KẾT QUẢ ĐÁNH GIÁ
 ===================================================== */
 
-export default function BangXepHang({
+export default function GiaoVien_Kahoot_Rank({
   config,
   students = [],
   studentStatus = {},

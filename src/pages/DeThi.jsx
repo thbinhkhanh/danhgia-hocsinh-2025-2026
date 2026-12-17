@@ -75,7 +75,7 @@ export default function DeThi() {
 
   // ================= STATE: CONFIG =================
   const [selectedYear, setSelectedYear] = useState(
-    config?.namHoc || "2025-2026"
+    config?.namHoc || "2026-2027"
   );
 
   // ================= UTILS =================

@@ -68,7 +68,7 @@ export default function TongHopKQ() {
     setSelectedClass: setSelectedLop,
   } = useSelectedClass();
 
-  const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   // ================= DATA STATE =================
   const [selectedMon, setSelectedMon] = useState("Tin học");
@@ -163,8 +163,8 @@ export default function TongHopKQ() {
 
         if (isOnTap) {
           node =
-            d?.[subjectKey]?.ontap?.CN ||
-            d?.ontap?.[subjectKey]?.CN ||
+            d?.[subjectKey]?.ontap?.[hocKyCode] ||
+            d?.ontap?.[subjectKey]?.[hocKyCode] ||
             {};
         } else {
           node = d?.[subjectKey]?.ktdk?.[hocKyCode] || {};
@@ -267,11 +267,11 @@ export default function TongHopKQ() {
 
     let updates = isOnTap
       ? {
-          [`${subjectKey}.ontap.CN.lyThuyet`]: null,
-          [`${subjectKey}.ontap.CN.ngayLam`]: "",
-          [`${subjectKey}.ontap.CN.phanTram`]: null,
-          [`${subjectKey}.ontap.CN.soLanLam`]: null,
-          [`${subjectKey}.ontap.CN.thoiGianLamBai`]: "",
+          [`${subjectKey}.ontap.${hocKyCode}.lyThuyet`]: null,
+          [`${subjectKey}.ontap.${hocKyCode}.ngayLam`]: "",
+          [`${subjectKey}.ontap.${hocKyCode}.phanTram`]: null,
+          [`${subjectKey}.ontap.${hocKyCode}.soLanLam`]: null,
+          [`${subjectKey}.ontap.${hocKyCode}.thoiGianLamBai`]: "",
         }
       : {
           [`${subjectKey}.ktdk.${hocKyCode}.lyThuyet`]: null,
@@ -354,11 +354,11 @@ export default function TongHopKQ() {
                   [`${subjectKey}.ktdk.${hocKyCode}.thucHanh`]: null,
                 }
               : {
-                  [`${subjectKey}.ontap.CN.lyThuyet`]: null,
-                  [`${subjectKey}.ontap.CN.ngayLam`]: "",
-                  [`${subjectKey}.ontap.CN.phanTram`]: null,
-                  [`${subjectKey}.ontap.CN.soLanLam`]: null,
-                  [`${subjectKey}.ontap.CN.thoiGianLamBai`]: "",
+                  [`${subjectKey}.ontap.${hocKyCode}.lyThuyet`]: null,
+                  [`${subjectKey}.ontap.${hocKyCode}.ngayLam`]: "",
+                  [`${subjectKey}.ontap.${hocKyCode}.phanTram`]: null,
+                  [`${subjectKey}.ontap.${hocKyCode}.soLanLam`]: null,
+                  [`${subjectKey}.ontap.${hocKyCode}.thoiGianLamBai`]: "",
                 };
 
           updatesTasks.push({ docRef, updates });

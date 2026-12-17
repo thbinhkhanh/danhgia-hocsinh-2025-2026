@@ -59,7 +59,7 @@ export default function TongHopDanhGia() {
     setSelectedClass,
   } = useSelectedClass();
 
-  const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
   const selectedSemester = config.hocKy || "Giữa kỳ I";
 
   // ================= CLASS / DATA =================

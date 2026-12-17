@@ -69,7 +69,7 @@ import { exportQuestionsToWord } from "../utils/exportQuizWORD";
 // ================= LIBS =================
 import * as mammoth from "mammoth/mammoth.browser";
 
-export default function TracNghiemGV() {
+export default function SoanDe() {
   // ================= CONTEXT =================
 const { config, setConfig } = useConfig();
 const { config: quizConfig, updateConfig: updateQuizConfig } = useTracNghiem();
@@ -79,13 +79,13 @@ const savedConfig = JSON.parse(localStorage.getItem("teacherConfig") || "{}");
 
 // ================= FILTER =================
 const [filterClass, setFilterClass] = useState("Lớp 4");
-const [filterYear, setFilterYear] = useState("2025-2026");
+const [filterYear, setFilterYear] = useState("2026-2027");
 const [semester, setSemester] = useState("Giữa kỳ I");
 
 // ================= EXAM CONFIG =================
 const [selectedClass, setSelectedClass] = useState(savedConfig.selectedClass || "");
 const [selectedSubject, setSelectedSubject] = useState(savedConfig.selectedSubject || "");
-const [schoolYear, setSchoolYear] = useState(savedConfig.schoolYear || "2025-2026");
+const [schoolYear, setSchoolYear] = useState(savedConfig.schoolYear || "2026-2027");
 const [examLetter, setExamLetter] = useState(savedConfig.examLetter || "");
 const [examType, setExamType] = useState("bt");
 const [dialogExamType, setDialogExamType] = useState("");
@@ -128,7 +128,7 @@ useEffect(() => {
   }
 }, [openDialog]); // 👈 CHỈ mở dialog mới chạy
 
-// State tuần riêng cho TracNghiemGV
+// State tuần riêng cho SoanDe
 const [deTuan, setDeTuan] = useState(
   Number(localStorage.getItem("deTuan")) || 1
 );
@@ -501,7 +501,7 @@ useEffect(() => {
           "TRACNGHIEM5",
         ];
 
-        const suffix = year === "2025-2026" ? "" : "_New";
+        const suffix = year === "2026-2027" ? "" : "_New";
 
         const collections = baseCollections.map((c) => c + suffix);
 
@@ -1464,9 +1464,10 @@ return (
                 </Select>
               </FormControl>
             )}
-
+            
             {(examType === "ktdk" || examType === "ontap") && (
               <>
+                {/* ================= NĂM HỌC ================= */}
                 <FormControl size="small" sx={getSx(120)} variant="outlined">
                   <InputLabel id="year-label">Năm học</InputLabel>
                   <Select
@@ -1484,43 +1485,44 @@ return (
                   </Select>
                 </FormControl>
 
-                {/* chỉ KTDK mới cần học kỳ + đề A/B/C/D */}
-                {examType === "ktdk" && (
-                  <>
-                    <FormControl size="small" sx={getSx(120)} variant="outlined">
-                      <InputLabel id="semester-label">Học kỳ</InputLabel>
-                      <Select
-                        labelId="semester-label"
-                        value={semester}
-                        label="Học kỳ"
-                        onChange={(e) => setSemester(e.target.value)}
-                      >
-                        <MenuItem value="Giữa kỳ I">Giữa kỳ I</MenuItem>
-                        <MenuItem value="Cuối kỳ I">Cuối kỳ I</MenuItem>
-                        <MenuItem value="Giữa kỳ II">Giữa kỳ II</MenuItem>
-                        <MenuItem value="Cả năm">Cuối năm</MenuItem>
-                      </Select>
-                    </FormControl>
+                {/* ================= HỌC KỲ ================= */}
+                <FormControl size="small" sx={getSx(120)} variant="outlined">
+                  <InputLabel id="semester-label">Học kỳ</InputLabel>
+                  <Select
+                    labelId="semester-label"
+                    id="semester-select"
+                    value={semester || ""}
+                    label="Học kỳ"
+                    onChange={(e) => setSemester(e.target.value)}
+                  >
+                    <MenuItem value="Giữa kỳ I">Giữa kỳ I</MenuItem>
+                    <MenuItem value="Cuối kỳ I">Cuối kỳ I</MenuItem>
+                    <MenuItem value="Giữa kỳ II">Giữa kỳ II</MenuItem>
+                    <MenuItem value="Cả năm">Cuối năm</MenuItem>
+                  </Select>
+                </FormControl>
 
-                    <FormControl size="small" sx={getSx(120)} variant="outlined">
-                      <InputLabel id="letter-label">Đề</InputLabel>
-                      <Select
-                        labelId="letter-label"
-                        value={examLetter || ""}
-                        label="Đề"
-                        onChange={(e) => setExamLetter(e.target.value)}
-                      >
-                        {["A", "B", "C", "D"].map((d) => (
-                          <MenuItem key={d} value={d}>
-                            {d}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
-                  </>
+                {/* ================= ĐỀ A/B/C/D - CHỈ KTĐK ================= */}
+                {examType === "ktdk" && (
+                  <FormControl size="small" sx={getSx(120)} variant="outlined">
+                    <InputLabel id="letter-label">Đề</InputLabel>
+                    <Select
+                      labelId="letter-label"
+                      value={examLetter || ""}
+                      label="Đề"
+                      onChange={(e) => setExamLetter(e.target.value)}
+                    >
+                      {["A", "B", "C", "D"].map((d) => (
+                        <MenuItem key={d} value={d}>
+                          {d}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
                 )}
               </>
             )}
+
 
           </Stack>
         </Paper>

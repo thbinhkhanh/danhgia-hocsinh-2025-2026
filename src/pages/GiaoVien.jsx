@@ -48,7 +48,7 @@ export default function GiaoVien() {
   const { classes } = useSelectedClass();
 
   const namHocKey =
-    (config?.namHoc || "2025-2026").replace(/-/g, "_");
+    (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   // Local state
   const [students, setStudents] = useState([]);

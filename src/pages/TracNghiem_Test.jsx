@@ -90,7 +90,7 @@ export default function TracNghiem_Test() {
 
   // ================= CONFIG =================
   const { config } = useContext(ConfigContext);
-  const [selectedYear, setSelectedYear] = useState(config?.namHoc || "2025-2026");
+  const [selectedYear, setSelectedYear] = useState(config?.namHoc || "2026-2027");
   const [hocKi, setHocKi] = useState(config?.hocKy || "Cuối kỳ I");
   const [monHoc, setMonHoc] = useState("");
   const xuatFileBaiLam = config?.xuatFileBaiLam ?? true;

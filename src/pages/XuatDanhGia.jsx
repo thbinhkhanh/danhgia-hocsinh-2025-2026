@@ -24,7 +24,7 @@ import { useNavigate } from "react-router-dom";
 export default function XuatDanhGia() {
   const navigate = useNavigate();
   const { config } = useConfig();
-  const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");

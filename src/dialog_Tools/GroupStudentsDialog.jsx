@@ -141,7 +141,7 @@ export default function GroupStudentsDialog({
 
   // NĂM HỌC TỪ CONFIG
   const namHocKey = (
-    config?.namHoc || "2025-2026"
+    config?.namHoc || "2026-2027"
   ).replace(/-/g, "_");
 
   // ==================== STATE ====================

@@ -13,7 +13,7 @@ import {
    DANH SÁCH HỌC SINH - HIỂN THỊ 5 CỘT
 ===================================================== */
 
-export default function DanhSachHS_ShowFull({
+export default function GiaoVien_Kahoot_ShowFull({
   students = [],
   config,
   studentScores = {},

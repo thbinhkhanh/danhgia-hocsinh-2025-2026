@@ -27,7 +27,7 @@ export const syncONTAPToDATA_ONTAP = async ({
   db,
   sourceHocKy = "Cả năm",
   targetHocKy = "Cuối năm",
-  namHoc = "2025-2026",
+  namHoc = "2026-2027",
 }) => {
   try {
     const namHocKey = namHoc.replace(/-/g, "_");

@@ -55,7 +55,7 @@ export default function HocSinh() {
   // ================= CONFIG CONTEXT =================
   const { config } = useContext(ConfigContext);
 
-  const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   // ================= CLASS STATE =================
   const {
@@ -200,23 +200,34 @@ const openExamGame = (student) => {
   }, [selectedClass, students]);
 
   // ================= TẢI DANH SÁCH HỌC SINH =================
+  
   useEffect(() => {
-    if (!selectedClass) return;
-
-    const cached = studentData?.[selectedClass];
-
-    if (cached?.length > 0) {
-      setStudents(cached);
+    if (!selectedClass) {
+      setStudents([]);
       return;
     }
+
+    let cancelled = false;
 
     const fetchStudents = async () => {
       try {
         const classKey = selectedClass.replace(/\./g, "_");
 
+        // Hiển thị cache trước nếu có
+        const cached = studentData?.[namHocKey]?.[classKey];
+
+        if (cached?.length > 0) {
+          setStudents(cached);
+        } else {
+          setStudents([]);
+        }
+
+        // Luôn đọc Firestore để cập nhật tên mới nhất
         const snapshot = await getDocs(
           collection(db, `DATA_${namHocKey}`, classKey, "HOCSINH")
         );
+
+        if (cancelled) return;
 
         let studentList = snapshot.docs.map((docSnap) => ({
           maDinhDanh: docSnap.id,
@@ -224,40 +235,65 @@ const openExamGame = (student) => {
         }));
 
         studentList.sort((a, b) => {
-          const nameA = a.hoVaTen.trim().split(" ").slice(-1)[0].toLowerCase();
-          const nameB = b.hoVaTen.trim().split(" ").slice(-1)[0].toLowerCase();
+          const nameA = a.hoVaTen.trim().split(/\s+/).slice(-1)[0] || "";
+          const nameB = b.hoVaTen.trim().split(/\s+/).slice(-1)[0] || "";
 
           return nameA.localeCompare(nameB, "vi");
         });
 
-        studentList = studentList.map((s, idx) => ({
-          ...s,
-          stt: idx + 1,
-        }));
-
-        setStudentData((prev) => ({
-          ...prev,
-          [selectedClass]: studentList,
+        studentList = studentList.map((student, index) => ({
+          ...student,
+          stt: index + 1,
         }));
 
         setStudents(studentList);
+
+        // Lưu đúng theo năm học và lớp
+        setStudentData((prev) => ({
+          ...prev,
+          [namHocKey]: {
+            ...(prev[namHocKey] || {}),
+            [classKey]: studentList,
+          },
+        }));
       } catch (err) {
+        if (cancelled) return;
+
         console.error(
-          `❌ Lỗi khi lấy học sinh lớp "${selectedClass}":`,
+          `Lỗi khi lấy học sinh lớp "${selectedClass}":`,
           err
         );
 
         setStudents([]);
-
-        setStudentData((prev) => ({
-          ...prev,
-          [selectedClass]: [],
-        }));
       }
     };
 
     fetchStudents();
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedClass, namHocKey]);
+
+  useEffect(() => {
+    if (!students.length || !recentStudents.length) return;
+
+    const studentMap = new Map(
+      students.map((s) => [s.maDinhDanh, s])
+    );
+
+    const updated = recentStudents
+      .map((s) => studentMap.get(s.maDinhDanh))
+      .filter(Boolean);
+
+    setRecentStudents(updated);
+
+    localStorage.setItem(
+      `recent_${selectedClass}`,
+      JSON.stringify(updated)
+    );
+  }, [students, selectedClass]);
+
 
   // ================= TẢI TRẠNG THÁI TUẦN =================
   useEffect(() => {
@@ -781,7 +817,6 @@ const openExamGame = (student) => {
         return;
       }
 
-      // ================= ÔN TẬP =================
       // ================= ÔN TẬP =================
       if (mode === "ontap") {
         navigate("/tracnghiem", {

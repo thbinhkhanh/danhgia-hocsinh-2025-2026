@@ -87,7 +87,7 @@ export default function QuestionFormDialog({
   onClose,
   onSave,
   drawing = false,
-  schoolYear = "2025-2026",
+  schoolYear = "2026-2027",
 }) {
   const [questionInfo, setQuestionInfo] = useState({
     grade: "",

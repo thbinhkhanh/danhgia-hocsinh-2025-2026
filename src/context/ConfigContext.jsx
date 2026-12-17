@@ -91,7 +91,7 @@ const defaultConfig = {
   mon: "Tin học",
   login: false,
   hocKy: "Giữa kỳ I",
-  namHoc: "2025-2026",
+  namHoc: "2026-2027",
   lop: "",
 
   kiemTraDinhKi: false,

@@ -38,7 +38,7 @@ export default function UploadPage({ open, onClose, selectedClass }) {
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" });
   const [uploadType, setUploadType] = useState("students"); 
   const { config } = useContext(ConfigContext);
-  const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   // Reset khi mở dialog
   useEffect(() => {

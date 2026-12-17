@@ -82,7 +82,7 @@ export default function PPCT() {
   // =========================================================
 
   const namHocKey = (
-    config?.namHoc || "2025-2026"
+    config?.namHoc || "2026-2027"
   ).replace(/-/g, "_");
 
   // =========================================================
@@ -134,7 +134,7 @@ export default function PPCT() {
         const data = docSnap.data();
 
         const namHoc =
-          data.namHoc || "2025-2026";
+          data.namHoc || "2026-2027";
 
         const lop =
           data.lop || "";

@@ -31,7 +31,7 @@ export default function RestorePage({ open, onClose }) {
 
   const { config } = useContext(ConfigContext);
 
-  const namHocKey = (config?.namHoc || "2025-2026").replace(/-/g, "_");
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   const BACKUP_KEYS = [
     // ===== HỌC SINH =====

@@ -496,7 +496,7 @@ export default function TracNghiem_DauTruong() {
 
       // Xác định năm học
       const yearKey = String(
-        config?.namHoc || configData?.namHoc || "2025-2026"
+        config?.namHoc || configData?.namHoc || "2026-2027"
       ).replace(/-/g, "_");
 
       // Xác định môn học

@@ -39,7 +39,7 @@ import ThongKe from "./pages/ThongKe";
 import DanhSachHS from "./pages/DanhSachHS";
 import PPCT from "./pages/PPCT";
 import TracNghiem from "./pages/TracNghiem";
-import TracNghiemGV from "./pages/TracNghiemGV";
+import SoanDe from "./pages/SoanDe";
 import DeThi from "./pages/DeThi";
 import TracNghiemTest from "./pages/TracNghiem_Test";
 import TracNghiem_OnTap from "./pages/TracNghiem_OnTap";
@@ -388,7 +388,7 @@ function AppContent() {
                   Năm học:{" "}
                 </Box>
 
-                {config?.namHoc || "2025-2026"}
+                {config?.namHoc || "2026-2027"}
               </Box>
 
               {/* ICON TÀI KHOẢN */}
@@ -784,7 +784,7 @@ function AppContent() {
             path="/tracnghiem-gv"
             element={
               isLoggedIn ? (
-                <TracNghiemGV />
+                <SoanDe />
               ) : (
                 <Navigate to="/login" replace />
               )

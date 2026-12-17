@@ -22,7 +22,7 @@ import { db } from "../firebase";
 import { getDocs, getDoc, collection, writeBatch, doc } from "firebase/firestore";
 
 const CreateDataConfirmDialog = ({ open, onClose, configData }) => {
-  const namHocKey = (configData?.namHoc || "2025-2026").replace("-", "_");
+  const namHocKey = (configData?.namHoc || "2026-2027").replace("-", "_");
 
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
