@@ -1,3 +1,4 @@
+
 import React, {
   createContext,
   useContext,
@@ -9,6 +10,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  onSnapshot,
 } from "firebase/firestore";
 
 import { db } from "../firebase";
@@ -29,101 +31,168 @@ export const SelectedClassProvider = ({ children }) => {
   const [selectedClass, setSelectedClassState] = useState("");
 
   // =====================================================
-  // LẤY DANH SÁCH LỚP
-  // Ưu tiên localStorage → nếu chưa có thì lấy Firestore
+  // LẮNG NGHE DANH SÁCH LỚP TỪ FIRESTORE
   // =====================================================
   useEffect(() => {
     if (!namHocKey) return;
 
-    const loadClasses = async () => {
-      try {
-        // 1. Kiểm tra localStorage
-        const cached = localStorage.getItem(classesKey);
+    const classesRef = doc(
+      db,
+      "DANHSACH_LOP",
+      namHocKey
+    );
 
-        if (cached) {
-          const list = JSON.parse(cached);
-
-          if (Array.isArray(list) && list.length > 0) {
-            setClasses(list);
-
-            // Lấy lớp đang chọn từ storage
-            const savedClass =
-              localStorage.getItem(selectedKey);
-
-            if (savedClass && list.includes(savedClass)) {
-              setSelectedClassState(savedClass);
-            } else if (
-              config?.lop &&
-              list.includes(config.lop)
-            ) {
-              setSelectedClassState(config.lop);
-            } else {
-              setSelectedClassState(list[0] || "");
-            }
-
-            return;
-          }
-        }
-
-        // 2. Chưa có storage → lấy Firestore
-        const ref = doc(
-          db,
-          "DANHSACH_LOP",
-          namHocKey
-        );
-
-        const snap = await getDoc(ref);
-
+    const unsubscribe = onSnapshot(
+      classesRef,
+      (snap) => {
         if (!snap.exists()) {
           setClasses([]);
-          setSelectedClassState("");
           return;
         }
 
-        const list = (snap.data().list || []).sort();
+        const list = [...(snap.data().list || [])].sort();
 
-        // Lưu Context
         setClasses(list);
 
-        // Lưu localStorage
         localStorage.setItem(
           classesKey,
           JSON.stringify(list)
         );
 
-        // Xác định lớp đang chọn
-        let nextClass = "";
+        // Nếu lớp đang chọn không còn trong danh sách
+        if (selectedClass && !list.includes(selectedClass)) {
+          const nextClass =
+            config?.lop && list.includes(config.lop)
+              ? config.lop
+              : list[0] || "";
 
-        const savedClass =
-          localStorage.getItem(selectedKey);
+          setSelectedClassState(nextClass);
 
-        if (savedClass && list.includes(savedClass)) {
-          nextClass = savedClass;
-        } else if (
-          config?.lop &&
-          list.includes(config.lop)
-        ) {
-          nextClass = config.lop;
-        } else {
-          nextClass = list[0] || "";
+          localStorage.setItem(
+            selectedKey,
+            nextClass
+          );
         }
+      },
+      (error) => {
+        console.error(
+          "❌ Lỗi lắng nghe danh sách lớp:",
+          error
+        );
+      }
+    );
 
-        setSelectedClassState(nextClass);
+    return () => unsubscribe();
+  }, [namHocKey]);
+
+  // =====================================================
+  // LẮNG NGHE LỚP ĐƯỢC QUANTRI CẤU HÌNH
+  // =====================================================
+  useEffect(() => {
+    const configRef = doc(db, "CONFIG", "config");
+
+    const unsubscribe = onSnapshot(
+      configRef,
+      (snap) => {
+        if (!snap.exists()) return;
+
+        const data = snap.data();
+
+        const lop = String(data.lop || "").trim();
+
+        if (!lop) return;
+
+        setSelectedClassState(lop);
 
         localStorage.setItem(
           selectedKey,
-          nextClass
+          lop
         );
+      },
+      (error) => {
+        console.error(
+          "❌ Lỗi lắng nghe lớp từ CONFIG:",
+          error
+        );
+      }
+    );
+
+    return () => unsubscribe();
+  }, [selectedKey]);
+
+  // =====================================================
+  // KHỞI TẠO LỚP BAN ĐẦU
+  // =====================================================
+  useEffect(() => {
+    const initialize = async () => {
+      try {
+        const cached = localStorage.getItem(classesKey);
+
+        let list = [];
+
+        if (cached) {
+          const parsed = JSON.parse(cached);
+
+          if (Array.isArray(parsed)) {
+            list = parsed;
+          }
+        }
+
+        if (list.length === 0) {
+          const ref = doc(
+            db,
+            "DANHSACH_LOP",
+            namHocKey
+          );
+
+          const snap = await getDoc(ref);
+
+          if (snap.exists()) {
+            list = [...(snap.data().list || [])].sort();
+            setClasses(list);
+
+            localStorage.setItem(
+              classesKey,
+              JSON.stringify(list)
+            );
+          }
+        }
+
+        if (list.length > 0) {
+          const configRef = doc(db, "CONFIG", "config");
+          const configSnap = await getDoc(configRef);
+
+          const configLop = configSnap.exists()
+            ? String(configSnap.data().lop || "").trim()
+            : "";
+
+          const savedClass =
+            localStorage.getItem(selectedKey);
+
+          const nextClass =
+            configLop && list.includes(configLop)
+              ? configLop
+              : savedClass && list.includes(savedClass)
+                ? savedClass
+                : list[0];
+
+          setSelectedClassState(nextClass);
+
+          localStorage.setItem(
+            selectedKey,
+            nextClass
+          );
+        }
       } catch (error) {
         console.error(
-          "❌ Lỗi lấy danh sách lớp:",
+          "❌ Lỗi khởi tạo lớp:",
           error
         );
       }
     };
 
-    loadClasses();
-  }, [namHocKey, config?.lop]);
+    initialize();
+  }, [namHocKey]);
 
   // =====================================================
   // CHỌN LỚP
@@ -155,24 +224,21 @@ export const SelectedClassProvider = ({ children }) => {
 
   // =====================================================
   // CẬP NHẬT DANH SÁCH LỚP
-  // Context + localStorage + Firestore
   // =====================================================
   const updateClasses = async (newList) => {
     const updated = [...newList].sort();
 
-    // Context
     setClasses(updated);
 
-    // localStorage
     localStorage.setItem(
       classesKey,
       JSON.stringify(updated)
     );
 
-    // Firestore
     try {
       await setDoc(
-        doc(db, "DANHSACH_LOP", namHocKey),
+        doc(db, "DANHSACH_LOP",
+        namHocKey),
         {
           list: updated,
         },
@@ -209,7 +275,6 @@ export const SelectedClassProvider = ({ children }) => {
 
     await updateClasses(updated);
 
-    // Chọn lớp mới đầu tiên
     await setSelectedClass(uniqueNew[0]);
   };
 
@@ -252,4 +317,5 @@ export const SelectedClassProvider = ({ children }) => {
   );
 };
 
-export const useSelectedClass = () => useContext(SelectedClassContext);
+export const useSelectedClass = () =>
+  useContext(SelectedClassContext);
