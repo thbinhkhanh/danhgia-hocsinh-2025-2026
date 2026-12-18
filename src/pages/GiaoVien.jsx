@@ -302,22 +302,22 @@ export default function GiaoVien() {
     }
   };
 
-// 🔹 Hàm thay đổi trạng thái khi click nút trong UI
-const handleStatusChange = (maDinhDanh, status) => {
-  if (!config.lop || !config.tuan) return; // đảm bảo có lớp và tuần
+  // 🔹 Hàm thay đổi trạng thái khi click nút trong UI
+  const handleStatusChange = (maDinhDanh, status) => {
+    if (!config.lop || !config.tuan) return; // đảm bảo có lớp và tuần
 
-  setStudentStatus((prev) => {
-    const updated = { ...prev };
-    // Nếu click lại cùng trạng thái thì hủy
-    const newStatus = prev[maDinhDanh] === status ? "" : status;
-    updated[maDinhDanh] = newStatus;
+    setStudentStatus((prev) => {
+      const updated = { ...prev };
+      // Nếu click lại cùng trạng thái thì hủy
+      const newStatus = prev[maDinhDanh] === status ? "" : status;
+      updated[maDinhDanh] = newStatus;
 
-    // Lưu status vào Firestore
-    saveStudentStatus(maDinhDanh, newStatus);
+      // Lưu status vào Firestore
+      saveStudentStatus(maDinhDanh, newStatus);
 
-    return updated;
-  });
-};
+      return updated;
+    });
+  };
 
   // Handler đổi lớp / tuần / môn
   const handleClassChange = e => updateConfig("lop", e.target.value);

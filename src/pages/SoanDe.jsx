@@ -5,19 +5,13 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   Box,
   Typography,
-  Paper,
   Button,
   Stack,
-  Select,
-  MenuItem,
   IconButton,
   Snackbar,
   Alert,
-  FormControl,
-  InputLabel,
   Card,
   Tooltip,
-  TextField,
 } from "@mui/material";
 
 import FolderOpenIcon from "@mui/icons-material/FolderOpen";
@@ -32,8 +26,6 @@ import {
   getDocs,
   doc,
   getDoc,
-  setDoc,
-  updateDoc,
   deleteDoc,
 } from "firebase/firestore";
 
@@ -59,12 +51,13 @@ import ExportSourceDialog from "../dialog/ExportSourceDialog";
 // ================= UTILS =================
 import { saveAllQuestions } from "../utils/saveAllQuestions";
 import { uploadImageToCloudinary } from "../utils/uploadCloudinary";
-import useInitialQuiz from "../utils/useInitialQuiz";
 import { handleImportQuiz } from "../utils/importQuizJson";
 import { handleExportQuiz, handleConfirmExportQuiz } from "../utils/exportQuizJson";
 import { handleImportWordQuiz } from "../utils/importWordQuiz";
 import { normalizeFirestoreQuiz } from "../utils/normalizeFirestoreQuiz";
 import { exportQuestionsToWord } from "../utils/exportQuizWORD";
+import { createHandleOpenSelectedDoc } from "../utils/handleOpenSelectedDoc";
+import ExamFilterToolbar from "../components/ExamFilterToolbar";
 
 // ================= LIBS =================
 import * as mammoth from "mammoth/mammoth.browser";
@@ -545,199 +538,29 @@ useEffect(() => {
     }
   };
 
-
   // 🔹 Hàm mở đề được chọn
-  // 🔹 Hàm mở đề được chọn
-  const handleOpenSelectedDoc = async () => {
-    if (!selectedDoc) {
-      setSnackbar({
-        open: true,
-        message: "Vui lòng chọn một đề trước khi mở.",
-        severity: "warning",
-      });
-      return;
-    }
-
-    setOpenDialog(false);
-
-    try {
-      // ===== XÁC ĐỊNH COLLECTION =====
-      let collectionName = getCollectionByExamType(dialogExamType);
-
-      if (dialogExamType === "luyentap") {
-        const currentDoc = docList.find((d) => d.id === selectedDoc);
-
-        if (!currentDoc?.collection) {
-          throw new Error("Không xác định được collection của đề luyện tập");
-        }
-
-        collectionName = currentDoc.collection;
-
-        localStorage.setItem("deTracNghiemCollection", currentDoc.collection);
-        localStorage.setItem("deTracNghiemId", selectedDoc);
-      }
-
-      const docRef = doc(db, collectionName, selectedDoc);
-      const docSnap = await getDoc(docRef);
-
-      if (!docSnap.exists()) {
-        setSnackbar({
-          open: true,
-          message: "❌ Không tìm thấy đề này!",
-          severity: "error",
-        });
-        return;
-      }
-
-      const data = docSnap.data();
-
-      // ===== XÁC ĐỊNH LOẠI ĐỀ =====
-      let examTypeFromCollection = "bt";
-
-      if (collectionName === "DAUTRUONG") {
-        examTypeFromCollection = "knowledge-arena";
-      } else if (collectionName === "GAME") {
-        examTypeFromCollection = "treasure-map";
-      } else if (collectionName === "NGANHANG_DE") {
-        examTypeFromCollection = "ktdk";
-      } else if (collectionName.startsWith("TRACNGHIEM")) {
-        examTypeFromCollection = "luyentap";
-      } else if (collectionName === "DE_ONTAP") {
-        examTypeFromCollection = "ontap";
-      } else if (collectionName === "PHIEUHOCTAP") {
-        examTypeFromCollection = "phieuhoc";
-      } else if (collectionName === "KIEMTRA_BAICU") {
-        examTypeFromCollection = "kiemtrabaicu";
-      }
-
-      setDialogExamType(examTypeFromCollection);
-      setExamType(examTypeFromCollection);
-      localStorage.setItem("teacherExamType", examTypeFromCollection);
-
-      // ===== TÊN BÀI =====
-      if (examTypeFromCollection === "luyentap") {
-        setLessonName(selectedDoc);
-      } else if (
-        examTypeFromCollection === "phieuhoc" ||
-        examTypeFromCollection === "kiemtrabaicu"
-      ) {
-        setLessonName(
-          data.lessonName ||
-          data.title ||
-          data.tenBai ||
-          data.lesson ||
-          ""
-        );
-      } else {
-        setLessonName("");
-      }
-
-      // ===== TUẦN =====
-      const weekFromFile =
-        data.week ||
-        data.tuan ||
-        (
-          ["phieuhoc", "kiemtrabaicu", "treasure-map", "knowledge-arena"].includes(
-            examTypeFromCollection
-          )
-            ? Number(selectedDoc.match(/_(\d+)$/)?.[1]) || 1
-            : 1
-        );
-
-      setDeTuan(Number(weekFromFile));
-      localStorage.setItem("deTuan", weekFromFile);
-
-      try {
-        const configRef = doc(db, "CONFIG", "config");
-        await setDoc(
-          configRef,
-          { deTuan: Number(weekFromFile) },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error("❌ Lỗi ghi deTuan CONFIG:", err);
-      }
-
-      // ===== CHUẨN HÓA CÂU HỎI =====
-      let rawQuestions = data.questions || [];
-
-      // Chỉ chuẩn hóa các loại đề cũ vốn đã sử dụng hàm này
-      if (
-        examTypeFromCollection === "bt" ||
-        examTypeFromCollection === "ktdk" ||
-        examTypeFromCollection === "luyentap"
-      ) {
-        rawQuestions = normalizeFirestoreQuiz(rawQuestions);
-      }
-
-      // GAME và ĐẤU TRƯỜNG sử dụng nguyên cấu trúc câu hỏi đã lưu
-      const fixedQuestions = rawQuestions;
-
-      // ===== CẬP NHẬT STATE =====
-      setQuestions(fixedQuestions);
-      setSelectedClass(data.class || data.lop || "");
-      setSelectedSubject(
-        data.subject || data.mon || data.monHoc || ""
-      );
-      setSemester(data.semester || "");
-      setSchoolYear(data.schoolYear || "");
-      setExamLetter(data.examLetter || "");
-
-      // ===== CONTEXT + STORAGE =====
-      updateQuizConfig({
-        deTracNghiem: selectedDoc,
-        examType: examTypeFromCollection,
-        collection: collectionName,
-      });
-
-      localStorage.setItem("deTracNghiemId", selectedDoc);
-      localStorage.setItem("teacherQuiz", JSON.stringify(fixedQuestions));
-
-      localStorage.setItem(
-        "teacherConfig",
-        JSON.stringify({
-          selectedClass: data.class || "",
-          selectedSubject: data.subject || "",
-          semester: data.semester || "",
-          schoolYear: data.schoolYear || "",
-          examLetter: data.examLetter || "",
-          lessonName:
-            ["phieuhoc", "kiemtrabaicu"].includes(examTypeFromCollection)
-              ? data.lessonName || data.title || data.tenBai || data.lesson || ""
-              : "",
-        })
-      );
-
-      // ===== CONFIG CHUNG =====
-      try {
-        const configRef = doc(db, "CONFIG", "config");
-
-        await setDoc(
-          configRef,
-          {
-            deTracNghiem: selectedDoc,
-            examType: examTypeFromCollection,
-            deTuan: Number(weekFromFile),
-          },
-          { merge: true }
-        );
-
-        setIsEditingNewDoc(false);
-      } catch (err) {
-        console.error("❌ Lỗi ghi CONFIG:", err);
-      }
-
-    } catch (err) {
-      console.error(err);
-
-      setSnackbar({
-        open: true,
-        message: `❌ Lỗi khi mở đề: ${err.message}`,
-        severity: "error",
-      });
-    }
-  };
-
+  const handleOpenSelectedDoc = createHandleOpenSelectedDoc({
+    selectedDoc,
+    setSnackbar,
+    setOpenDialog,
+    getCollectionByExamType,
+    dialogExamType,
+    docList,
+    db,
+    setDialogExamType,
+    setExamType,
+    setLessonName,
+    setDeTuan,
+    normalizeFirestoreQuiz,
+    setQuestions,
+    setSelectedClass,
+    setSelectedSubject,
+    setSemester,
+    setSchoolYear,
+    setExamLetter,
+    updateQuizConfig,
+    setIsEditingNewDoc,
+  });
 
   const addQuestion = () => {
     setQuestions((prev) => [
@@ -803,7 +626,6 @@ useEffect(() => {
       });
     }
   };
-
   
   useEffect(() => {
     try {
@@ -927,8 +749,6 @@ useEffect(() => {
       setQuestions([createEmptyQuestion()]);
     }
   }, []);
-
-
 
   const handleImageChange = async (qi, oi, file) => {
     try {
@@ -1306,226 +1126,30 @@ return (
         </Box>
 
         {/* ================= FORM ================= */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: 2,
-            borderRadius: 0,
-            bgcolor: "transparent",
-          }}
-        >
-          <Stack
-            direction="row"
-            spacing={1.2}
-            sx={{
-              width: "100%",
-              alignItems: "center",
-
-              flexWrap: "nowrap",        // 👈 không xuống dòng
-              overflowX: "auto",         // 👈 cho cuộn ngang
-              overflowY: "hidden",
-
-              pb: 0.5,                   // tránh bị cắt scrollbar
-              pt: 1,   // 👈 THÊM CÁI NÀY
-              "&::-webkit-scrollbar": {
-                height: 6,
-              },
-            }}
-          >
-
-            <FormControl
-              size="small"
-              sx={(isPhieuHoc || isKiemTraBaiCu) ? { flex: 1, minWidth: 160 } : getSx(150)}
-              variant="outlined"
-            >
-              <InputLabel id="exam-type-label">Loại đề</InputLabel>
-              <Select
-                labelId="exam-type-label"
-                id="exam-type"
-                value={examType || "bt"}
-                label="Loại đề"
-                onChange={(e) => setExamType(e.target.value)}
-              >
-                <MenuItem value="kiemtrabaicu">Kiểm tra bài cũ</MenuItem>
-                <MenuItem value="phieuhoc">Phiếu học tập</MenuItem>
-                <MenuItem value="bt">Bài tập tuần</MenuItem>                                
-                <MenuItem value="ktdk">KTĐK</MenuItem>
-                <MenuItem value="ontap">Ôn tập</MenuItem>
-                <MenuItem value="luyentap">Luyện tập tin học</MenuItem>
-                <MenuItem value="knowledge-arena">Đấu trường kiến thức</MenuItem>
-                <MenuItem value="treasure-map">Đi tìm kho báu</MenuItem>
-              </Select>
-            </FormControl>
-
-            <FormControl
-              size="small"
-              sx={(isPhieuHoc || isKiemTraBaiCu) ? { flex: 1, minWidth: 80 } : getSx(120)}
-              variant="outlined"
-            >
-              <InputLabel id="class-label">Lớp</InputLabel>
-              <Select
-                labelId="class-label"
-                id="class-select"
-                value={selectedClass || ""}
-                label="Lớp"
-                onChange={(e) => setSelectedClass(e.target.value)}
-              >
-                <MenuItem value="">Chọn</MenuItem>
-                {classes.map((lop) => (
-                  <MenuItem key={lop} value={lop}>
-                    {lop}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            {examType === "luyentap" ? (
-              <TextField
-                size="small"
-                label="Tên bài học"
-                value={lessonName || ""}
-                sx={getSx(500)}
-                InputProps={{ readOnly: true }}
-              />
-            ) : (
-              <>
-                <FormControl
-                  size="small"
-                  sx={(isPhieuHoc || isKiemTraBaiCu) ? { flex: 1, minWidth: 120 } : getSx(500)}
-                  variant="outlined"
-                >
-                  <InputLabel id="subject-label">Môn học</InputLabel>
-                  <Select
-                    labelId="subject-label"
-                    id="subject-select"
-                    value={selectedSubject || ""}
-                    label="Môn học"
-                    onChange={(e) => setSelectedSubject(e.target.value)}
-                  >
-                    {subjects?.map((mon) => (
-                      <MenuItem key={mon} value={mon}>
-                        {mon}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
-                {(examType === "phieuhoc" || isKiemTraBaiCu) && (
-                  <TextField
-                    size="small"
-                    label="Tên bài học"
-                    value={lessonName || ""}
-                    onChange={(e) => setLessonName(e.target.value)}
-                    sx={{
-                      flex: 1,
-                      minWidth: 400,
-                    }}
-                  />
-                )}
-              </>
-            )}
-
-            {(
-              examType === "bt" ||
-              examType === "phieuhoc" ||
-              isKiemTraBaiCu ||
-              examType === "knowledge-arena" ||
-              examType === "treasure-map"
-            ) && (
-              <FormControl
-                size="small"
-                sx={
-                  (isPhieuHoc || isKiemTraBaiCu)
-                    ? { flex: 1, minWidth: 100 }
-                    : getSx(120)
-                }
-                variant="outlined"
-              >
-                <InputLabel id="week-label">Tuần</InputLabel>
-                <Select
-                  labelId="week-label"
-                  id="week-select"
-                  value={deTuan || ""}
-                  label="Tuần"
-                  onChange={(e) => {
-                    const value = Number(e.target.value);
-
-                    setDeTuan(value);
-                    localStorage.setItem("deTuan", value);
-                  }}
-                >
-                  <MenuItem value="">Chọn tuần</MenuItem>
-
-                  {Array.from({ length: 35 }, (_, i) => i + 1).map((t) => (
-                    <MenuItem key={t} value={t}>
-                      Tuần {t}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            )}
-            
-            {(examType === "ktdk" || examType === "ontap") && (
-              <>
-                {/* ================= NĂM HỌC ================= */}
-                <FormControl size="small" sx={getSx(120)} variant="outlined">
-                  <InputLabel id="year-label">Năm học</InputLabel>
-                  <Select
-                    labelId="year-label"
-                    id="year-select"
-                    value={schoolYear || ""}
-                    label="Năm học"
-                    onChange={(e) => setSchoolYear(e.target.value)}
-                  >
-                    {years.map((y) => (
-                      <MenuItem key={y} value={y}>
-                        {y}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
-                {/* ================= HỌC KỲ ================= */}
-                <FormControl size="small" sx={getSx(120)} variant="outlined">
-                  <InputLabel id="semester-label">Học kỳ</InputLabel>
-                  <Select
-                    labelId="semester-label"
-                    id="semester-select"
-                    value={semester || ""}
-                    label="Học kỳ"
-                    onChange={(e) => setSemester(e.target.value)}
-                  >
-                    <MenuItem value="Giữa kỳ I">Giữa kỳ I</MenuItem>
-                    <MenuItem value="Cuối kỳ I">Cuối kỳ I</MenuItem>
-                    <MenuItem value="Giữa kỳ II">Giữa kỳ II</MenuItem>
-                    <MenuItem value="Cả năm">Cuối năm</MenuItem>
-                  </Select>
-                </FormControl>
-
-                {/* ================= ĐỀ A/B/C/D - CHỈ KTĐK ================= */}
-                {examType === "ktdk" && (
-                  <FormControl size="small" sx={getSx(120)} variant="outlined">
-                    <InputLabel id="letter-label">Đề</InputLabel>
-                    <Select
-                      labelId="letter-label"
-                      value={examLetter || ""}
-                      label="Đề"
-                      onChange={(e) => setExamLetter(e.target.value)}
-                    >
-                      {["A", "B", "C", "D"].map((d) => (
-                        <MenuItem key={d} value={d}>
-                          {d}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                )}
-              </>
-            )}
-
-
-          </Stack>
-        </Paper>
+        <ExamFilterToolbar
+          isPhieuHoc={isPhieuHoc}
+          isKiemTraBaiCu={isKiemTraBaiCu}
+          getSx={getSx}
+          examType={examType}
+          setExamType={setExamType}
+          selectedClass={selectedClass}
+          setSelectedClass={setSelectedClass}
+          classes={classes}
+          lessonName={lessonName}
+          setLessonName={setLessonName}
+          selectedSubject={selectedSubject}
+          setSelectedSubject={setSelectedSubject}
+          subjects={subjects}
+          deTuan={deTuan}
+          setDeTuan={setDeTuan}
+          schoolYear={schoolYear}
+          setSchoolYear={setSchoolYear}
+          years={years}
+          semester={semester}
+          setSemester={setSemester}
+          examLetter={examLetter}
+          setExamLetter={setExamLetter}
+        />
       </Card>
 
       {/* ================= CARD 2 (SCROLL AREA ONLY) ================= */}

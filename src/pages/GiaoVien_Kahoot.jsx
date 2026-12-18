@@ -384,22 +384,22 @@ export default function GiaoVien_Kahoot() {
     }
   };
 
-// 🔹 Hàm thay đổi trạng thái khi click nút trong UI
-const handleStatusChange = (maDinhDanh, status) => {
-  if (!config.lop || !config.tuan) return; // đảm bảo có lớp và tuần
+  // 🔹 Hàm thay đổi trạng thái khi click nút trong UI
+  const handleStatusChange = (maDinhDanh, status) => {
+    if (!config.lop || !config.tuan) return; // đảm bảo có lớp và tuần
 
-  setStudentStatus((prev) => {
-    const updated = { ...prev };
-    // Nếu click lại cùng trạng thái thì hủy
-    const newStatus = prev[maDinhDanh] === status ? "" : status;
-    updated[maDinhDanh] = newStatus;
+    setStudentStatus((prev) => {
+      const updated = { ...prev };
+      // Nếu click lại cùng trạng thái thì hủy
+      const newStatus = prev[maDinhDanh] === status ? "" : status;
+      updated[maDinhDanh] = newStatus;
 
-    // Lưu status vào Firestore
-    saveStudentStatus(maDinhDanh, newStatus);
+      // Lưu status vào Firestore
+      saveStudentStatus(maDinhDanh, newStatus);
 
-    return updated;
-  });
-};
+      return updated;
+    });
+  };
 
   // Handler đổi lớp / tuần / môn
   const handleClassChange = e => updateConfig("lop", e.target.value);
@@ -437,60 +437,60 @@ const rankingStudents = [...students]
     );
   });
 
-const rankedStudents = [...students]
-  .map((student) => ({
-    ...student,
-    score:
-      studentScores[student.maDinhDanh]?.TN_diem ?? null,
-    thoiGianLamBai:
-      studentScores[student.maDinhDanh]?.thoiGianLamBai ?? null,
-  }))
-  .filter(
-    (student) =>
-      student.score !== null &&
-      student.thoiGianLamBai !== null
-  )
-  .sort((a, b) => {
-    const scoreA = Number(a.score);
-    const scoreB = Number(b.score);
+  const rankedStudents = [...students]
+    .map((student) => ({
+      ...student,
+      score:
+        studentScores[student.maDinhDanh]?.TN_diem ?? null,
+      thoiGianLamBai:
+        studentScores[student.maDinhDanh]?.thoiGianLamBai ?? null,
+    }))
+    .filter(
+      (student) =>
+        student.score !== null &&
+        student.thoiGianLamBai !== null
+    )
+    .sort((a, b) => {
+      const scoreA = Number(a.score);
+      const scoreB = Number(b.score);
 
-    // Điểm cao hơn xếp trước
-    if (scoreB !== scoreA) {
-      return scoreB - scoreA;
-    }
-
-    // Chuyển thời gian về giây để so sánh
-    const parseTime = (value) => {
-      const str = String(value);
-
-      // dạng mm:ss
-      if (str.includes(":")) {
-        const [minutes, seconds] = str.split(":").map(Number);
-        return minutes * 60 + seconds;
+      // Điểm cao hơn xếp trước
+      if (scoreB !== scoreA) {
+        return scoreB - scoreA;
       }
 
-      // dạng số giây, ví dụ "18.5"
-      return Number(str);
-    };
+      // Chuyển thời gian về giây để so sánh
+      const parseTime = (value) => {
+        const str = String(value);
 
-    const timeA = parseTime(a.thoiGianLamBai);
-    const timeB = parseTime(b.thoiGianLamBai);
+        // dạng mm:ss
+        if (str.includes(":")) {
+          const [minutes, seconds] = str.split(":").map(Number);
+          return minutes * 60 + seconds;
+        }
 
-    // Bằng điểm → thời gian ít hơn xếp trước
-    return timeA - timeB;
-  })
-  .map((student, index) => ({
-    ...student,
-    rank: index + 1,
-}));
+        // dạng số giây, ví dụ "18.5"
+        return Number(str);
+      };
+
+      const timeA = parseTime(a.thoiGianLamBai);
+      const timeB = parseTime(b.thoiGianLamBai);
+
+      // Bằng điểm → thời gian ít hơn xếp trước
+      return timeA - timeB;
+    })
+    .map((student, index) => ({
+      ...student,
+      rank: index + 1,
+  }));
 
   // Bảng màu
-const statusColors = {
-    "Hoàn thành tốt": { bg: "#1976d2", text: "#ffffff" },
-    "Hoàn thành": { bg: "#9C27B0", text: "#ffffff" },
-    "Chưa hoàn thành": { bg: "#FF9800", text: "#ffffff" },
-    "": { bg: "#ffffff", text: "#000000" },
-  };
+  const statusColors = {
+      "Hoàn thành tốt": { bg: "#1976d2", text: "#ffffff" },
+      "Hoàn thành": { bg: "#9C27B0", text: "#ffffff" },
+      "Chưa hoàn thành": { bg: "#FF9800", text: "#ffffff" },
+      "": { bg: "#ffffff", text: "#000000" },
+    };
 
   const deleteStudentScore = async (studentId, hoVaTen) => {
     const {
