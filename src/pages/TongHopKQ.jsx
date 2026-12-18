@@ -699,21 +699,21 @@ export default function TongHopKQ() {
               KẾT QUẢ KIỂM TRA
             </Typography>
           </Box>
-        </Box>
-
+        </Box>        
         <Box
           sx={{
-            display: "flex",
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "80px 130px 190px 140px",
+            },
             gap: 1,
             mb: 3,
+            mt: 1,
+            width: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             justifyContent: "center",
-            flexWrap: "nowrap",
-            overflowX: "auto",
-            paddingTop: 1,
-            "&::-webkit-scrollbar": {
-              display: "none",
-            },
-            scrollbarWidth: "none",
           }}
         >
           <TextField
@@ -722,7 +722,7 @@ export default function TongHopKQ() {
             value={selectedLop}
             onChange={(e) => setSelectedLop(e.target.value)}
             size="small"
-            sx={{ width: 80, flexShrink: 0 }}
+            sx={{ width: "100%", minWidth: 0 }}
           >
             {classesList.map((lop) => (
               <MenuItem key={lop} value={lop}>
@@ -737,7 +737,7 @@ export default function TongHopKQ() {
             value={selectedMon}
             onChange={(e) => setSelectedMon(e.target.value)}
             size="small"
-            sx={{ width: 130, flexShrink: 0 }}
+            sx={{ width: "100%", minWidth: 0 }}
           >
             {["Tin học", "Công nghệ"].map((mon) => (
               <MenuItem key={mon} value={mon}>
@@ -752,7 +752,7 @@ export default function TongHopKQ() {
             value={activityType}
             onChange={(e) => setActivityType(e.target.value)}
             size="small"
-            sx={{ width: 190, flexShrink: 0 }}
+            sx={{ width: "100%", minWidth: 0 }}
           >
             {ACTIVITY_TYPES.map((item) => (
               <MenuItem key={item.value} value={item.value}>
@@ -768,7 +768,7 @@ export default function TongHopKQ() {
               value={selectedHocKy}
               onChange={(e) => setSelectedHocKy(e.target.value)}
               size="small"
-              sx={{ width: 140, flexShrink: 0 }}
+              sx={{ width: "100%", minWidth: 0 }}
             >
               {HOC_KY_OPTIONS.map((hk) => (
                 <MenuItem key={hk.code} value={hk.label}>
@@ -783,7 +783,7 @@ export default function TongHopKQ() {
               value={selectedWeek}
               onChange={(e) => setSelectedWeek(Number(e.target.value))}
               size="small"
-              sx={{ width: 105, flexShrink: 0 }}
+              sx={{ width: "100%", minWidth: 0 }}
             >
               {WEEK_OPTIONS.map((week) => (
                 <MenuItem key={week} value={week}>
@@ -793,6 +793,7 @@ export default function TongHopKQ() {
             </TextField>
           )}
         </Box>
+
 
         {loading ? (
           <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
