@@ -255,10 +255,6 @@ export const extractStudentsFromExcelFiles = async ({
         subjectsList.push(subject);
       });
 
-      console.log("File:", file.name);
-      console.log("Học kỳ:", currentTermLabel);
-      console.log("Danh sách môn học:", subjectsList);
-
       // ================= NĂNG LỰC CHUNG =================
       const competenciesCoreList = [
         {

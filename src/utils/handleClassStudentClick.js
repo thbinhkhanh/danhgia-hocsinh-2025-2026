@@ -37,7 +37,7 @@ export const createHandleClassStudentClick = ({
         config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
       // ================= BÀI TẬP TUẦN =================
-      if (mode === "btt") {
+      if (mode === "baitaptuan") {
         if (!selectedWeek) {
           setDoneMessage("⚠️ Chưa chọn tuần.");
           setOpenDoneDialog(true);
@@ -163,7 +163,7 @@ export const createHandleClassStudentClick = ({
       }
 
       // ================= ĐÁNH GIÁ TUẦN =================
-      if (mode === "dgt") {
+      if (mode === "danhgiatuan") {
         if (!selectedWeek) {
           setDoneMessage("⚠️ Chưa chọn tuần.");
           setOpenDoneDialog(true);

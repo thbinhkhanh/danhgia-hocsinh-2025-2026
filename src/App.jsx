@@ -73,6 +73,26 @@ import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import LockResetIcon from "@mui/icons-material/LockReset";
 
 // =====================================================
+// CHUẨN HÓA EXAM TYPE
+// =====================================================
+const normalizeExamType = (value) => {
+  const type = String(value || "").trim().toLowerCase();
+
+  const validTypes = [
+    "khobau",
+    "dautruong",
+    "phieuhoc",
+    "kiemtrabaicu",
+    "baitaptuan",
+    "danhgiatuan",
+    "ktdk",
+    "ontap",
+  ];
+
+  return validTypes.includes(type) ? type : "";
+};
+
+// =====================================================
 // APP CONTENT
 // =====================================================
 function AppContent() {
@@ -80,6 +100,8 @@ function AppContent() {
   const navigate = useNavigate();
 
   const { config, setConfig } = useContext(ConfigContext);
+  // EXAM TYPE HIỆN TẠI
+  const examType = normalizeExamType(config?.examType);
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -112,7 +134,7 @@ function AppContent() {
       "/hocsinh": "Trắc nghiẹm",
       "/giaovien": "Tiến trình",
       "/tonghopdanhgia": "ĐGTX",
-      "/ketqua": "Kết quả KTĐK",
+      "/ketqua": "Kết quả kiểm tra",
       "/nhapdiemktdk": "Nhập điểm",
       "/xuatdanhgia": "Xuất đánh giá",
       "/danhsach": "Danh sách HS",
@@ -657,32 +679,38 @@ function AppContent() {
             }
           />
 
-          {/* PUBLIC */}
+          {/* ================= PUBLIC ================= */}
+
           <Route
             path="/hocsinh"
             element={<HocSinh />}
           />
 
+          {/* PHIẾU HỌC TẬP */}
           <Route
-            path="/tracnghiem"
-            element={
-              config?.phieuHocTap ? (
-                <PhieuHocTap />
-              ) : (
-                <TracNghiem />
-              )
-            }
+            path="/phieuhoctap"
+            element={<PhieuHocTap />}
           />
 
+          {/* TRẮC NGHIỆM */}
+          <Route
+            path="/tracnghiem"
+            element={<TracNghiem />}
+          />
+
+          {/* ÔN TẬP */}
           <Route
             path="/tracnghiem-ontap"
             element={<TracNghiem_OnTap />}
           />
+
+          {/* ĐI TÌM KHO BÁU */}
           <Route
             path="/tracnghiem-game"
             element={<TracNghiem_Game />}
           />
 
+          {/* ĐẤU TRƯỜNG KIẾN THỨC */}
           <Route
             path="/tracnghiem-dau-truong"
             element={<TracNghiem_DauTruong />}

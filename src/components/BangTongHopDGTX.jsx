@@ -853,7 +853,7 @@ const BangTongHopDGTX = ({
                             backgroundColor: rowBackground,
                           }}
                         >
-                          –
+                         
                         </TableCell>
                       );
                     }

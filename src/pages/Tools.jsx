@@ -390,15 +390,6 @@ export default function Tools() {
   const openGamePage = useCallback(
     (toolId) => {
       const targetPath = GAME_PAGE_ROUTES[toolId];
-      console.log("[DEBUG Tools] openGamePage gọi:", {
-        toolId,
-        targetPath,
-        selectedClass,
-        week,
-        selectedSubject,
-        studentsCount: students?.length || 0,
-        firstStudent: students?.[0] || null,
-      });
 
       if (!targetPath) {
         console.warn(
@@ -436,16 +427,7 @@ export default function Tools() {
         loaiKiemTra: toolId,
       };
 
-      console.log("[DEBUG Tools] Chuẩn bị navigate:", {
-        targetPath,
-        payloadState,
-      });
       navigate(targetPath, { state: payloadState });
-      console.log(
-        "[DEBUG Tools] Pathname sau navigate:",
-        window.location.pathname
-      );
-      console.log("[DEBUG Tools] Đã gọi navigate xong");
     },
     [
       navigate,
@@ -616,11 +598,6 @@ export default function Tools() {
   ===================================================== */
 
   const openToolInNewTab = (toolId) => {
-    console.log("[DEBUG Tools] Click thẻ công cụ:", {
-      toolId,
-      isGameRoute: Boolean(GAME_PAGE_ROUTES[toolId]),
-      currentHref: window.location.href,
-    });
 
     if (GAME_PAGE_ROUTES[toolId]) {
       openGamePage(toolId);

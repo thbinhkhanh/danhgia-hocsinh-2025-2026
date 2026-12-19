@@ -26,32 +26,26 @@ const ResultDialog = ({
   const getScore = () => {
     if (!choXemDiem) return null;
 
-    // Hai trò chơi: Đi tìm kho báu và Đấu trường kiến thức
-    if (
-      configData?.examType === "treasure-map" ||
-      configData?.examType === "knowledge-arena"
-    ) {
-      return convertPercentToScore(studentResult?.diemTN);
-    }
+    const examType = configData?.examType;
 
-    if (configData?.kiemTraDinhKi) {
-      return studentResult?.diem;
-    }
-
-    if (configData?.baiTapTuan) {
-      return convertPercentToScore(studentResult?.diemTN);
-    }
-
-    if (configData?.examType === "ontap") {
-      return studentResult?.diem;
+    // Kiểm tra định kỳ
+    if (examType === "ktdk") {
+      return studentResult?.diem ?? "";
     }
 
     // Kiểm tra bài cũ
-    if (
-      configData?.kiemTraBaiCu === true ||
-      configData?.examType === "kiemtrabaicu"
-    ) {
+    if (examType === "kiemtrabaicu") {
       return convertPercentToScore(studentResult?.diemTN);
+    }
+
+    // Bài tập tuần
+    if (examType === "baitaptuan") {
+      return convertPercentToScore(studentResult?.diemTN);
+    }
+
+    // Ôn tập
+    if (examType === "ontap") {
+      return studentResult?.diem ?? "";
     }
 
     return "";

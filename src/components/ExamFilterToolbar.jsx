@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   FormControl,
@@ -33,6 +34,28 @@ const ExamFilterToolbar = ({
   examLetter,
   setExamLetter,
 }) => {
+  // ================= EXAM TYPE =================
+  const isPhieuHocType = examType === "phieuhoc";
+  const isKiemTraBaiCuType = examType === "kiemtrabaicu";
+  const isBaiTapTuan = examType === "baitaptuan";
+  const isLuyenTap = examType === "luyentap";
+  const isKTDK = examType === "ktdk";
+  const isOnTap = examType === "ontap";
+  const isKhoBau = examType === "khobau";
+  const isDauTruong = examType === "dautruong";
+
+  const showLessonName =
+    isPhieuHocType || isKiemTraBaiCuType;
+
+  const showWeek =
+    isBaiTapTuan ||
+    isPhieuHocType ||
+    isKiemTraBaiCuType ||
+    isKhoBau ||
+    isDauTruong;
+
+  const showYearSemester = isKTDK || isOnTap;
+
   return (
     <Paper
       elevation={0}
@@ -48,49 +71,90 @@ const ExamFilterToolbar = ({
         sx={{
           width: "100%",
           alignItems: "center",
-
-          flexWrap: "nowrap",        // 👈 không xuống dòng
-          overflowX: "auto",         // 👈 cho cuộn ngang
+          flexWrap: "nowrap",
+          overflowX: "auto",
           overflowY: "hidden",
-
-          pb: 0.5,                   // tránh bị cắt scrollbar
-          pt: 1,   // 👈 THÊM CÁI NÀY
+          pb: 0.5,
+          pt: 1,
           "&::-webkit-scrollbar": {
             height: 6,
           },
         }}
       >
-
+        {/* ================= LOẠI ĐỀ ================= */}
         <FormControl
           size="small"
-          sx={(isPhieuHoc || isKiemTraBaiCu) ? { flex: 1, minWidth: 160 } : getSx(150)}
+          sx={
+            (isPhieuHocType || isKiemTraBaiCuType)
+              ? { flex: 1, minWidth: 160 }
+              : getSx(150)
+          }
           variant="outlined"
         >
-          <InputLabel id="exam-type-label">Loại đề</InputLabel>
+          <InputLabel id="exam-type-label">
+            Loại đề
+          </InputLabel>
+
           <Select
             labelId="exam-type-label"
             id="exam-type"
-            value={examType || "bt"}
+            value={examType || "baitaptuan"}
             label="Loại đề"
-            onChange={(e) => setExamType(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setExamType(value);
+              localStorage.setItem("teacherExamType", value);
+            }}
           >
-            <MenuItem value="kiemtrabaicu">Kiểm tra bài cũ</MenuItem>
-            <MenuItem value="phieuhoc">Phiếu học tập</MenuItem>
-            <MenuItem value="bt">Bài tập tuần</MenuItem>                                
-            <MenuItem value="ktdk">KTĐK</MenuItem>
-            <MenuItem value="ontap">Ôn tập</MenuItem>
-            <MenuItem value="luyentap">Luyện tập tin học</MenuItem>
-            <MenuItem value="knowledge-arena">Đấu trường kiến thức</MenuItem>
-            <MenuItem value="treasure-map">Đi tìm kho báu</MenuItem>
+            <MenuItem value="kiemtrabaicu">
+              Kiểm tra bài cũ
+            </MenuItem>
+
+            <MenuItem value="phieuhoc">
+              Phiếu học tập
+            </MenuItem>
+
+            <MenuItem value="baitaptuan">
+              Bài tập tuần
+            </MenuItem>
+
+            <MenuItem value="ktdk">
+              KTĐK
+            </MenuItem>
+
+            <MenuItem value="ontap">
+              Ôn tập
+            </MenuItem>
+
+            <MenuItem value="luyentap">
+              Luyện tập tin học
+            </MenuItem>
+
+            <MenuItem value="dautruong">
+              Đấu trường tri thức
+            </MenuItem>
+
+            <MenuItem value="khobau">
+              Đi tìm kho báu
+            </MenuItem>
+
           </Select>
         </FormControl>
 
+        {/* ================= LỚP ================= */}
         <FormControl
           size="small"
-          sx={(isPhieuHoc || isKiemTraBaiCu) ? { flex: 1, minWidth: 80 } : getSx(120)}
+          sx={
+            (isPhieuHocType || isKiemTraBaiCuType)
+              ? { flex: 1, minWidth: 80 }
+              : getSx(120)
+          }
           variant="outlined"
         >
-          <InputLabel id="class-label">Lớp</InputLabel>
+          <InputLabel id="class-label">
+            Lớp
+          </InputLabel>
+
           <Select
             labelId="class-label"
             id="class-select"
@@ -99,6 +163,7 @@ const ExamFilterToolbar = ({
             onChange={(e) => setSelectedClass(e.target.value)}
           >
             <MenuItem value="">Chọn</MenuItem>
+
             {classes.map((lop) => (
               <MenuItem key={lop} value={lop}>
                 {lop}
@@ -107,7 +172,8 @@ const ExamFilterToolbar = ({
           </Select>
         </FormControl>
 
-        {examType === "luyentap" ? (
+        {/* ================= TÊN BÀI / MÔN HỌC ================= */}
+        {isLuyenTap ? (
           <TextField
             size="small"
             label="Tên bài học"
@@ -119,10 +185,17 @@ const ExamFilterToolbar = ({
           <>
             <FormControl
               size="small"
-              sx={(isPhieuHoc || isKiemTraBaiCu) ? { flex: 1, minWidth: 120 } : getSx(500)}
+              sx={
+                (isPhieuHocType || isKiemTraBaiCuType)
+                  ? { flex: 1, minWidth: 120 }
+                  : getSx(500)
+              }
               variant="outlined"
             >
-              <InputLabel id="subject-label">Môn học</InputLabel>
+              <InputLabel id="subject-label">
+                Môn học
+              </InputLabel>
+
               <Select
                 labelId="subject-label"
                 id="subject-select"
@@ -138,7 +211,7 @@ const ExamFilterToolbar = ({
               </Select>
             </FormControl>
 
-            {(examType === "phieuhoc" || isKiemTraBaiCu) && (
+            {showLessonName && (
               <TextField
                 size="small"
                 label="Tên bài học"
@@ -153,23 +226,21 @@ const ExamFilterToolbar = ({
           </>
         )}
 
-        {(
-          examType === "bt" ||
-          examType === "phieuhoc" ||
-          isKiemTraBaiCu ||
-          examType === "knowledge-arena" ||
-          examType === "treasure-map"
-        ) && (
+        {/* ================= TUẦN ================= */}
+        {showWeek && (
           <FormControl
             size="small"
             sx={
-              (isPhieuHoc || isKiemTraBaiCu)
+              (isPhieuHocType || isKiemTraBaiCuType)
                 ? { flex: 1, minWidth: 100 }
                 : getSx(120)
             }
             variant="outlined"
           >
-            <InputLabel id="week-label">Tuần</InputLabel>
+            <InputLabel id="week-label">
+              Tuần
+            </InputLabel>
+
             <Select
               labelId="week-label"
               id="week-select"
@@ -184,7 +255,10 @@ const ExamFilterToolbar = ({
             >
               <MenuItem value="">Chọn tuần</MenuItem>
 
-              {Array.from({ length: 35 }, (_, i) => i + 1).map((t) => (
+              {Array.from(
+                { length: 35 },
+                (_, i) => i + 1
+              ).map((t) => (
                 <MenuItem key={t} value={t}>
                   Tuần {t}
                 </MenuItem>
@@ -192,12 +266,19 @@ const ExamFilterToolbar = ({
             </Select>
           </FormControl>
         )}
-        
-        {(examType === "ktdk" || examType === "ontap") && (
+
+        {/* ================= NĂM HỌC + HỌC KỲ ================= */}
+        {showYearSemester && (
           <>
-            {/* ================= NĂM HỌC ================= */}
-            <FormControl size="small" sx={getSx(120)} variant="outlined">
-              <InputLabel id="year-label">Năm học</InputLabel>
+            <FormControl
+              size="small"
+              sx={getSx(120)}
+              variant="outlined"
+            >
+              <InputLabel id="year-label">
+                Năm học
+              </InputLabel>
+
               <Select
                 labelId="year-label"
                 id="year-select"
@@ -213,9 +294,15 @@ const ExamFilterToolbar = ({
               </Select>
             </FormControl>
 
-            {/* ================= HỌC KỲ ================= */}
-            <FormControl size="small" sx={getSx(120)} variant="outlined">
-              <InputLabel id="semester-label">Học kỳ</InputLabel>
+            <FormControl
+              size="small"
+              sx={getSx(120)}
+              variant="outlined"
+            >
+              <InputLabel id="semester-label">
+                Học kỳ
+              </InputLabel>
+
               <Select
                 labelId="semester-label"
                 id="semester-select"
@@ -223,17 +310,35 @@ const ExamFilterToolbar = ({
                 label="Học kỳ"
                 onChange={(e) => setSemester(e.target.value)}
               >
-                <MenuItem value="Giữa kỳ I">Giữa kỳ I</MenuItem>
-                <MenuItem value="Cuối kỳ I">Cuối kỳ I</MenuItem>
-                <MenuItem value="Giữa kỳ II">Giữa kỳ II</MenuItem>
-                <MenuItem value="Cả năm">Cuối năm</MenuItem>
+                <MenuItem value="Giữa kỳ I">
+                  Giữa kỳ I
+                </MenuItem>
+
+                <MenuItem value="Cuối kỳ I">
+                  Cuối kỳ I
+                </MenuItem>
+
+                <MenuItem value="Giữa kỳ II">
+                  Giữa kỳ II
+                </MenuItem>
+
+                <MenuItem value="Cuối năm">
+                  Cuối năm
+                </MenuItem>
               </Select>
             </FormControl>
 
             {/* ================= ĐỀ A/B/C/D - CHỈ KTĐK ================= */}
-            {examType === "ktdk" && (
-              <FormControl size="small" sx={getSx(120)} variant="outlined">
-                <InputLabel id="letter-label">Đề</InputLabel>
+            {isKTDK && (
+              <FormControl
+                size="small"
+                sx={getSx(120)}
+                variant="outlined"
+              >
+                <InputLabel id="letter-label">
+                  Đề
+                </InputLabel>
+
                 <Select
                   labelId="letter-label"
                   value={examLetter || ""}

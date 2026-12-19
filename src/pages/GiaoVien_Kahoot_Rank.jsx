@@ -10,11 +10,31 @@ import {
 } from "@mui/material";
 
 /* =====================================================
+   CHUẨN HÓA EXAM TYPE
+===================================================== */
+
+const normalizeExamType = (type = "") => {
+  const typeMap = {
+    kiemtrabaicu: "kiemtrabaicu",
+    phieuhoc: "phieuhoc",
+    baitaptuan: "baitaptuan",
+    ktdk: "ktdk",
+    ontap: "ontap",
+    khobau: "khobau",
+    dautruong: "dautruong",
+    danhgiatuan: "danhgiatuan",
+  };
+
+  return typeMap[String(type).trim()] || "";
+};
+
+/* =====================================================
    BẢNG XẾP HẠNG VÀ KẾT QUẢ ĐÁNH GIÁ
 ===================================================== */
 
 export default function GiaoVien_Kahoot_Rank({
   config,
+  examType,
   students = [],
   studentStatus = {},
   rankedStudents = [],
@@ -22,6 +42,13 @@ export default function GiaoVien_Kahoot_Rank({
   setStudentForDanhGia,
   setStudentForTracNghiem,
 }) {
+  // Ưu tiên examType được truyền từ component cha
+  const currentExamType = normalizeExamType(
+    examType || config?.loaiKiemTra || config?.examType || ""
+  );
+
+  const isDanhGia = currentExamType === "danhgiatuan";
+
   return (
     <Box
       sx={{
@@ -57,7 +84,7 @@ export default function GiaoVien_Kahoot_Rank({
               letterSpacing: 0.3,
             }}
           >
-            {config?.loaiKiemTra === "danhgia"
+            {isDanhGia
               ? "KẾT QUẢ ĐÁNH GIÁ"
               : "🏆 BẢNG XẾP HẠNG"}
           </Typography>
@@ -69,16 +96,14 @@ export default function GiaoVien_Kahoot_Rank({
               color: "#64748b",
               fontWeight: 600,
             }}
-          >
-            {/* Danh sách kết quả của toàn bộ học sinh */}
-          </Typography>
+          />
         </Box>
 
         {/* =====================================================
             KẾT QUẢ ĐÁNH GIÁ
         ===================================================== */}
 
-        {config?.loaiKiemTra === "danhgia" ? (
+        {isDanhGia ? (
           <Stack spacing={1.4}>
             {[...students]
               .filter((student) =>
@@ -404,7 +429,7 @@ export default function GiaoVien_Kahoot_Rank({
                       },
                     }}
                   >
-                    {/* ĐIỂM */}
+                    {/* ĐIỂM THỰC TẾ */}
 
                     <Box
                       sx={{
@@ -438,20 +463,7 @@ export default function GiaoVien_Kahoot_Rank({
                           color: "#1976d2",
                         }}
                       >
-                        {(() => {
-                          const raw =
-                            Number(student.score) / 10;
-
-                          const decimal = raw % 1;
-
-                          if (decimal < 0.25)
-                            return Math.floor(raw);
-
-                          if (decimal < 0.75)
-                            return Math.floor(raw) + 0.5;
-
-                          return Math.ceil(raw);
-                        })()}
+                        {student.score ?? ""}
                       </Typography>
 
                       <Typography

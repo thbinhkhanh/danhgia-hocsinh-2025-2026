@@ -313,6 +313,37 @@ export default function TracNghiem_Game() {
   const [selectedWeek] = useState(locationState.selectedWeek || "");
   const [mon] = useState(locationState.mon || "Tin học");
 
+    // ================= CHUẨN HÓA EXAM TYPE =================
+  const normalizeExamType = (configData = {}, config = {}) => {
+    const rawExamType =
+      configData?.examType ||
+      config?.examType ||
+      configData?.loaiKiemTra ||
+      config?.loaiKiemTra ||
+      "";
+
+    const examTypeMap = {
+      "treasure-map": "treasure-map",
+      treasureMap: "treasure-map",
+      ditimkhobau: "treasure-map",
+      DI_TIM_KHO_BAU: "treasure-map",
+
+      "knowledge-arena": "knowledge-arena",
+      knowledgeArena: "knowledge-arena",
+      dautruong: "knowledge-arena",
+      dauTruong: "knowledge-arena",
+      dautruongtrithuc: "knowledge-arena",
+      DAU_TRUONG_TRI_THUC: "knowledge-arena",
+    };
+
+    return examTypeMap[rawExamType] || rawExamType;
+  };
+
+  const examType = useMemo(
+    () => normalizeExamType(configData || {}, config || {}),
+    [configData, config]
+  );
+
   // Chống lưu trùng khi hoàn thành chặng cuối và hết giờ cùng lúc
   const hasSavedGameResultRef = useRef(false);
 
@@ -658,8 +689,10 @@ export default function TracNghiem_Game() {
   const saveTreasureMapResult = async (finalScore = score) => {
     if (hasSavedGameResultRef.current) return;
 
-    // Chỉ lưu kết quả học sinh ở chế độ kiểm tra
+    // Chỉ lưu kết quả học sinh khi đúng dạng Đi tìm kho báu
+    // và đang ở chế độ kiểm tra
     if (
+      examType !== "khobau" ||
       playMode !== "assessment" ||
       isTeacherMode ||
       !studentId ||
@@ -747,9 +780,7 @@ export default function TracNghiem_Game() {
         { merge: true }
       );
 
-      console.log("Đã lưu kết quả Bản đồ kho báu:", weekData);
     } catch (error) {
-      // Lỗi lưu không ảnh hưởng màn hình kết quả
       console.error("Lỗi lưu kết quả Bản đồ kho báu:", error);
 
       // Cho phép thử lưu lại nếu cần
@@ -898,11 +929,14 @@ export default function TracNghiem_Game() {
         setCurrentIndex(0);
         setScore(0);
 
+        // ================= LẤY USERNAME =================
         let username = "";
+
         try {
           const currentUser = JSON.parse(
             localStorage.getItem("tools_user") || "null"
           );
+
           username = String(currentUser?.username || "")
             .trim()
             .toLowerCase();
@@ -910,20 +944,26 @@ export default function TracNghiem_Game() {
           username = "";
         }
 
-        const [configSnap, mapConfigSnap, userSnap] = await Promise.all([
-          getDoc(doc(db, "CONFIG", "config")),
-          getDoc(doc(db, "TOOLS", "BANDO_KHOBAU")),
-          username ? getDoc(doc(db, "USERS", username)) : Promise.resolve(null),
-        ]);
+        // ================= TẢI CẤU HÌNH =================
+        const [configSnap, mapConfigSnap, userSnap] =
+          await Promise.all([
+            getDoc(doc(db, "CONFIG", "config")),
+            getDoc(doc(db, "TOOLS", "BANDO_KHOBAU")),
+            username
+              ? getDoc(doc(db, "USERS", username))
+              : Promise.resolve(null),
+          ]);
 
         if (!configSnap.exists()) {
           throw new Error("Không tìm thấy CONFIG/config!");
         }
 
         const configDataFirestore = configSnap.data();
+
         const mapConfigFirestore = mapConfigSnap?.exists()
           ? mapConfigSnap.data()
           : {};
+
         const userSavedConfig = userSnap?.exists()
           ? userSnap.data()?.treasureMapConfig || {}
           : {};
@@ -932,10 +972,13 @@ export default function TracNghiem_Game() {
 
         setConfigData(configDataFirestore);
 
+        // ================= GIAO DIỆN BẢN ĐỒ =================
         const resolvedThemeId =
-          userSavedConfig.themeId && MAP_THEMES[userSavedConfig.themeId]
+          userSavedConfig.themeId &&
+          MAP_THEMES[userSavedConfig.themeId]
             ? userSavedConfig.themeId
-            : mapConfigFirestore.themeId && MAP_THEMES[mapConfigFirestore.themeId]
+            : mapConfigFirestore.themeId &&
+              MAP_THEMES[mapConfigFirestore.themeId]
             ? mapConfigFirestore.themeId
             : "tropical";
 
@@ -955,15 +998,21 @@ export default function TracNghiem_Game() {
           userSavedConfig.mode
         )
           ? userSavedConfig.mode
-          : ["teacher", "quiz"].includes(mapConfigFirestore.mode)
+          : ["teacher", "quiz"].includes(
+              mapConfigFirestore.mode
+            )
           ? mapConfigFirestore.mode
           : "quiz";
 
-        const resolvedPlayMode = ["practice", "assessment"].includes(
-          userSavedConfig.playMode
-        )
+        const resolvedPlayMode = [
+          "practice",
+          "assessment",
+        ].includes(userSavedConfig.playMode)
           ? userSavedConfig.playMode
-          : ["practice", "assessment"].includes(mapConfigFirestore.playMode)
+          : [
+              "practice",
+              "assessment",
+            ].includes(mapConfigFirestore.playMode)
           ? mapConfigFirestore.playMode
           : "practice";
 
@@ -976,47 +1025,75 @@ export default function TracNghiem_Game() {
           userSavedConfig.teacherActivities &&
           typeof userSavedConfig.teacherActivities === "object"
         ) {
-          setTeacherActivities(userSavedConfig.teacherActivities);
+          setTeacherActivities(
+            userSavedConfig.teacherActivities
+          );
         } else if (
           mapConfigFirestore.teacherActivities &&
           typeof mapConfigFirestore.teacherActivities === "object"
         ) {
-          setTeacherActivities(mapConfigFirestore.teacherActivities);
+          setTeacherActivities(
+            mapConfigFirestore.teacherActivities
+          );
         }
 
+        // ================= THỜI GIAN VÀ CẤU HÌNH ĐỀ =================
         const timeLimit = Math.max(
           0,
           Number(configDataFirestore.timeLimit ?? 0) || 0
         );
-        const subject = mon || "Tin học";
+
+        const subject = String(mon || "Tin học").trim();
 
         setTimeLimitMinutes(timeLimit);
         setTimeLeft(timeLimit * 60);
-        setChoXemDiem(configDataFirestore.choXemDiem ?? false);
-        setChoXemDapAn(configDataFirestore.choXemDapAn ?? false);
+        setChoXemDiem(
+          configDataFirestore.choXemDiem ?? false
+        );
+        setChoXemDapAn(
+          configDataFirestore.choXemDapAn ?? false
+        );
 
         setProgress(20);
 
-        const className = String(studentInfo.className || "").trim();
+        // ================= XÁC ĐỊNH LỚP HỌC =================
+        const className = String(
+          studentInfo.className || ""
+        ).trim();
 
         if (!className) {
           throw new Error("Không xác định được lớp học!");
         }
 
-        const week = studentInfo.selectedWeek;
+        // Lớp 4.1 -> khối 4
+        // Lớp 5.2 -> khối 5
+        const grade = className.split(".")[0].trim();
+
+        if (!grade) {
+          throw new Error("Không xác định được khối lớp!");
+        }
+
+        // ================= XÁC ĐỊNH TUẦN =================
+        const week = String(
+          studentInfo.selectedWeek || ""
+        ).trim();
 
         if (!week) {
           throw new Error("Không xác định được tuần học!");
         }
 
-        // Phải giữ nguyên tên lớp đầy đủ, ví dụ: 4.1
-        // Vì saveAllQuestions lưu selectedClass trực tiếp vào docId.
-        const docId = `quiz_${className}_${subject}_${week}`;
+        // ================= TẠO DOCUMENT ID =================
+        // Ví dụ:
+        // GAME/quiz_Lớp 4_Tin học_12
+        // GAME/quiz_Lớp 5_Tin học_13
+
+        const docId = `quiz_Lớp ${grade}_${subject}_${week}`;
 
         const collectionName = "GAME";
 
-        setProgress(35);
+           setProgress(35);
 
+        // ================= ĐỌC ĐỀ TỪ FIRESTORE =================
         const docSnap = await getDoc(
           doc(db, collectionName, docId)
         );
@@ -1025,16 +1102,18 @@ export default function TracNghiem_Game() {
 
         if (!docSnap.exists()) {
           throw new Error(
-            `❌ Không tìm thấy đề Đi tìm kho báu - ${subject} - Tuần ${week}`
+            `Không tìm thấy đề Đi tìm kho báu: ${docId}`
           );
         }
 
         setProgress(60);
 
+        // ================= LẤY DỮ LIỆU ĐỀ =================
         const data = docSnap.data();
+
         setRawQuizData(data);
 
-
+        // ================= CẬP NHẬT CHỦ ĐỀ BẢN ĐỒ =================
         if (
           !userSavedConfig.themeId &&
           !mapConfigFirestore.themeId &&
@@ -1044,7 +1123,8 @@ export default function TracNghiem_Game() {
           setThemeId(data.themeId);
         }
 
-        setQuizClass(data.class || classLabel);
+        // ================= CẬP NHẬT THÔNG TIN ĐỀ =================
+        setQuizClass(data.class || className);
         setHocKi(data.semester || "");
         setMonHoc(data.subject || subject);
         setLessonName(stripHtml(data.lessonName || ""));
@@ -1052,31 +1132,45 @@ export default function TracNghiem_Game() {
         window.currentHocKi = data.semester || "";
         window.currentMonHoc = data.subject || subject;
 
+        // ================= XỬ LÝ CÂU HỎI =================
         processQuestions({
           data,
           buildRuntimeQuestions,
           setQuestions,
+
           setStarted: () => {
             startTimeRef.current = Date.now();
             setStarted(true);
           },
+
           setProgress,
           setAnswers,
         });
+
       } catch (err) {
         if (cancelled) return;
+
+        console.error(
+          "❌ Lỗi tải đề Đi tìm kho báu:",
+          err
+        );
+
         setQuestions([]);
+
         setSnackbar({
           open: true,
-          message: err.message || "Không thể tải câu hỏi!",
+          message:
+            err.message || "Không thể tải câu hỏi!",
           severity: "error",
         });
+
       } finally {
         if (!cancelled) {
           setLoading(false);
         }
       }
     };
+
 
     fetchQuestions();
 

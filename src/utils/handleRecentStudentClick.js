@@ -51,7 +51,7 @@ export const createHandleRecentStudentClick = ({
       const mode = getMode(config || {});
 
       // ================= BÀI TẬP TUẦN =================
-      if (mode === "btt") {
+      if (mode === "baitaptuan") {
         if (!selectedWeek) {
           setDoneMessage("⚠️ Chưa chọn tuần.");
           setOpenDoneDialog(true);
@@ -149,7 +149,7 @@ export const createHandleRecentStudentClick = ({
       }
 
       // ================= ĐÁNH GIÁ TUẦN =================
-      if (mode === "dgt") {
+      if (mode === "danhgiatuan") {
         const currentWeekData =
           dgtxData[`tuan_${selectedWeek}`] || {};
 

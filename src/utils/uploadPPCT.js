@@ -84,24 +84,6 @@ export const uploadPPCT = async ({
       ? `${khoi}_${namHoc}`
       : `CongNghe_${khoi}_${namHoc}`;
 
-  console.log(
-    "================================="
-  );
-
-  console.log("📚 UPLOAD PPCT");
-  console.log("Môn:", mon);
-  console.log("Khối:", khoi);
-  console.log("Năm học:", namHoc);
-
-  console.log(
-    "Document:",
-    `PPCT/${ppctDocId}`
-  );
-
-  console.log(
-    "================================="
-  );
-
   // ================= XỬ LÝ DỮ LIỆU =================
 
   const ppctData = {};
@@ -199,12 +181,7 @@ export const uploadPPCT = async ({
       th,
     };
 
-    console.log(
-      `📌 ${tuanKey}`,
-      ppctData[tuanKey]
-    );
-
-    // ================= TIẾN TRÌNH =================
+     // ================= TIẾN TRÌNH =================
 
     if (onProgress) {
       onProgress(
@@ -239,19 +216,9 @@ export const uploadPPCT = async ({
       ppctDocId
     );
 
-    console.log(
-      "⏳ Đang ghi Firestore:",
-      `PPCT/${ppctDocId}`
-    );
-
     await setDoc(
       ref,
       ppctData
-    );
-
-    console.log(
-      "✅ Ghi Firestore thành công:",
-      `PPCT/${ppctDocId}`
     );
 
     if (onProgress) {

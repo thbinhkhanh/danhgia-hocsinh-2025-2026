@@ -1,4 +1,5 @@
-// ================= REACT =================
+
+ // ================= REACT =================
 import React, { useState, useEffect, useContext, useRef } from "react";
 
 // ================= MUI =================
@@ -59,91 +60,96 @@ import ResultDialog from "../dialog/ResultDialog";
 
 export default function TracNghiem() {
   // ================= QUIZ STATE =================
-const [questions, setQuestions] = useState([]);
-const [answers, setAnswers] = useState({});
-const [submitted, setSubmitted] = useState(false);
-const [currentIndex, setCurrentIndex] = useState(0);
-const [quizClass, setQuizClass] = useState("");
-const [score, setScore] = useState(0);
-const answersRef = useRef({});
+  const [questions, setQuestions] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [quizClass, setQuizClass] = useState("");
+  const [score, setScore] = useState(0);
+  const answersRef = useRef({});
 
-// ================= UI STATE =================
-const [openAlertDialog, setOpenAlertDialog] = useState(false);
-const [dialogMode, setDialogMode] = useState("");
-const [unansweredQuestions, setUnansweredQuestions] = useState([]);
-const [openExitConfirm, setOpenExitConfirm] = useState(false);
-const [openResultDialog, setOpenResultDialog] = useState(false);
-const [zoomImage, setZoomImage] = useState(null);
-const [dialogMessage, setDialogMessage] = useState("");
-const [notFoundMessage, setNotFoundMessage] = useState("");
+  // ================= UI STATE =================
+  const [openAlertDialog, setOpenAlertDialog] = useState(false);
+  const [dialogMode, setDialogMode] = useState("");
+  const [unansweredQuestions, setUnansweredQuestions] = useState([]);
+  const [openExitConfirm, setOpenExitConfirm] = useState(false);
+  const [openResultDialog, setOpenResultDialog] = useState(false);
+  const [zoomImage, setZoomImage] = useState(null);
+  const [dialogMessage, setDialogMessage] = useState("");
+  const [notFoundMessage, setNotFoundMessage] = useState("");
 
-// ================= LOADING / PROCESS =================
-const [loading, setLoading] = useState(true);
-const [progress, setProgress] = useState(0);
-const [saving, setSaving] = useState(false);
+  // ================= LOADING / PROCESS =================
+  const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const [saving, setSaving] = useState(false);
 
-// ================= CONFIG =================
-const { config } = useContext(ConfigContext);
-const isOnTap = config?.examType === "ontap";
-const [configData, setConfigData] = useState(null);
-const [lessonName, setLessonName] = useState("");
-const [hocKi, setHocKi] = useState("");
-const [monHoc, setMonHoc] = useState("");
-const [choXemDiem, setChoXemDiem] = useState(false);
-const [choXemDapAn, setChoXemDapAn] = useState(false);
-const [timeLimitMinutes, setTimeLimitMinutes] = useState(0);
-const [selectedExamType, setSelectedExamType] = useState("Giữa kỳ I"); // mặc định
-const reviewMode = submitted && choXemDapAn;
+  // ================= CONFIG =================
+  const { config } = useContext(ConfigContext);
 
-// ================= ROUTER =================
-const location = useLocation();
-const navigate = useNavigate();
-const locationState = location.state || {};
+  const examType = config?.examType || "ktdk";
+  const isOnTap = examType === "ontap";
 
-// ================= USER STATE =================
-const [studentId, setStudentId] = useState(locationState.studentId || "HS001");
-const [fullname, setFullname] = useState(locationState.fullname || "Test");
-const [lop, setLop] = useState(locationState.lop || "4.1");
-const [selectedWeek, setSelectedWeek] = useState(locationState.selectedWeek || 13);
-const [mon, setMon] = useState(locationState.mon || "Tin học");
-const [studentResult, setStudentResult] = useState(null);
+  const [configData, setConfigData] = useState(null);
+  const [lessonName, setLessonName] = useState("");
+  const [hocKi, setHocKi] = useState("");
+  const [monHoc, setMonHoc] = useState("");
+  const [choXemDiem, setChoXemDiem] = useState(false);
+  const [choXemDapAn, setChoXemDapAn] = useState(false);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState(0);
+  const [selectedExamType, setSelectedExamType] = useState("Giữa kỳ I");
+  const reviewMode = submitted && choXemDapAn;
 
-// derived user info
-const studentInfo = {
-  id: studentId,
-  name: fullname,
-  className: lop,
-  selectedWeek: selectedWeek || 1,
-  mon: mon || config.mon || "Tin học",
-};
+  // ================= ROUTER =================
+  const location = useLocation();
+  const navigate = useNavigate();
+  const locationState = location.state || {};
 
-const studentClass = studentInfo.className;
-const studentName = studentInfo.name;
+  // ================= USER STATE =================
+  const [studentId, setStudentId] = useState(locationState.studentId || "HS001");
+  const [fullname, setFullname] = useState(locationState.fullname || "Test");
+  const [lop, setLop] = useState(locationState.lop || "4.1");
+  const [selectedWeek, setSelectedWeek] = useState(locationState.selectedWeek || 13);
+  const [mon, setMon] = useState(locationState.mon || "Tin học");
+  const [studentResult, setStudentResult] = useState(null);
 
-// ================= THEME =================
-const theme = useTheme();
-const isBelow1024 = useMediaQuery("(max-width:1023px)");
-const [showSidebar, setShowSidebar] = useState(true);
+  // ================= DERIVED USER INFO =================
+  const studentInfo = {
+    id: studentId,
+    name: fullname,
+    className: lop,
+    selectedWeek: selectedWeek || 1,
+    mon: mon || config?.mon || "Tin học",
+  };
 
-// ================= CONTROL =================
-const [started, setStarted] = useState(false);
+  const studentClass = studentInfo.className;
+  const studentName = studentInfo.name;
 
-// ================= DISPLAY =================
-const hocKiDisplay = config?.hocKy || "Cuối kỳ I";
-const monHocDisplay = studentInfo.mon || config?.mon || "Tin học";
+  // ================= THEME =================
+  const theme = useTheme();
+  const isBelow1024 = useMediaQuery("(max-width:1023px)");
+  const [showSidebar, setShowSidebar] = useState(true);
 
-// ================= IMPORTANT NOTE =================
-// giữ nguyên phần này của bạn:
-const [fillBlankStatus, setFillBlankStatus] = useState({});
+  // ================= CONTROL =================
+  const [started, setStarted] = useState(false);
 
-// Kiểm tra dữ liệu học sinh
-if (!studentInfo.id || !studentInfo.name || !studentClass) {
-  console.warn("❌ Thiếu dữ liệu học sinh, quay lại danh sách");
-  navigate("/hoc-sinh"); // quay lại trang danh sách
-}
+  // ================= DISPLAY =================
+  const hocKiDisplay = config?.hocKy || "Cuối kỳ I";
+  const monHocDisplay = studentInfo.mon || config?.mon || "Tin học";
 
+  // ================= IMPORTANT NOTE =================
+  const [fillBlankStatus, setFillBlankStatus] = useState({});
+
+  // ================= CHECK STUDENT =================
+  useEffect(() => {
+    if (!studentInfo.id || !studentInfo.name || !studentClass) {
+      console.warn("❌ Thiếu dữ liệu học sinh, quay lại danh sách");
+      navigate("/hoc-sinh");
+    }
+  }, [studentInfo.id, studentInfo.name, studentClass, navigate]);
+
+  // ================= MATCH SELECT =================
   const handleMatchSelect = (questionId, leftIndex, rightIndex) => {
-    setAnswers(prev => {
+    setAnswers((prev) => {
       const prevAns = prev[questionId] ?? [];
       const newAns = [...prevAns];
       newAns[leftIndex] = rightIndex;
@@ -155,201 +161,224 @@ if (!studentInfo.id || !studentInfo.name || !studentClass) {
     answersRef.current = answers;
   }, [answers]);
 
+  // ================= NOT FOUND DIALOG =================
   const showNotFoundDialog = (msg) => {
     setDialogMessage(msg);
     setDialogMode("notFound");
     setOpenResultDialog(true);
   };
 
+  // ================= FETCH QUESTIONS =================
   useEffect(() => {
-  const fetchQuestions = async () => {
-    try {
-      setLoading(true);
-      setProgress(0);
+    let cancelled = false;
 
-      console.group("🔍 KIỂM TRA QUÁ TRÌNH TẢI ĐỀ");
+    const fetchQuestions = async () => {
+      try {
+        setLoading(true);
+        setProgress(0);
 
-      // ===== CONFIG =====
-      const configSnap = await getDoc(doc(db, "CONFIG", "config"));
+        console.group("🔍 KIỂM TRA QUÁ TRÌNH TẢI ĐỀ");
 
-      if (!configSnap.exists()) {
-        console.error("❌ Không tìm thấy CONFIG/config!");
-        setSnackbar({
-          open: true,
-          message: "❌ Không tìm thấy config!",
-          severity: "error",
+        // ===== CONFIG =====
+        const configSnap = await getDoc(doc(db, "CONFIG", "config"));
+
+        if (!configSnap.exists()) {
+          console.error("❌ Không tìm thấy CONFIG/config!");
+
+          setSnackbar({
+            open: true,
+            message: "❌ Không tìm thấy config!",
+            severity: "error",
+          });
+
+          return;
+        }
+
+        const configData = configSnap.data();
+
+        const namHoc = configData.namHoc;
+        setConfigData(configData);
+
+        // ===== XÁC ĐỊNH examType =====
+        const examType = configData.examType || "ktdk";
+
+        const validExamTypes = [
+          "kiemtrabaicu",
+          "baitaptuan",
+          "danhgiatuan",
+          "ktdk",
+          "ontap",
+          "phieuhoc",
+          "khobau",
+          "dautruong",
+        ];
+
+        if (!validExamTypes.includes(examType)) {
+          console.error("❌ examType không hợp lệ:", examType);
+
+          setSnackbar({
+            open: true,
+            message: `❌ Loại hoạt động không hợp lệ: ${examType}`,
+            severity: "error",
+          });
+
+          return;
+        }
+
+        const isOnTap = examType === "ontap";
+
+        const hocKiFromConfig = configData.hocKy || "";
+        const monHocFromConfig = configData.mon || "";
+        const timeLimitMinutes = configData.timeLimit ?? 0;
+
+        setTimeLimitMinutes(timeLimitMinutes);
+        setChoXemDiem(configData.choXemDiem ?? false);
+        setChoXemDapAn(configData.choXemDapAn ?? false);
+
+        setProgress(30);
+
+        // ===== CLASS =====
+
+        const studentClassName = studentInfo?.className || "";
+        const classNumber = studentClassName.match(/\d+/)?.[0];
+
+        if (!classNumber) {
+          console.error("❌ Không xác định được lớp:", studentClassName);
+
+          setSnackbar({
+            open: true,
+            message: "❌ Không xác định được lớp!",
+            severity: "error",
+          });
+
+          return;
+        }
+
+        const classLabel = `Lớp ${classNumber}`;
+
+        const result = await getQuizDocId({
+          db,
+          configData,
+          namHoc,
+          classLabel,
+          hocKiFromConfig,
+          monHocFromConfig,
+          studentInfo,
+          setNotFoundMessage,
+          examType,
         });
-        return;
-      }
 
-      const configData = configSnap.data();
+        if (cancelled) return;
 
-      console.log("📌 CONFIG/config:", configData);
-      console.log("📌 kiemTraBaiCu:", configData.kiemTraBaiCu);
-      console.log("📌 examType gốc:", configData.examType);
-      console.log("📌 deTracNghiem:", configData.deTracNghiem);
+        if (!result || !result.docId || !result.collectionName) {
+          console.error("❌ KHÔNG LẤY ĐƯỢC ĐƯỜNG DẪN ĐỀ!");
 
-      const namHoc = configData.namHoc;
-      setConfigData(configData);
+          console.error("examType:", examType);
+          console.error("CONFIG:", configData);
+          console.error("Lớp:", studentInfo.className);
+          console.error("Môn:", studentInfo.mon);
+          console.error("Tuần:", studentInfo.selectedWeek);
+          console.error("Thông báo từ getQuizDocId:", notFoundMessage);
 
-      // ===== XÁC ĐỊNH LOẠI ĐỀ =====
-      const examType =
-        configData.kiemTraBaiCu === true
-          ? "kiemtrabaicu"
-          : configData.examType;
+          setSnackbar({
+            open: true,
+            message: `Không tìm thấy đề cho hoạt động: ${examType}`,
+            severity: "error",
+          });
 
-      const isOnTap = examType === "ontap";
+          return;
+        }
 
-      console.log("📌 examType sử dụng:", examType);
-      console.log("📌 isOnTap:", isOnTap);
+        const { docId, collectionName } = result;
 
-      const hocKiFromConfig = configData.hocKy || "";
-      const monHocFromConfig = configData.mon || "";
-      const timeLimitMinutes = configData.timeLimit ?? 0;
+        // ===== LOAD ĐỀ =====
+        setTimeLeft(timeLimitMinutes * 60);
 
-      console.log("📌 Năm học:", namHoc);
-      console.log("📌 Học kỳ:", hocKiFromConfig);
-      console.log("📌 Môn học:", monHocFromConfig);
-      console.log("📌 Thời gian:", timeLimitMinutes);
+        const docSnap = await getDoc(doc(db, collectionName, docId));
 
-      setTimeLimitMinutes(timeLimitMinutes);
-      setChoXemDiem(configData.choXemDiem ?? false);
-      setChoXemDapAn(configData.choXemDapAn ?? false);
+        if (cancelled) return;
 
-      setProgress(30);
+        if (!docSnap.exists()) {
+          console.error("❌ Không tìm thấy đề:", collectionName, docId);
 
-      // ===== CLASS =====
-      console.log("📌 studentInfo:", studentInfo);
+          setSnackbar({
+            open: true,
+            message: "❌ Không tìm thấy đề!",
+            severity: "error",
+          });
 
-      const classNumber = studentInfo.className.match(/\d+/)?.[0];
+          return;
+        }
 
-      if (!classNumber) {
-        console.error("❌ Không xác định được lớp:", studentInfo.className);
-        setSnackbar({
-          open: true,
-          message: "❌ Không xác định được lớp!",
-          severity: "error",
+        setProgress(60);
+
+        const data = docSnap.data();
+
+        setQuizClass(data.class || "");
+        setHocKi(data.semester || hocKiFromConfig);
+        setMonHoc(data.subject || monHocFromConfig);
+        setLessonName(data.lessonName || "");
+
+        window.currentHocKi = data.semester || hocKiFromConfig;
+        window.currentMonHoc = data.subject || monHocFromConfig;
+
+        // ===== QUESTIONS =====
+        processQuestions({
+          data,
+          buildRuntimeQuestions,
+          setQuestions,
+          setStarted,
+          setProgress,
+          setAnswers,
         });
-        return;
+
+      } catch (err) {
+        console.error("❌ Lỗi khi load câu hỏi:", err);
+        setQuestions([]);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+
+        console.groupEnd();
       }
+    };
 
-      const classLabel = `Lớp ${classNumber}`;
+    fetchQuestions();
 
-      console.log("📌 classLabel:", classLabel);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-      // ===== LẤY DOC ID =====
-      console.log("🔎 Bắt đầu gọi getQuizDocId...");
-
-      const result = await getQuizDocId({
-        db,
-        configData,
-        namHoc,
-        classLabel,
-        hocKiFromConfig,
-        monHocFromConfig,
-        studentInfo,
-        setNotFoundMessage,
-        examType,
-      });
-
-      console.log("📦 Kết quả getQuizDocId:", result);
-
-      if (!result) {
-        console.error("❌ getQuizDocId không trả về kết quả!");
-        return;
-      }
-
-      const { docId, collectionName } = result;
-
-      console.log("📌 Collection cần mở:", collectionName);
-      console.log("📌 Document ID cần mở:", docId);
-
-      // ===== LOAD ĐỀ =====
-      setTimeLeft(timeLimitMinutes * 60);
-
-      console.log(
-        "🔎 Đang truy vấn Firestore:",
-        `${collectionName}/${docId}`
-      );
-
-      const docSnap = await getDoc(doc(db, collectionName, docId));
-
-      console.log("📌 Document tồn tại:", docSnap.exists());
-
-      if (!docSnap.exists()) {
-        console.error(
-          "❌ Không tìm thấy đề:",
-          collectionName,
-          docId
-        );
-
-        setSnackbar({
-          open: true,
-          message: "❌ Không tìm thấy đề!",
-          severity: "error",
-        });
-        return;
-      }
-
-      setProgress(60);
-
-      const data = docSnap.data();
-
-      setQuizClass(data.class || "");
-      setHocKi(data.semester || hocKiFromConfig);
-      setMonHoc(data.subject || monHocFromConfig);
-      setLessonName(data.lessonName || "");
-
-      window.currentHocKi = data.semester || hocKiFromConfig;
-      window.currentMonHoc = data.subject || monHocFromConfig;
-
-      // ===== QUESTIONS =====
-      processQuestions({
-        data,
-        buildRuntimeQuestions,
-        setQuestions,
-        setStarted,
-        setProgress,
-        setAnswers,
-      });
-
-      console.log("✅ Hoàn tất tải đề!");
-
-    } catch (err) {
-      console.error("❌ Lỗi khi load câu hỏi:", err);
-      setQuestions([]);
-    } finally {
-      console.groupEnd();
-      setLoading(false);
-    }
-  };
-
-  fetchQuestions();
-}, []);
-
-  // Hàm chuyển chữ đầu thành hoa
+  // ================= CAPITALIZE NAME =================
   const capitalizeName = (name = "") =>
     name
       .toLowerCase()
       .split(" ")
-      .filter(word => word.trim() !== "")
-      .map(word => word[0].toUpperCase() + word.slice(1))
+      .filter((word) => word.trim() !== "")
+      .map((word) => word[0].toUpperCase() + word.slice(1))
       .join(" ");
 
-  // Sử dụng:
   const hoVaTen = capitalizeName(studentName);
 
+  // ================= MAP SEMESTER =================
   function mapHocKyToDocKey(loaiKT) {
     switch (loaiKT) {
-      case "Giữa kỳ I": return "GKI";
-      case "Cuối kỳ I": return "CKI";
-      case "Giữa kỳ II": return "GKII";
-      case "Cuối năm": return "CN";
+      case "Giữa kỳ I":
+        return "GKI";
+      case "Cuối kỳ I":
+        return "CKI";
+      case "Giữa kỳ II":
+        return "GKII";
+      case "Cuối năm":
+        return "CN";
       default:
         console.warn("❌ Loại kiểm tra không xác định:", loaiKT);
         return "UNKNOWN";
     }
   }
+
 
   const getQuestionMax = (q) => {
     // Nếu có scoreTotal thì dùng (tổng sẵn của câu)
@@ -671,6 +700,7 @@ return (
               </Typography>
             </Box>
 
+           
             {/* CENTER */}
             <Box
               sx={{
@@ -684,50 +714,71 @@ return (
                 ml: "auto",
               }}
             >
-              {config?.kiemTraBaiCu ? (
+              {examType === "kiemtrabaicu" ? (
                 <>
                   <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
                     KIỂM TRA BÀI CŨ
                   </Typography>
-
                   <Typography sx={{ fontSize: 16, opacity: 0.9 }}>
                     {lessonName}
                   </Typography>
                 </>
-              ) : config?.examType === "ontap" &&
-                !config?.baiTapTuan &&
-                !config?.kiemTraDinhKi ? (
+              ) : examType === "ontap" ? (
                 <>
                   <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
                     ÔN TẬP - {(hocKiDisplay || "HỌC KỲ").toUpperCase()}
                   </Typography>
-
                   <Typography sx={{ fontSize: 15, opacity: 0.9 }}>
                     Môn: {(monHocDisplay || "TIN HỌC").toUpperCase()}
                   </Typography>
                 </>
-              ) : config?.kiemTraDinhKi ? (
+              ) : examType === "ktdk" ? (
                 <>
                   <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
-                    KTĐK - {(hocKiDisplay || "CUỐI NĂM").toUpperCase()}
+                    KIỂM TRA ĐỊNH KỲ - {(hocKiDisplay || "CUỐI NĂM").toUpperCase()}
                   </Typography>
-
                   <Typography sx={{ fontSize: 15, opacity: 0.9 }}>
                     Môn: {(monHocDisplay || "TIN HỌC").toUpperCase()}
                   </Typography>
                 </>
+              ) : examType === "danhgiatuan" ? (
+                <>
+                  <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
+                    ĐÁNH GIÁ TUẦN {selectedWeek}
+                  </Typography>
+                  <Typography sx={{ fontSize: 15, opacity: 0.9 }}>
+                    Môn: {(monHocDisplay || "TIN HỌC").toUpperCase()}
+                  </Typography>
+                </>
+              ) : examType === "phieuhoc" ? (
+                <>
+                  <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
+                    PHIẾU HỌC TẬP
+                  </Typography>
+                  <Typography sx={{ fontSize: 15, opacity: 0.9 }}>
+                    Môn: {(monHocDisplay || "TIN HỌC").toUpperCase()}
+                  </Typography>
+                </>
+              ) : examType === "khobau" ? (
+                <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
+                  ĐI TÌM KHO BÁU
+                </Typography>
+              ) : examType === "dautruong" ? (
+                <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
+                  ĐẤU TRƯỜNG TRI THỨC
+                </Typography>
               ) : (
                 <>
                   <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
                     BÀI TẬP TUẦN {selectedWeek}
                   </Typography>
-
                   <Typography sx={{ fontSize: 15, opacity: 0.9 }}>
                     Môn: {(monHocDisplay || "TIN HỌC").toUpperCase()}
                   </Typography>
                 </>
               )}
             </Box>
+
 
             {/* RIGHT */}
             <Box sx={{ zIndex: 1 }}>
@@ -916,14 +967,7 @@ return (
       dialogMessage={dialogMessage}
       studentResult={studentResult}
       choXemDiem={choXemDiem}
-      configData={{
-        ...configData,
-        baiTapTuan:
-          configData?.examType === "knowledge-arena" ||
-          configData?.examType === "treasure-map"
-            ? true
-            : configData?.baiTapTuan,
-      }}
+      configData={configData}
       convertPercentToScore={convertPercentToScore}
     />
 

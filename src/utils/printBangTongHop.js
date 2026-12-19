@@ -6,10 +6,6 @@ export const printBangTongHop = (
   printDate = ""
 ) => {
 
-    console.log("TÙY CHỌN IN:", {
-    hidePrincipalName,
-    printDate
-    });
   const printContent = document.querySelector(
     ".in-bang-tong-hop-page"
   );
@@ -667,11 +663,6 @@ export const printBangTongHop = (
 
             if (lastTextNode) {
             const nameElement = lastTextNode.parentElement;
-
-            console.log(
-                "Tên người ký tìm được:",
-                lastTextNode.textContent.trim()
-            );
 
             originalPrincipalStyle.push({
                 element: nameElement,

@@ -1,3 +1,4 @@
+
 // ================= REACT =================
 import React, { useState, useEffect, useRef } from "react";
 
@@ -52,7 +53,7 @@ import ExportSourceDialog from "../dialog/ExportSourceDialog";
 import { saveAllQuestions } from "../utils/saveAllQuestions";
 import { uploadImageToCloudinary } from "../utils/uploadCloudinary";
 import { handleImportQuiz } from "../utils/importQuizJson";
-import { handleExportQuiz, handleConfirmExportQuiz } from "../utils/exportQuizJson";
+import { handleConfirmExportQuiz } from "../utils/exportQuizJson";
 import { handleImportWordQuiz } from "../utils/importWordQuiz";
 import { normalizeFirestoreQuiz } from "../utils/normalizeFirestoreQuiz";
 import { exportQuestionsToWord } from "../utils/exportQuizWORD";
@@ -64,82 +65,110 @@ import * as mammoth from "mammoth/mammoth.browser";
 
 export default function SoanDe() {
   // ================= CONTEXT =================
-const { config, setConfig } = useConfig();
-const { config: quizConfig, updateConfig: updateQuizConfig } = useTracNghiem();
+  const { config, setConfig } = useConfig();
+  const { config: quizConfig, updateConfig: updateQuizConfig } = useTracNghiem();
 
-// ================= LOCAL STORAGE =================
-const savedConfig = JSON.parse(localStorage.getItem("teacherConfig") || "{}");
+  // ================= LOCAL STORAGE =================
+  const savedConfig = JSON.parse(localStorage.getItem("teacherConfig") || "{}");
 
-// ================= FILTER =================
-const [filterClass, setFilterClass] = useState("Lớp 4");
-const [filterYear, setFilterYear] = useState("2026-2027");
-const [semester, setSemester] = useState("Giữa kỳ I");
+  // ================= FILTER =================
+  const [filterClass, setFilterClass] = useState("Lớp 4");
+  const [filterYear, setFilterYear] = useState("2026-2027");
+  const [semester, setSemester] = useState("Giữa kỳ I");
 
-// ================= EXAM CONFIG =================
-const [selectedClass, setSelectedClass] = useState(savedConfig.selectedClass || "");
-const [selectedSubject, setSelectedSubject] = useState(savedConfig.selectedSubject || "");
-const [schoolYear, setSchoolYear] = useState(savedConfig.schoolYear || "2026-2027");
-const [examLetter, setExamLetter] = useState(savedConfig.examLetter || "");
-const [examType, setExamType] = useState("bt");
-const [dialogExamType, setDialogExamType] = useState("");
+  // ================= EXAM CONFIG =================
+  const [selectedClass, setSelectedClass] = useState(savedConfig.selectedClass || "");
+  const [selectedSubject, setSelectedSubject] = useState(savedConfig.selectedSubject || "");
+  const [schoolYear, setSchoolYear] = useState(savedConfig.schoolYear || "2026-2027");
+  const [examLetter, setExamLetter] = useState(savedConfig.examLetter || "");
 
-// ================= DOCUMENT / DATA =================
-const [docList, setDocList] = useState([]);
-const [loadingList, setLoadingList] = useState(false);
-const [selectedDoc, setSelectedDoc] = useState(null);
-const [isEditingNewDoc, setIsEditingNewDoc] = useState(true);
-const [importData, setImportData] = useState([]);
-const [lessonInput, setLessonInput] = useState("");
-const [lessonName, setLessonName] = useState(
-  savedConfig.lessonName || ""
-);
+  const [examType, setExamType] = useState(
+    localStorage.getItem("teacherExamType") || "baitaptuan"
+  );
 
-// ================= FILE =================
-const fileInputRef = React.useRef(null);
-const wordInputRef = useRef(null);
-const [fileName, setFileName] = useState("de_trac_nghiem");
+  const [dialogExamType, setDialogExamType] = useState("");
 
-// ================= DIALOGS =================
-const [openDialog, setOpenDialog] = useState(false);
-const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-const [openExportDialog, setOpenExportDialog] = useState(false);
-const [openImportSourceDialog, setOpenImportSourceDialog] = useState(false);
+  // ================= DOCUMENT / DATA =================
+  const [docList, setDocList] = useState([]);
+  const [loadingList, setLoadingList] = useState(false);
+  const [selectedDoc, setSelectedDoc] = useState(null);
+  const [isEditingNewDoc, setIsEditingNewDoc] = useState(true);
+  const [importData, setImportData] = useState([]);
+  const [lessonInput, setLessonInput] = useState("");
+  const [lessonName, setLessonName] = useState(
+    savedConfig.lessonName || ""
+  );
 
-const [openImportModeDialog, setOpenImportModeDialog] = useState(false);
-const [openExport, setOpenExport] = useState(false);
-const [openDelete, setOpenDelete] = useState(false);
+  // ================= FILE =================
+  const fileInputRef = React.useRef(null);
+  const wordInputRef = useRef(null);
+  const [fileName, setFileName] = useState("de_trac_nghiem");
 
-// ================= DELETE CONTROL =================
-const [deleteIndex, setDeleteIndex] = useState(null);
+  // ================= DIALOGS =================
+  const [openDialog, setOpenDialog] = useState(false);
+  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+  const [openExportDialog, setOpenExportDialog] = useState(false);
+  const [openImportSourceDialog, setOpenImportSourceDialog] = useState(false);
 
-useEffect(() => {
-  if (openDialog) {
-    const savedExamType = localStorage.getItem("teacherExamType") || "bt";
+  const [openImportModeDialog, setOpenImportModeDialog] = useState(false);
+  const [openExport, setOpenExport] = useState(false);
+  const [openDelete, setOpenDelete] = useState(false);
 
-    setDialogExamType(savedExamType);
-    fetchQuizList(savedExamType, filterYear, filterClass);
-  }
-}, [openDialog]); // 👈 CHỈ mở dialog mới chạy
+  // ================= DELETE CONTROL =================
+  const [deleteIndex, setDeleteIndex] = useState(null);
 
-// State tuần riêng cho SoanDe
-const [deTuan, setDeTuan] = useState(
-  Number(localStorage.getItem("deTuan")) || 1
-);
+  // ================= EXAM TYPE =================
+  const getCollectionByExamType = (type) => {
+    const collectionMap = {
+      ktdk: "NGANHANG_DE",
+      phieuhoc: "PHIEUHOCTAP",
+      kiemtrabaicu: "KIEMTRA_BAICU",
+      baitaptuan: "BAITAP_TUAN",
+      ontap: "DE_ONTAP",
+      luyentap: "TRACNGHIEM",
+      khobau: "GAME",
+      dautruong: "DAUTRUONG",
+    };
 
-const hocKyMap = {
-  "Giữa kỳ I": { from: 1, to: 9 },
-  "Cuối kỳ I": { from: 10, to: 18 },
-  "Giữa kỳ II": { from: 19, to: 27 },
-  "Cuối năm": { from: 28, to: 35 },
-};
+    return collectionMap[type] || "BAITAP_TUAN";
+  };
 
+  // ================= OPEN DIALOG =================
+  useEffect(() => {
+    if (openDialog) {
+      const currentType =
+        examType ||
+        localStorage.getItem("teacherExamType") ||
+        "baitaptuan";
+
+      setDialogExamType(currentType);
+      fetchQuizList(currentType, filterYear, filterClass);
+    }
+  }, [openDialog]);
+
+  // State tuần riêng cho SoanDe
+  const [deTuan, setDeTuan] = useState(
+    Number(localStorage.getItem("deTuan")) || 1
+  );
+
+  const hocKyMap = {
+    "Giữa kỳ I": { from: 1, to: 9 },
+    "Cuối kỳ I": { from: 10, to: 18 },
+    "Giữa kỳ II": { from: 19, to: 27 },
+    "Cuối năm": { from: 28, to: 35 },
+  };
 
   // ⚙️ Dropdown cố định
   const semesters = ["Giữa kỳ I", "Cuối kỳ I", "Giữa kỳ II", "Cuối năm"];
   const classes = ["Lớp 1", "Lớp 2", "Lớp 3", "Lớp 4", "Lớp 5"];
   const subjects = ["Tin học", "Công nghệ"];
-  const years = ["2025-2026", "2026-2027", "2027-2028", "2028-2029", "2029-2030"];
-
+  const years = [
+    "2025-2026",
+    "2026-2027",
+    "2027-2028",
+    "2028-2029",
+    "2029-2030",
+  ];
 
   // ⚙️ Danh sách câu hỏi
   const [questions, setQuestions] = useState([]);
@@ -151,132 +180,145 @@ const hocKyMap = {
     severity: "success",
   });
 
+  // ================= LOAD CONFIG FIRESTORE =================
+  
+  // ================= LOAD CURRENT EXAM INFO FIRESTORE =================
   useEffect(() => {
-    const loadFromConfig = async () => {
+    const loadCurrentExamInfo = async () => {
       try {
-        const configRef = doc(db, "CONFIG", "config");
-        const snap = await getDoc(configRef);
+        const currentExamRef = doc(
+          db,
+          "CONFIG",
+          "currentExamInfo"
+        );
+
+        const snap = await getDoc(currentExamRef);
 
         if (!snap.exists()) return;
 
         const data = snap.data();
 
         const docId = data.deTracNghiem;
-        const examTypeFromConfig = data.examType;
+        const examTypeFromFirestore = data.examType;
+        const collectionName =
+          data.collection ||
+          getCollectionByExamType(examTypeFromFirestore);
 
-        if (!docId || !examTypeFromConfig) return;
+        if (!docId || !examTypeFromFirestore) return;
 
-        setExamType(examTypeFromConfig);
+        // Khôi phục loại đề
+        setExamType(examTypeFromFirestore);
 
-        let collectionName = getCollectionByExamType(examTypeFromConfig);
+        localStorage.setItem(
+          "teacherExamType",
+          examTypeFromFirestore
+        );
 
-        if (examTypeFromConfig === "ktdk") {
-          collectionName = "NGANHANG_DE";
-        }
-
-        if (examTypeFromConfig === "ontap") {
-          collectionName = "DE_ONTAP";
-        }
-
-        if (examTypeFromConfig === "phieuhoc") {
-          collectionName = "PHIEUHOCTAP";
-        }
-
-        // KIỂM TRA BÀI CŨ
-        if (examTypeFromConfig === "kiemtrabaicu") {
-          collectionName = "KIEMTRA_BAICU";
-        }
-
-        // Khôi phục tên bài học
-        if (
-          examTypeFromConfig === "luyentap" ||
-          examTypeFromConfig === "phieuhoc" ||
-          examTypeFromConfig === "kiemtrabaicu"
-        ) {
-          setLessonName(
-            data.lessonName ||
-            localStorage.getItem("lessonName") ||
-            ""
-          );
-        } else {
-          setLessonName("");
-        }
-
-        updateQuizConfig({
-          deTracNghiem: docId,
-          examType: examTypeFromConfig,
-          collection: collectionName,
-        });
-
+        // Khôi phục thông tin đề
         setSelectedDoc(docId);
 
+        setSelectedClass(data.lop || "");
+        setSelectedSubject(data.mon || "");
+        setSemester(data.hocKy || "");
+        setSchoolYear(data.namHoc || "");
+        setExamLetter(data.examLetter || "");
+
+        setDeTuan(Number(data.deTuan) || 1);
+
+        // Khôi phục tên bài học
+        setLessonName(data.lessonName || "");
+
+        // Đồng bộ localStorage
+        localStorage.setItem(
+          "deTuan",
+          String(Number(data.deTuan) || 1)
+        );
+
+        // Đồng bộ cấu hình đề
+        updateQuizConfig({
+          deTracNghiem: docId,
+          examType: examTypeFromFirestore,
+          collection: collectionName,
+          deTuan: Number(data.deTuan) || 1,
+        });
+
+        // Đánh dấu đang mở đề đã lưu
+        setIsEditingNewDoc(false);
+
       } catch (err) {
-        console.error("❌ Load CONFIG error:", err);
+        console.error(
+          "❌ Load currentExamInfo error:",
+          err
+        );
       }
     };
 
-    loadFromConfig();
+    loadCurrentExamInfo();
   }, []);
 
-// -----------------------
-// Load dữ liệu khi mount
-// -----------------------
-useEffect(() => {
-  try {
-    // Load config
-    const cfg = JSON.parse(localStorage.getItem("teacherConfig") || "{}");
 
-    if (cfg?.selectedClass) setSelectedClass(cfg.selectedClass);
-    if (cfg?.selectedSubject) setSelectedSubject(cfg.selectedSubject);
-    if (cfg?.lessonName) setLessonName(cfg.lessonName);
+  // -----------------------
+  // Load dữ liệu khi mount
+  // -----------------------
+  useEffect(() => {
+    try {
+      // Load config
+      const cfg = JSON.parse(localStorage.getItem("teacherConfig") || "{}");
 
-    // ⭐ Thêm 3 dòng cần thiết
-    //if (cfg?.semester) setSemester(cfg.semester);
-    if (cfg?.schoolYear) setSchoolYear(cfg.schoolYear);
-    if (cfg?.examLetter) setExamLetter(cfg.examLetter);
+      if (cfg?.selectedClass) setSelectedClass(cfg.selectedClass);
+      if (cfg?.selectedSubject) setSelectedSubject(cfg.selectedSubject);
+      if (cfg?.lessonName) setLessonName(cfg.lessonName);
 
-    // Load quiz
-    const saved = JSON.parse(localStorage.getItem("teacherQuiz") || "[]");
+      if (cfg?.schoolYear) setSchoolYear(cfg.schoolYear);
+      if (cfg?.examLetter) setExamLetter(cfg.examLetter);
 
-    if (Array.isArray(saved) && saved.length) {
-      const fixed = saved.map(q => {
-        switch (q.type) {
-          case "image":
-            return {
-              ...q,
-              options: Array.from({ length: 4 }, (_, i) => q.options?.[i] || ""),
-              correct: Array.isArray(q.correct) ? q.correct : [],
-            };
-          case "truefalse":
-            return {
-              ...q,
-              options: q.options || ["Đúng", "Sai"],
-              correct: q.correct || ["Đúng"],
-            };
-          case "sort":
-          case "matching":
-            return { ...q };
-          default:
-            return {
-              ...q,
-              type: "sort",
-              options: q.options || ["", "", "", ""],
-              correct: q.options ? q.options.map((_, i) => i) : [],
-              pairs: [],
-            };
-        }
-      });
+      // Load quiz
+      const saved = JSON.parse(localStorage.getItem("teacherQuiz") || "[]");
 
-      setQuestions(fixed);
-    } else {
+      if (Array.isArray(saved) && saved.length) {
+        const fixed = saved.map((q) => {
+          switch (q.type) {
+            case "image":
+              return {
+                ...q,
+                options: Array.from(
+                  { length: 4 },
+                  (_, i) => q.options?.[i] || ""
+                ),
+                correct: Array.isArray(q.correct) ? q.correct : [],
+              };
+
+            case "truefalse":
+              return {
+                ...q,
+                options: q.options || ["Đúng", "Sai"],
+                correct: q.correct || ["Đúng"],
+              };
+
+            case "sort":
+            case "matching":
+              return { ...q };
+
+            default:
+              return {
+                ...q,
+                type: "sort",
+                options: q.options || ["", "", "", ""],
+                correct: q.options ? q.options.map((_, i) => i) : [],
+                pairs: [],
+              };
+          }
+        });
+
+        setQuestions(fixed);
+      } else {
+        setQuestions([createEmptyQuestion()]);
+      }
+    } catch (err) {
+      console.error("❌ Không thể load dữ liệu:", err);
       setQuestions([createEmptyQuestion()]);
     }
-  } catch (err) {
-    console.error("❌ Không thể load dữ liệu:", err);
-    setQuestions([createEmptyQuestion()]);
-  }
-}, []);
-
+  }, []);
 
   // 🔹 Lưu config vào localStorage khi thay đổi
   useEffect(() => {
@@ -299,6 +341,12 @@ useEffect(() => {
     lessonName,
   ]);
 
+  // Đồng bộ examType vào localStorage
+  useEffect(() => {
+    if (examType) {
+      localStorage.setItem("teacherExamType", examType);
+    }
+  }, [examType]);
 
   // -----------------------
   // Xử lý câu hỏi
@@ -306,17 +354,16 @@ useEffect(() => {
   const createEmptyQuestion = () => ({
     id: `q_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
     title: "",
-    question: "",             // nội dung câu hỏi
-    option: "",               // riêng cho fillblank (câu hỏi có [...])
-    type: "single",           // mặc định: 1 lựa chọn
-    options: ["", "", "", ""],// luôn có mảng options
+    question: "",
+    option: "",
+    type: "single",
+    options: ["", "", "", ""],
     score: 0.5,
-    correct: [],              // đáp án đúng
-    sortType: "fixed",        // cho loại sort
-    pairs: [],                // cho loại matching
-    distractorWords: [], // Thêm dòng này
-    //answers: [],              // cho loại fillblank
-    questionImage: ""         // cho loại image
+    correct: [],
+    sortType: "fixed",
+    pairs: [],
+    distractorWords: [],
+    questionImage: "",
   });
 
   // Hàm dùng để reorder khi kéo thả (nếu dùng sau)
@@ -337,16 +384,19 @@ useEffect(() => {
 
     // Đặt trạng thái là đề mới
     setIsEditingNewDoc(true);
-    setExamType("bt");                        
-    setSelectedClass("");                     
-    setSelectedSubject("");                   
-    setSemester("");                          
-    setSchoolYear("");                        
-    setExamLetter("");                        
-    setDeTuan("");                            
+    setExamType("baitaptuan");
+    localStorage.setItem("teacherExamType", "baitaptuan");
+
+    setSelectedClass("");
+    setSelectedSubject("");
+    setSemester("");
+    setSchoolYear("");
+    setExamLetter("");
+    setDeTuan("");
   };
 
-  const handleAddQuestion = () => setQuestions((prev) => [...prev, createEmptyQuestion()]);
+  const handleAddQuestion = () =>
+    setQuestions((prev) => [...prev, createEmptyQuestion()]);
 
   const handleDeleteQuestion = (index) => {
     setDeleteIndex(index);
@@ -362,7 +412,7 @@ useEffect(() => {
   };
 
   const isQuestionValid = (q) => {
-    if (!q.question?.trim()) return false;  // câu trả lời hoặc nội dung
+    if (!q.question?.trim()) return false;
     if (q.score <= 0) return false;
 
     if (q.type === "sort") {
@@ -372,7 +422,9 @@ useEffect(() => {
 
     if (q.type === "matching") {
       const pairs = q.pairs || [];
-      return pairs.length > 0 && pairs.every(p => p.left?.trim() && p.right?.trim());
+      return pairs.length > 0 && pairs.every(
+        (p) => p.left?.trim() && p.right?.trim()
+      );
     }
 
     if (q.type === "single") {
@@ -386,26 +438,23 @@ useEffect(() => {
     if (q.type === "truefalse") {
       const opts = q.options || [];
       const correct = q.correct || [];
-      return opts.length > 0 && opts.some(o => o?.trim()) && correct.length === opts.length;
+      return opts.length > 0 && opts.some((o) => o?.trim()) &&
+        correct.length === opts.length;
     }
 
     if (q.type === "image") {
-      const hasImage = q.options?.some(o => o); 
+      const hasImage = q.options?.some((o) => o);
       const hasAnswer = q.correct?.length > 0;
       return hasImage && hasAnswer;
     }
 
     if (q.type === "fillblank") {
-      // Chỉ đáp án đúng mới được lưu trong options
-      const hasOptions = q.options?.some(o => o?.trim());
-
-      // Nội dung phải có ít nhất một chỗ trống
+      const hasOptions = q.options?.some((o) => o?.trim());
       const hasBlanks = q.option?.includes("[...]");
-
       return hasOptions && hasBlanks;
     }
 
-    return false; // fallback cho các type chưa xử lý
+    return false;
   };
 
   function extractMatchingCorrect(pairs) {
@@ -419,7 +468,6 @@ useEffect(() => {
   const handleSaveAll = () => {
     saveAllQuestions({
       questions,
-      //isQuestionValid,
       db,
       selectedClass,
       selectedSubject,
@@ -433,44 +481,37 @@ useEffect(() => {
       setDeTuan,
       setSnackbar,
       setIsEditingNewDoc,
-      lessonName, // ✅ THÊM DÒNG NÀY
+      lessonName,
     });
   };
 
-
   // --- Hàm mở dialog và fetch danh sách document ---
- // Mở dialog với mặc định loại đề "Bài tập tuần"
   const handleOpenDialog = () => {
     setSelectedDoc(null);
-    setFilterClass("Lớp 4");
 
-    const defaultType = "bt";
-    fetchQuizList(defaultType, filterYear, filterClass);
-  };
+    const currentType =
+      examType ||
+      localStorage.getItem("teacherExamType") ||
+      "baitaptuan";
 
-  const getCollectionByExamType = (type) => {
-    if (type === "bt") return "BAITAP_TUAN";
-    if (type === "phieuhoc") return "PHIEUHOCTAP";
-    if (type === "kiemtrabaicu") return "KIEMTRA_BAICU";
-    if (type === "ktdk") return "NGANHANG_DE";
-    if (type === "luyentap") return "TRACNGHIEM";
-    if (type === "ontap") return "DE_ONTAP";
+    setDialogExamType(currentType);
+    localStorage.setItem("teacherExamType", currentType);
 
-    // BỔ SUNG
-    if (type === "knowledge-arena") return "DAUTRUONG";
-    if (type === "treasure-map") return "GAME";
-
-    return "BAITAP_TUAN";
+    fetchQuizList(currentType, filterYear, filterClass);
   };
 
   // 🔹 Hàm lấy danh sách đề trong Firestore
-  const fetchQuizList = async (type, year = filterYear, cls = filterClass) => {
+  const fetchQuizList = async (
+    type,
+    year = filterYear,
+    cls = filterClass
+  ) => {
     setLoadingList(true);
 
     try {
       let docs = [];
 
-      // ===== GIỮ NGUYÊN BT / KTĐK =====
+      // ===== GIỮ NGUYÊN CÁC LOẠI ĐỀ HIỆN TẠI =====
       if (type !== "luyentap") {
         const colName = getCollectionByExamType(type);
 
@@ -486,17 +527,11 @@ useEffect(() => {
 
       // ===== LUYỆN TẬP TIN HỌC =====
       else {
-        const baseCollections = [
-          //"TRACNGHIEM1",
-          //"TRACNGHIEM2",
-          "TRACNGHIEM3",
-          "TRACNGHIEM4",
-          "TRACNGHIEM5",
+        const collections = [
+          "TRACNGHIEM3_New",
+          "TRACNGHIEM4_New",
+          "TRACNGHIEM5_New",
         ];
-
-        const suffix = year === "2026-2027" ? "" : "_New";
-
-        const collections = baseCollections.map((c) => c + suffix);
 
         docs = [];
 
@@ -504,26 +539,29 @@ useEffect(() => {
           try {
             const snap = await getDocs(collection(db, colName));
 
+            const classNumber = colName.match(/TRACNGHIEM(\d+)_New/)?.[1];
+
             const colDocs = snap.docs.map((d) => ({
               id: d.id,
               name: d.id,
               collection: colName,
-              lop: `Lớp ${colName.match(/\d+/)?.[0]}`,
+              lop: `Lớp ${classNumber}`,
               year,
               ...d.data(),
             }));
 
             docs.push(...colDocs);
           } catch (err) {
-            console.warn("Missing:", colName);
+            console.error(`Lỗi đọc collection ${colName}:`, err);
           }
         }
       }
 
       setDocList(docs);
 
-      if (docs.length > 0) setSelectedDoc(docs[0].id);
-
+      if (docs.length > 0) {
+        setSelectedDoc(docs[0].id);
+      }
     } catch (err) {
       console.error("❌ Lỗi khi lấy danh sách đề:", err);
 
@@ -579,23 +617,20 @@ useEffect(() => {
       return;
     }
 
-    setOpenDialog(true);       // đóng dialog danh sách đề
-    setOpenDeleteDialog(true);  // mở dialog xác nhận xóa
+    setOpenDialog(true);
+    setOpenDeleteDialog(true);
   };
 
   const confirmDeleteSelectedDoc = async () => {
-    // Đóng dialog ngay khi xác nhận
     setOpenDeleteDialog(false);
 
     try {
-      const docToDelete = docList.find(d => d.id === selectedDoc);
+      const docToDelete = docList.find((d) => d.id === selectedDoc);
       if (!docToDelete) return;
 
-      // ❌ Bỏ logic "TH Lâm Văn Bền"
-      // ✅ Dùng collection từ chính document
       await deleteDoc(doc(db, docToDelete.collection, docToDelete.id));
 
-      const updatedList = docList.filter(d => d.id !== docToDelete.id);
+      const updatedList = docList.filter((d) => d.id !== docToDelete.id);
       setDocList(updatedList);
       updateQuizConfig({ quizList: updatedList });
       setSelectedDoc(null);
@@ -626,11 +661,9 @@ useEffect(() => {
       });
     }
   };
-  
+
   useEffect(() => {
     try {
-      // ================= LOAD CONFIG =================
-
       const cfg = JSON.parse(
         localStorage.getItem("teacherConfig") || "{}"
       );
@@ -641,15 +674,12 @@ useEffect(() => {
       if (cfg?.schoolYear) setSchoolYear(cfg.schoolYear);
       if (cfg?.examLetter) setExamLetter(cfg.examLetter);
 
-      // ================= LOAD QUIZ =================
-
       const saved = JSON.parse(
         localStorage.getItem("teacherQuiz") || "[]"
       );
 
       if (Array.isArray(saved) && saved.length > 0) {
         const fixed = saved.map((q) => {
-          // Chuẩn hóa tên loại câu hỏi cũ và mới
           const typeMap = {
             single: "single",
             multiple: "multiple",
@@ -663,7 +693,6 @@ useEffect(() => {
             fill_blank: "fillblank",
           };
 
-          // Giữ đúng loại câu hỏi đã lưu
           const questionType = typeMap[q.type] || "single";
 
           switch (questionType) {
@@ -696,9 +725,7 @@ useEffect(() => {
                 ...q,
                 type: "sort",
                 options: q.options || ["", "", "", ""],
-                correct: Array.isArray(q.correct)
-                  ? q.correct
-                  : [],
+                correct: Array.isArray(q.correct) ? q.correct : [],
               };
 
             case "matching":
@@ -752,15 +779,12 @@ useEffect(() => {
 
   const handleImageChange = async (qi, oi, file) => {
     try {
-      // 🔥 dùng hàm đã tách
       const imageUrl = await uploadImageToCloudinary(file);
 
-      // Cập nhật question.options với URL
       const newOptions = [...questions[qi].options];
       newOptions[oi] = imageUrl;
 
       updateQuestionAt(qi, { options: newOptions });
-
     } catch (err) {
       console.error("❌ Lỗi upload hình:", err);
       setSnackbar({
@@ -801,8 +825,8 @@ useEffect(() => {
     handleImportQuiz({
       event: e,
       setQuestions: (data) => {
-        setImportData(data);           // 👈 lưu tạm
-        setOpenImportModeDialog(true); // 👈 mở dialog chọn mode
+        setImportData(data);
+        setOpenImportModeDialog(true);
       },
       setSnackbar,
     });
@@ -830,16 +854,16 @@ useEffect(() => {
 
       const base = isEmpty ? [] : prev;
 
-      const newData = importData.map(q => ({
+      const newData = importData.map((q) => ({
         ...q,
-        id: `q_${Date.now()}_${Math.random()}`
+        id: `q_${Date.now()}_${Math.random()}`,
       }));
 
       return [...base, ...newData];
     });
 
     setOpenImportModeDialog(false);
-    
+
     setSnackbar({
       open: true,
       message: "✅ Nhập đề thành công!",
@@ -853,7 +877,7 @@ useEffect(() => {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   };
-  
+
   const handleImportWord = async (e) => {
     await handleImportWordQuiz({
       event: e,
@@ -866,115 +890,125 @@ useEffect(() => {
     });
   };
 
-const isLT = examType === "luyentap";
-const isKTDK = examType === "ktdk";
-const isPhieuHoc = examType === "phieuhoc";
-const isKiemTraBaiCu = examType === "kiemtrabaicu";
+  const isLT = examType === "luyentap";
+  const isKTDK = examType === "ktdk";
+  const isPhieuHoc = examType === "phieuhoc";
+  const isKiemTraBaiCu = examType === "kiemtrabaicu";
 
-const getSx = (ltWidth) => {
-  if (isLT) return { flex: 1, minWidth: ltWidth };
-  if (isKTDK) return { flex: 1, minWidth: 130 };
+  const getSx = (ltWidth) => {
+    if (isLT) return { flex: 1, minWidth: ltWidth };
+    if (isKTDK) return { flex: 1, minWidth: 130 };
 
-  if (isPhieuHoc || isKiemTraBaiCu) {
-    return { flex: 1, minWidth: ltWidth / 2 };
-  }
+    if (isPhieuHoc || isKiemTraBaiCu) {
+      return { flex: 1, minWidth: ltWidth / 2 };
+    }
 
-  return { flex: 1, minWidth: 160 };
-};
+    return { flex: 1, minWidth: 160 };
+  };
 
-const handleExportWord = (fileName) => {
-  if (!fileName || !fileName.trim()) {
-    fileName = "questions";
-  }
+  const handleExportWord = (fileName) => {
+    if (!fileName || !fileName.trim()) {
+      fileName = "questions";
+    }
 
-  exportQuestionsToWord(questions, fileName.trim());
-  setOpenExport(false);
-};
+    exportQuestionsToWord(questions, fileName.trim());
+    setOpenExport(false);
+  };
 
-const getDefaultName = () => {
-  const cls = selectedClass || "";
-  const les = (lesson || lessonInput || "").trim();
+  const getDefaultName = () => {
+    const cls = selectedClass || "";
+    const les = (lesson || lessonInput || "").trim();
 
-  return `${cls} - ${les}`;
-};
+    return `${cls} - ${les}`;
+  };
 
-const buildExportFileName = () => {
-  const lop = selectedClass?.replace("Lớp ", "") || "";
-  const mon = selectedSubject || "";
-  const nam = schoolYear || "";
-  const ky = semester || "";
-  const de = examLetter || "";
+  const buildExportFileName = () => {
+    const lop = selectedClass?.replace("Lớp ", "") || "";
+    const mon = selectedSubject || "";
+    const nam = schoolYear || "";
+    const ky = semester || "";
+    const de = examLetter || "";
 
-  if (examType === "ktdk") {
-    const kyShort =
-      ky === "Cuối năm" ? "CN"
-      : ky === "Giữa kỳ I" ? "GK1"
-      : ky === "Cuối kỳ I" ? "CK1"
-      : ky === "Giữa kỳ II" ? "GK2"
-      : ky;
+    if (examType === "ktdk") {
+      const kyShort =
+        ky === "Cuối năm"
+          ? "CN"
+          : ky === "Giữa kỳ I"
+          ? "GK1"
+          : ky === "Cuối kỳ I"
+          ? "CK1"
+          : ky === "Giữa kỳ II"
+          ? "GK2"
+          : ky;
 
-    return `KTĐK_${mon} ${lop}_${kyShort}_${nam} (${de})`;
-  }
+      return `KTĐK_${mon} ${lop}_${kyShort}_${nam} (${de})`;
+    }
 
-  if (examType === "bt") {
-    return `BaiTap_${mon} ${lop}_Tuan ${deTuan || ""}`;
-  }
+    if (examType === "baitaptuan") {
+      return `BaiTap_${mon} ${lop}_Tuan ${deTuan || ""}`;
+    }
 
-  if (examType === "luyentap") {
-    return `LTTH_${mon} ${lop}_${lessonInput || lessonName || "Bai"}`;
-  }
+    if (examType === "luyentap") {
+      return `LTTH_${mon} ${lop}_${lessonInput || lessonName || "Bai"}`;
+    }
 
-  return `DE_${mon}_${lop}`;
-};
+    return `DE_${mon}_${lop}`;
+  };
 
-const confirmDelete = () => {
-  setQuestions((prev) =>
-    prev.filter((_, i) => i !== deleteIndex)
-  );
+  const confirmDelete = () => {
+    setQuestions((prev) =>
+      prev.filter((_, i) => i !== deleteIndex)
+    );
 
-  setOpenDelete(false);
-  setDeleteIndex(null);
-};
+    setOpenDelete(false);
+    setDeleteIndex(null);
+  };
 
-const moveQuestionUp = (index) => {
-  if (index === 0) return;
+  const moveQuestionUp = (index) => {
+    if (index === 0) return;
 
-  setQuestions((prev) => {
-    const newArr = [...prev];
-    [newArr[index - 1], newArr[index]] = [newArr[index], newArr[index - 1]];
-    return newArr;
-  });
-};
+    setQuestions((prev) => {
+      const newArr = [...prev];
+      [newArr[index - 1], newArr[index]] = [
+        newArr[index],
+        newArr[index - 1],
+      ];
+      return newArr;
+    });
+  };
 
-const moveQuestionDown = (index) => {
-  setQuestions((prev) => {
-    if (index === prev.length - 1) return prev;
+  const moveQuestionDown = (index) => {
+    setQuestions((prev) => {
+      if (index === prev.length - 1) return prev;
 
-    const newArr = [...prev];
-    [newArr[index + 1], newArr[index]] = [newArr[index], newArr[index + 1]];
-    return newArr;
-  });
-};
+      const newArr = [...prev];
+      [newArr[index + 1], newArr[index]] = [
+        newArr[index],
+        newArr[index + 1],
+      ];
+      return newArr;
+    });
+  };
 
-const moveQuestionTop = (index) => {
-  setQuestions((prev) => {
-    const arr = [...prev];
-    const item = arr.splice(index, 1)[0];
-    arr.unshift(item);
-    return arr;
-  });
-};
+  const moveQuestionTop = (index) => {
+    setQuestions((prev) => {
+      const arr = [...prev];
+      const item = arr.splice(index, 1)[0];
+      arr.unshift(item);
+      return arr;
+    });
+  };
 
-const moveQuestionBottom = (index) => {
-  setQuestions((prev) => {
-    const arr = [...prev];
-    const item = arr.splice(index, 1)[0];
-    arr.push(item);
-    return arr;
-  });
-};
+  const moveQuestionBottom = (index) => {
+    setQuestions((prev) => {
+      const arr = [...prev];
+      const item = arr.splice(index, 1)[0];
+      arr.push(item);
+      return arr;
+    });
+  };
 
-const APPBAR_HEIGHT = 10;
+  const APPBAR_HEIGHT = 10;
 
 return (
   <Box
@@ -1045,7 +1079,7 @@ return (
 
             <Tooltip title="Mở đề">
               <IconButton
-                onClick={fetchQuizList}
+                onClick={handleOpenDialog}
                 sx={{
                   color: "#1976d2",
                   "&:hover": { bgcolor: "rgba(25,118,210,0.08)" },

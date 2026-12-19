@@ -67,14 +67,17 @@ export default function QuanTri() {
     setSelectedClass: setContextSelectedClass,
   } = useSelectedClass();
 
-  const [selectedClass, setSelectedClass] = useState("");
-  const [subject, setSubject] = useState("Tin học");
+ const [selectedClass, setSelectedClass] = useState(config?.lop || "");
+  const [subject, setSubject] = useState(config?.mon || "Tin học");
 
   // ================= SCHOOL SETTINGS =================
-  const [selectedWeek, setSelectedWeek] = useState(1);
-  const [selectedSemester, setSelectedSemester] = useState("Giữa kỳ I");
-  const [selectedYear, setSelectedYear] = useState("2026-2027");
-
+  const [selectedWeek, setSelectedWeek] = useState(config?.tuan || 1);
+  const [selectedSemester, setSelectedSemester] = useState(
+    config?.hocKy || "Giữa kỳ I"
+  );
+  const [selectedYear, setSelectedYear] = useState(
+    config?.namHoc || "2026-2027"
+  );
   // ================= PASSWORD =================
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
@@ -93,7 +96,7 @@ export default function QuanTri() {
   });
 
   // 🔹 Khởi tạo config + danh sách lớp
-  useEffect(() => {
+  /*useEffect(() => {
     const initConfig = async () => {
       try {
         const docRef = doc(db, "CONFIG", "config");
@@ -118,7 +121,7 @@ export default function QuanTri() {
       }
     };
     initConfig();
-  }, [classData, setClassData]);
+  }, [classData, setClassData]);*/
 
   useEffect(() => {
     if (config?.namHoc) {
@@ -210,10 +213,23 @@ export default function QuanTri() {
       const mon = data.mon || "Tin học";
       const hocKy = data.hocKy || "Giữa kỳ I";
       const namHoc = data.namHoc || "2026-2027";
-      const deTracNghiem = data.deTracNghiem || "";
-      const khoaHeThong = data.khoaHeThong ?? false;
-      const phieuHocTap = data.phieuHocTap || false; // ✅ BỔ SUNG MỚI
-      const kiemTraBaiCu = data.kiemTraBaiCu || false;
+
+      const EXAM_TYPE_ALIASES = {
+      phieuhoc: "phieuhoc",
+      baitaptuan: "baitaptuan",
+      kiemtrabaicu: "kiemtrabaicu",
+      ontap: "ontap",
+      ktdk: "ktdk",
+      khobau: "khobau",
+      dautruong: "dautruong",
+      danhgiatuan: "danhgiatuan",
+    };
+
+    const rawExamType = data.examType || "";
+
+    const examType = EXAM_TYPE_ALIASES[rawExamType] || "";
+
+    const khoaHeThong = data.khoaHeThong ?? false;
 
       // ✅ KHÔNG overwrite – MERGE config
       setConfig(prev => ({
@@ -222,11 +238,9 @@ export default function QuanTri() {
         lop,
         mon,
         hocKy,
-        namHoc, 
-        deTracNghiem,
+        namHoc,
+        examType,
         khoaHeThong,
-        phieuHocTap,
-        kiemTraBaiCu,
       }));
 
       // local state

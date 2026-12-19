@@ -281,21 +281,12 @@ export default function QuestionDrawDialog({
 
       const data = snapshot.data();
 
-      console.log("Dữ liệu document:", data);
-
       // ĐỌC CHẾ ĐỘ TỪ FIRESTORE
       const mode = normalizeCheDoChonCauHoi(
         data.cheDoChonCauHoi
       );
 
       setCheDoChonCauHoi(mode);
-
-      console.log(
-        "Chế độ chọn câu hỏi lấy từ Firestore:",
-        data.cheDoChonCauHoi,
-        "=>",
-        mode
-      );
 
       // Ghép câu hỏi và đáp án theo chỉ số gốc
       const questionList = Array.isArray(data.cauHoi)
@@ -335,15 +326,7 @@ export default function QuestionDrawDialog({
           "Document đã tồn tại nhưng chưa có câu hỏi hợp lệ."
         );
       } else {
-        console.log(
-          "Đã tải câu hỏi:",
-          validQuestions.length
-        );
-
-        console.log(
-          "Số câu có kiến thức tham khảo:",
-          validAnswers.filter(Boolean).length
-        );
+    
       }
     } catch (error) {
       console.error(

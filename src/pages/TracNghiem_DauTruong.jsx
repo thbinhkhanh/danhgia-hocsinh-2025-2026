@@ -71,7 +71,9 @@ const readCachedToolConfig = () => {
   try {
     const raw = localStorage.getItem(TOOL_CONFIG_CACHE_KEY);
     if (!raw) return null;
+
     const parsed = JSON.parse(raw);
+
     return parsed && typeof parsed === "object" ? parsed : null;
   } catch {
     return null;
@@ -99,6 +101,7 @@ export const stripHtml = (val) => {
 
   if (typeof window !== "undefined" && typeof DOMParser !== "undefined") {
     const docParsed = new DOMParser().parseFromString(withoutP, "text/html");
+
     return (docParsed.body.textContent || "").replace(/\s+/g, " ").trim();
   }
 
@@ -252,6 +255,31 @@ export const checkSingleQuestion = (q, rawAnswer, customPoints = 20) => {
   };
 };
 
+// ================= CHUẨN HÓA EXAM TYPE =================
+const normalizeExamType = (data = {}, contextConfig = {}) => {
+  const rawExamType = String(
+    data?.examType ||
+      contextConfig?.examType ||
+      data?.loaiKiemTra ||
+      contextConfig?.loaiKiemTra ||
+      ""
+  ).trim();
+
+  const examTypeMap = {
+    "knowledge-arena": "knowledge-arena",
+    knowledgeArena: "knowledge-arena",
+    dautruong: "knowledge-arena",
+    dauTruong: "knowledge-arena",
+    dautruongtrithuc: "knowledge-arena",
+
+    "treasure-map": "treasure-map",
+    treasureMap: "treasure-map",
+    ditimkhobau: "treasure-map",
+  };
+
+  return examTypeMap[rawExamType] || rawExamType;
+};
+
 export default function TracNghiem_DauTruong() {
   const cachedCfg = useMemo(() => readCachedToolConfig(), []);
 
@@ -268,6 +296,12 @@ export default function TracNghiem_DauTruong() {
 
   const [configData, setConfigData] = useState(null);
   const [configOpen, setConfigOpen] = useState(false);
+
+  // Chuẩn hóa examType từ cấu hình Firestore hoặc ConfigContext
+  const examType = useMemo(
+    () => normalizeExamType(configData || {}, config || {}),
+    [configData, config]
+  );
 
   const [duration, setDuration] = useState(initialSec);
 
@@ -477,6 +511,12 @@ export default function TracNghiem_DauTruong() {
   const saveDauTruongResult = async (finalScoreValue = 0) => {
     if (hasSavedGameResultRef.current) return;
 
+    // Chỉ lưu kết quả khi đúng loại Đấu trường kiến thức
+    if (examType !== "knowledge-arena") {
+
+      return;
+    }
+
     // Chỉ lưu khi chơi ở chế độ đánh giá
     if (
       playMode !== "assessment" ||
@@ -485,6 +525,13 @@ export default function TracNghiem_DauTruong() {
       !selectedWeek ||
       !activeQuestions.length
     ) {
+      return;
+    }
+
+    const weekNumber = Number(selectedWeek);
+
+    if (!weekNumber) {
+      console.error("Không xác định được tuần học!");
       return;
     }
 
@@ -504,12 +551,6 @@ export default function TracNghiem_DauTruong() {
 
       const subjectKey =
         subjectName === "Công nghệ" ? "CongNghe" : "TinHoc";
-
-      const weekNumber = Number(selectedWeek);
-
-      if (!weekNumber) {
-        throw new Error("Không xác định được tuần học!");
-      }
 
       // Tổng điểm tối đa của bài
       const maxScore = activeQuestions.reduce(
@@ -552,7 +593,7 @@ export default function TracNghiem_DauTruong() {
       );
 
       const weekData = {
-        DT_diem: phanTram,
+        DT_diem: finalScoreValue,
         DT_status: resultText,
         thoiGianLamBai: durationStr,
         ngayLam,
@@ -570,7 +611,6 @@ export default function TracNghiem_DauTruong() {
         { merge: true }
       );
 
-      console.log("Đã lưu kết quả Đấu trường kiến thức:", weekData);
     } catch (error) {
       console.error("Lỗi lưu kết quả Đấu trường kiến thức:", error);
 
@@ -720,7 +760,6 @@ export default function TracNghiem_DauTruong() {
   };
 
   // ================= TỰ ĐỘNG NỘP BÀI KHI HẾT GIỜ =================
-  // ================= TỰ ĐỘNG NỘP BÀI KHI HẾT GIỜ =================
   const autoSubmit = useCallback(() => {
     if (isSubmittingRef.current || submitted) return;
 
@@ -802,42 +841,79 @@ export default function TracNghiem_DauTruong() {
       try {
         setLoading(true);
         setProgress(10);
+        setQuestions([]);
+        setAnswers({});
+        setCheckedQuestions({});
+        setCurrentIndex(0);
+        setScore(0);
+        setSubmitted(false);
+        setStarted(false);
 
-        const className = String(studentInfo.className || "").trim();
+        // ================= XÁC ĐỊNH LỚP HỌC =================
+        const className = String(
+          studentInfo.className || ""
+        ).trim();
 
         if (!className) {
           throw new Error("Không xác định được lớp học!");
         }
 
-        const week = studentInfo.selectedWeek;
+        // Lớp 4.1 -> khối 4
+        // Lớp 5.2 -> khối 5
+        const grade = className.split(".")[0].trim();
+
+        if (!grade) {
+          throw new Error("Không xác định được khối lớp!");
+        }
+
+        // ================= XÁC ĐỊNH TUẦN =================
+        const week = String(
+          studentInfo.selectedWeek || ""
+        ).trim();
 
         if (!week) {
           throw new Error("Không xác định được tuần học!");
         }
 
-        const subject = mon || "Tin học";
+        // ================= XÁC ĐỊNH MÔN HỌC =================
+        const subject = String(mon || "Tin học").trim();
 
-        // Giữ nguyên tên lớp đầy đủ, ví dụ: 4.1
-        // Khớp với cách saveAllQuestions lưu vào collection DAUTRUONG.
-        const docId = `quiz_${className}_${subject}_${week}`;
+        // ================= TẠO DOCUMENT ID =================
+        // Ví dụ:
+        // DAUTRUONG/quiz_Lớp 4_Tin học_12
+        // DAUTRUONG/quiz_Lớp 5_Tin học_13
 
-        const [configSnap, arenaToolSnap, docSnap] = await Promise.all([
-          getDoc(doc(db, "CONFIG", "config")),
-          getDoc(doc(db, "TOOLS", "DAU_TRUONG")),
-          getDoc(doc(db, "DAUTRUONG", docId)),
-        ]);
+        const docId = `quiz_Lớp ${grade}_${subject}_${week}`;
+
+        const collectionName = "DAUTRUONG";
+
+        setProgress(20);
+
+        // ================= TẢI CẤU HÌNH VÀ ĐỀ =================
+        const [configSnap, arenaToolSnap, docSnap] =
+          await Promise.all([
+            getDoc(doc(db, "CONFIG", "config")),
+            getDoc(doc(db, "TOOLS", "DAU_TRUONG")),
+            getDoc(doc(db, collectionName, docId)),
+          ]);
 
         if (cancelled) return;
 
         setProgress(55);
 
+        // ================= CẤU HÌNH CHUNG =================
         if (configSnap.exists()) {
           const configDataFirestore = configSnap.data() || {};
 
           setConfigData(configDataFirestore);
-          setChoXemDapAn(configDataFirestore.choXemDapAn ?? false);
+
+          setChoXemDapAn(
+            configDataFirestore.choXemDapAn ?? false
+          );
+
         }
 
+        // ================= CẤU HÌNH ĐẤU TRƯỜNG =================
         if (arenaToolSnap.exists()) {
           const toolArenaData = arenaToolSnap.data() || {};
 
@@ -854,12 +930,19 @@ export default function TracNghiem_DauTruong() {
           const rawLimit = toolArenaData.questionLimit;
 
           const resolvedLimit =
-            rawLimit === "all" || rawLimit === "" || rawLimit == null
+            rawLimit === "all" ||
+            rawLimit === "" ||
+            rawLimit == null
               ? "all"
-              : Math.max(1, Math.floor(Number(rawLimit) || 1));
+              : Math.max(
+                  1,
+                  Math.floor(Number(rawLimit) || 1)
+                );
 
-          // Lấy chế độ chơi trực tiếp từ TOOLS/DAU_TRUONG
-          setPlayMode(toolArenaData.playMode || "practice");
+          // Chế độ chơi
+          setPlayMode(
+            toolArenaData.playMode || "practice"
+          );
 
           setDuration(resolvedDuration);
           setQuestionTimeLeft(resolvedDuration);
@@ -873,26 +956,46 @@ export default function TracNghiem_DauTruong() {
           });
         }
 
+        // ================= KIỂM TRA ĐỀ =================
         if (!docSnap.exists()) {
           throw new Error(
-            `❌ Không tìm thấy đề Đấu trường - ${subject} - Tuần ${week}`
+            `Không tìm thấy đề Đấu trường: ${docId}`
           );
         }
 
+        setProgress(75);
+
+        // ================= LẤY DỮ LIỆU ĐỀ =================
         const data = docSnap.data();
 
         setRawQuizData(data);
-        setQuizClass(data.lop || data.class || classLabel);
-        setHocKi(data.hocKy || data.semester || "");
-        setMonHoc(data.mon || data.subject || subject);
 
-        setLessonName(
-          stripHtml(data.lessonName || data.tenBai) || "Thử thách kiến thức"
+        // ================= CẬP NHẬT THÔNG TIN ĐỀ =================
+        setQuizClass(
+          data.lop || data.class || className
         );
 
-        window.currentHocKi = data.hocKy || data.semester || "";
-        window.currentMonHoc = data.mon || data.subject || subject;
+        setHocKi(
+          data.hocKy || data.semester || ""
+        );
 
+        setMonHoc(
+          data.mon || data.subject || subject
+        );
+
+        setLessonName(
+          stripHtml(
+            data.lessonName || data.tenBai || ""
+          ) || "Thử thách kiến thức"
+        );
+
+        window.currentHocKi =
+          data.hocKy || data.semester || "";
+
+        window.currentMonHoc =
+          data.mon || data.subject || subject;
+
+        // ================= XỬ LÝ CÂU HỎI =================
         processQuestions({
           data,
           buildRuntimeQuestions,
@@ -903,6 +1006,11 @@ export default function TracNghiem_DauTruong() {
         });
       } catch (err) {
         if (cancelled) return;
+
+        console.error(
+          "❌ Lỗi tải đề Đấu trường kiến thức:",
+          err
+        );
 
         setQuestions([]);
 
@@ -1045,7 +1153,14 @@ export default function TracNghiem_DauTruong() {
     if (!started || submitted || loading || totalQuestions <= 0) return;
 
     setQuestionTimeLeft(Math.max(1, Number(duration) || 30));
-  }, [currentIndex, duration, started, submitted, loading, totalQuestions]);
+  }, [
+    currentIndex,
+    duration,
+    started,
+    submitted,
+    loading,
+    totalQuestions,
+  ]);
 
   // Đếm lùi thời gian mỗi câu
   useEffect(() => {
@@ -1129,7 +1244,9 @@ export default function TracNghiem_DauTruong() {
     const idx = Number(optionIndex);
 
     setAnswers((prev) => {
-      const current = Array.isArray(prev[questionId]) ? prev[questionId] : [];
+      const current = Array.isArray(prev[questionId])
+        ? prev[questionId]
+        : [];
 
       const next = checked
         ? Array.from(new Set([...current, idx]))

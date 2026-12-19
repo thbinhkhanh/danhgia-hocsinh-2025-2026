@@ -21,6 +21,12 @@ const StatusResultDialogGV = ({
   // 🔥 FIX GỐC: KHÔNG TOUPPERCASE
   const studentName = (doneStudent?.hoVaTen || "Học sinh").normalize("NFC");
 
+  const examType = String(
+    config?.loaiKiemTra || config?.examType || ""
+  )
+    .trim()
+    .toLowerCase();
+
   return (
     <Dialog
       open={open}
@@ -179,11 +185,11 @@ const StatusResultDialogGV = ({
                 }}
               >
                 {choXemDiem
-                  ? config?.baiTapTuan
+                  ? examType === "baitaptuan"
                     ? convertPercentToScore(doneStudent?.diemTN)
-                    : config?.kiemTraDinhKi
+                    : examType === "ktdk"
                     ? doneStudent?.diemTN ?? "0"
-                    : ""
+                    : doneStudent?.diemTN ?? ""
                   : "\u200B"}
               </Typography>
             </Box>

@@ -300,8 +300,6 @@ export default function PhieuDanhGiaGIaoDuc() {
       return;
     }
 
-    console.log("Tùy chọn in nhận được:", options);
-
     printPhieuDanhGia(
       students,
       selectedClass,

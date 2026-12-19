@@ -1,4 +1,3 @@
-
 import React, {
   createContext,
   useState,
@@ -16,72 +15,26 @@ import { db } from "../firebase";
 
 export const ConfigContext = createContext();
 
-/* ================= CHUẨN HÓA LOẠI ĐỀ ================= */
+/* ================= CHUẨN HÓA EXAM TYPE ================= */
 
-const ACTIVITY_ALIASES = {
-  kiemtrabaicu: "kiemtrabaicu",
-  kiemTraBaiCu: "kiemtrabaicu",
-
-  phieuhoctap: "phieuhoctap",
-  phieuHocTap: "phieuhoctap",
-
-  baitap: "baitap",
-  baiTapTuan: "baitap",
-
-  danhgia: "danhgia",
-  danhGiaTuan: "danhgia",
-
-  kiemtra: "kiemtra",
-  kiemTraDinhKi: "kiemtra",
-
-  ontap: "ontap",
-  onTap: "ontap",
-
-  "treasure-map": "treasure-map",
-  diTimKhoBau: "treasure-map",
-
-  "knowledge-arena": "knowledge-arena",
-  dauTruongTriThuc: "knowledge-arena",
-};
-
-const VALID_ACTIVITY_CODES = [
+// Mỗi hoạt động chỉ sử dụng một giá trị duy nhất.
+const VALID_EXAM_TYPES = [
+  "phieuhoc",
+  "baitaptuan",
   "kiemtrabaicu",
-  "phieuhoctap",
-  "baitap",
-  "danhgia",
-  "kiemtra",
   "ontap",
-  "treasure-map",
-  "knowledge-arena",
+  "ktdk",
+  "khobau",
+  "dautruong",
+  "danhgiatuan",
 ];
 
-const normalizeActivityCode = (value) => {
-  if (!value) return "";
-
-  const normalized = ACTIVITY_ALIASES[value] || value;
-
-  return VALID_ACTIVITY_CODES.includes(normalized)
-    ? normalized
-    : "";
+const normalizeExamType = (value) => {
+  return VALID_EXAM_TYPES.includes(value) ? value : "";
 };
 
-const getActivityFromConfig = (data = {}) => {
-  const directValue =
-    normalizeActivityCode(data.loaiKiemTra) ||
-    normalizeActivityCode(data.examType);
-
-  if (directValue) return directValue;
-
-  if (data.kiemTraBaiCu) return "kiemtrabaicu";
-  if (data.phieuHocTap) return "phieuhoctap";
-  if (data.baiTapTuan) return "baitap";
-  if (data.danhGiaTuan) return "danhgia";
-  if (data.kiemTraDinhKi) return "kiemtra";
-  if (data.onTap) return "ontap";
-  if (data.diTimKhoBau) return "treasure-map";
-  if (data.dauTruongTriThuc) return "knowledge-arena";
-
-  return "kiemtra";
+const getExamTypeFromConfig = (data = {}) => {
+  return normalizeExamType(data.examType) || "ktdk";
 };
 
 /* ================= CẤU HÌNH MẶC ĐỊNH ================= */
@@ -94,17 +47,7 @@ const defaultConfig = {
   namHoc: "2026-2027",
   lop: "",
 
-  kiemTraDinhKi: false,
-  baiTapTuan: false,
-  danhGiaTuan: false,
-  phieuHocTap: false,
-  kiemTraBaiCu: false,
-  onTap: false,
-  diTimKhoBau: false,
-  dauTruongTriThuc: false,
-
-  examType: "kiemtra",
-  loaiKiemTra: "kiemtra",
+  examType: "ktdk",
 
   giaoDien: "dang_nhap",
 
@@ -115,22 +58,11 @@ const defaultConfig = {
   hienThiTenGanDay: false,
   khoaHeThong: false,
 
-  de: "A",
-  deTracNghiem: "",
   deTuan: 1,
   tenDe: "",
-  tracNghiem: false,
 
   th_tuan_from: 1,
   th_tuan_to: 9,
-
-  pass: "",
-
-  knowledgeArenaConfig: {
-    duration: 20,
-    pointsPerQuestion: 10,
-    questionLimit: 5,
-  },
 };
 
 /* ================= CONFIG PROVIDER ================= */
@@ -151,15 +83,25 @@ export const ConfigProvider = ({ children }) => {
 
         const data = snapshot.data();
 
-        const activityCode = getActivityFromConfig(data);
+        const examType = getExamTypeFromConfig(data);
 
         const normalizedConfig = {
           ...defaultConfig,
           ...data,
 
-          examType: activityCode,
-          loaiKiemTra: activityCode,
+          examType,
         };
+
+        // Không tiếp tục sử dụng loaiKiemTra - Loại bỏ các dạng cũ
+        delete normalizedConfig.loaiKiemTra;
+        delete normalizedConfig.kiemTraDinhKi;
+        delete normalizedConfig.baiTapTuan;
+        delete normalizedConfig.danhGiaTuan;
+        delete normalizedConfig.phieuHocTap;
+        delete normalizedConfig.kiemTraBaiCu;
+        delete normalizedConfig.onTap;
+        delete normalizedConfig.diTimKhoBau;
+        delete normalizedConfig.dauTruongTriThuc;
 
         setConfig((prev) => {
           const nextConfig = {
@@ -208,29 +150,27 @@ export const ConfigProvider = ({ children }) => {
         ...newValues,
       };
 
-      // Đồng bộ mã loại đề
-      const hasLoaiKiemTra =
-        Object.prototype.hasOwnProperty.call(
-          filtered,
-          "loaiKiemTra"
-        );
-
-      const hasExamType =
+      // Chỉ sử dụng một trường examType
+      if (
         Object.prototype.hasOwnProperty.call(
           filtered,
           "examType"
-        );
-
-      if (hasLoaiKiemTra || hasExamType) {
-        const activityCode = normalizeActivityCode(
-          hasLoaiKiemTra
-            ? filtered.loaiKiemTra
-            : filtered.examType
-        ) || "kiemtra";
-
-        filtered.loaiKiemTra = activityCode;
-        filtered.examType = activityCode;
+        )
+      ) {
+        filtered.examType =
+          normalizeExamType(filtered.examType) || "ktdk";
       }
+
+      // Không lưu loaiKiemTra và các cờ hoạt động cũ
+      delete filtered.loaiKiemTra;
+      delete filtered.kiemTraDinhKi;
+      delete filtered.baiTapTuan;
+      delete filtered.danhGiaTuan;
+      delete filtered.phieuHocTap;
+      delete filtered.kiemTraBaiCu;
+      delete filtered.onTap;
+      delete filtered.diTimKhoBau;
+      delete filtered.dauTruongTriThuc;
 
       const newConfig = {
         ...config,

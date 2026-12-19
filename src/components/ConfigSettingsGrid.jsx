@@ -1,6 +1,9 @@
+
 import React from "react";
+
 import {
   Box,
+  Button,
   Checkbox,
   Divider,
   FormControl,
@@ -14,12 +17,17 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+
+// ================= ICONS =================
 import TuneIcon from "@mui/icons-material/Tune";
 import SettingsIcon from "@mui/icons-material/Settings";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import ExploreIcon from "@mui/icons-material/Explore";
+import StorageIcon from "@mui/icons-material/Storage";
+import BackupIcon from "@mui/icons-material/Backup";
+import RestoreIcon from "@mui/icons-material/Restore";
 
 const ConfigSettingsGrid = ({
   selectedSemester,
@@ -35,9 +43,39 @@ const ConfigSettingsGrid = ({
   handleWeekChange,
   timeInput,
   handleTimeLimitChange,
-  config,
+  config = {},
   updateFirestoreAndContext,
+  examType,
+  handleExamTypeChange,
+  setActivePage,
 }) => {
+  // ================= LOẠI ĐÁNH GIÁ =================
+  const currentExamType =
+    examType ||
+    config.examType ||
+    (config.diTimKhoBau ? "khobau" : "") ||
+    (config.dauTruongTriThuc ? "dautruong" : "") ||
+    (config.phieuHocTap ? "phieuhoc" : "") ||
+    (config.kiemTraBaiCu ? "kiemtrabaicu" : "") ||
+    (config.baiTapTuan ? "baitaptuan" : "") ||
+    (config.danhGiaTuan ? "danhgiatuan" : "") ||
+    (config.kiemTraDinhKi ? "ktdk" : "") ||
+    (config.onTap ? "ontap" : "");
+
+  const isTreasure = currentExamType === "khobau";
+  const isArena = currentExamType === "dautruong";
+  const isWorksheet = currentExamType === "phieuhoc";
+
+  const handleActivityChange = (event) => {
+    const newType = event.target.value;
+
+    if (handleExamTypeChange) {
+      handleExamTypeChange(newType);
+    } else {
+      updateFirestoreAndContext("examType", newType);
+    }
+  };
+
   return (
     <Box
       sx={{
@@ -560,6 +598,7 @@ const ConfigSettingsGrid = ({
               >
                 Loại đánh giá
               </Typography>
+
               <Typography
                 sx={{ fontSize: 11, color: "#8a9bb0", mt: 0.2 }}
               >
@@ -595,98 +634,36 @@ const ConfigSettingsGrid = ({
                 lineHeight: 1.5,
               },
             }}
-            value={
-              config.diTimKhoBau ||
-              config.examType === "treasure-map" ||
-              config.loaiKiemTra === "treasure-map"
-                ? "diTimKhoBau"
-                : config.dauTruongTriThuc ||
-                  config.examType === "knowledge-arena" ||
-                  config.loaiKiemTra === "knowledge-arena"
-                ? "dauTruongTriThuc"
-                : config.danhGiaTuan
-                ? "danhGiaTuan"
-                : config.phieuHocTap
-                ? "phieuHocTap"
-                : config.kiemTraBaiCu
-                ? "kiemTraBaiCu"
-                : config.baiTapTuan
-                ? "baiTapTuan"
-                : config.kiemTraDinhKi
-                ? "kiemTraDinhKi"
-                : config.onTap ||
-                  config.examType === "ontap" ||
-                  config.loaiKiemTra === "ontap"
-                ? "onTap"
-                : ""
-            }
-            onChange={async (e) => {
-              const v = e.target.value;
-
-              const activityCode =
-                v === "danhGiaTuan"
-                  ? "danhgia"
-                  : v === "phieuHocTap"
-                  ? "phieuhoctap"
-                  : v === "kiemTraBaiCu"
-                  ? "kiemtrabaicu"
-                  : v === "baiTapTuan"
-                  ? "baitap"
-                  : v === "kiemTraDinhKi"
-                  ? "kiemtra"
-                  : v === "onTap"
-                  ? "ontap"
-                  : v === "diTimKhoBau"
-                  ? "treasure-map"
-                  : v === "dauTruongTriThuc"
-                  ? "knowledge-arena"
-                  : "";
-
-              const newConfig = {
-                danhGiaTuan: v === "danhGiaTuan",
-                phieuHocTap: v === "phieuHocTap",
-                kiemTraBaiCu: v === "kiemTraBaiCu",
-                baiTapTuan: v === "baiTapTuan",
-                kiemTraDinhKi: v === "kiemTraDinhKi",
-                onTap: v === "onTap",
-
-                diTimKhoBau: v === "diTimKhoBau",
-                dauTruongTriThuc: v === "dauTruongTriThuc",
-
-                examType: activityCode,
-                loaiKiemTra: activityCode,
-              };
-
-              await updateFirestoreAndContext(null, newConfig);
-            }}
+            value={currentExamType}
+            onChange={handleActivityChange}
           >
-            {/* CÁC LOẠI ĐÁNH GIÁ HIỆN CÓ */}
+            {/* CÁC LOẠI ĐÁNH GIÁ */}
             <FormControlLabel
-              value="kiemTraBaiCu"
+              value="kiemtrabaicu"
               control={<Radio size="small" />}
               label="Kiểm tra bài cũ"
             />
 
             <FormControlLabel
-              value="baiTapTuan"
+              value="baitaptuan"
               control={<Radio size="small" />}
               label="Bài tập tuần"
             />
 
             <FormControlLabel
-              value="danhGiaTuan"
+              value="danhgiatuan"
               control={<Radio size="small" />}
               label="Đánh giá tuần"
             />
 
             <FormControlLabel
-              value="kiemTraDinhKi"
+              value="ktdk"
               control={<Radio size="small" />}
               label="Kiểm tra định kì"
             />
 
             <FormControlLabel
-              value="onTap"
+              value="ontap"
               control={<Radio size="small" />}
               label="Ôn tập"
             />
@@ -700,11 +677,11 @@ const ConfigSettingsGrid = ({
                 mb: 1,
                 borderRadius: "13px",
                 border: "1px solid",
-                borderColor: config.phieuHocTap ? "#8ed1b2" : "#e1f0e9",
-                background: config.phieuHocTap
+                borderColor: isWorksheet ? "#8ed1b2" : "#e1f0e9",
+                background: isWorksheet
                   ? "linear-gradient(110deg,#eafaf2,#f6fcf9)"
                   : "#fbfefd",
-                boxShadow: config.phieuHocTap
+                boxShadow: isWorksheet
                   ? "0 4px 14px rgba(26,135,84,.10)"
                   : "none",
                 transition: "all .2s ease",
@@ -715,7 +692,7 @@ const ConfigSettingsGrid = ({
               }}
             >
               <FormControlLabel
-                value="phieuHocTap"
+                value="phieuhoc"
                 control={
                   <Radio
                     size="small"
@@ -754,17 +731,6 @@ const ConfigSettingsGrid = ({
                       >
                         Phiếu học tập
                       </Typography>
-                      <Typography
-                        sx={{
-                          fontSize: 13.5,
-                          fontWeight: 500,
-                          color: "#40566f",
-                          lineHeight: 1.5,
-                          mt: 0.25,
-                        }}
-                      >
-                        Hoạt động luyện tập và củng cố kiến thức
-                      </Typography>
                     </Box>
                   </Stack>
                 }
@@ -785,24 +751,13 @@ const ConfigSettingsGrid = ({
                 mb: 1,
                 borderRadius: "13px",
                 border: "1px solid",
-                borderColor:
-                  config.diTimKhoBau ||
-                  config.examType === "treasure-map" ||
-                  config.loaiKiemTra === "treasure-map"
-                    ? "#91c5ff"
-                    : "#e1ebf7",
-                background:
-                  config.diTimKhoBau ||
-                  config.examType === "treasure-map" ||
-                  config.loaiKiemTra === "treasure-map"
-                    ? "linear-gradient(110deg,#eaf4ff,#f5faff)"
-                    : "#fbfdff",
-                boxShadow:
-                  config.diTimKhoBau ||
-                  config.examType === "treasure-map" ||
-                  config.loaiKiemTra === "treasure-map"
-                    ? "0 4px 14px rgba(25,118,210,.10)"
-                    : "none",
+                borderColor: isTreasure ? "#91c5ff" : "#e1ebf7",
+                background: isTreasure
+                  ? "linear-gradient(110deg,#eaf4ff,#f5faff)"
+                  : "#fbfdff",
+                boxShadow: isTreasure
+                  ? "0 4px 14px rgba(25,118,210,.10)"
+                  : "none",
                 transition: "all .2s ease",
                 "&:hover": {
                   borderColor: "#90bff0",
@@ -811,7 +766,7 @@ const ConfigSettingsGrid = ({
               }}
             >
               <FormControlLabel
-                value="diTimKhoBau"
+                value="khobau"
                 control={
                   <Radio
                     size="small"
@@ -850,17 +805,6 @@ const ConfigSettingsGrid = ({
                       >
                         Đi tìm kho báu
                       </Typography>
-                      <Typography
-                        sx={{
-                          fontSize: 13.5,
-                          fontWeight: 500,
-                          color: "#40566f",
-                          lineHeight: 1.5,
-                          mt: 0.25,
-                        }}
-                      >
-                        Hoạt động khám phá và chinh phục
-                      </Typography>
                     </Box>
                   </Stack>
                 }
@@ -876,50 +820,168 @@ const ConfigSettingsGrid = ({
 
             {/* ĐẤU TRƯỜNG TRI THỨC */}
             <Box
-              sx={{
-                p: 1.35,
-                borderRadius: "13px",
-                border: "1px solid",
-                borderColor:
-                  config.dauTruongTriThuc ||
-                  config.examType === "knowledge-arena" ||
-                  config.loaiKiemTra === "knowledge-arena"
-                    ? "#c5b4f5"
-                    : "#e8e2f7",
-                background:
-                  config.dauTruongTriThuc ||
-                  config.examType === "knowledge-arena" ||
-                  config.loaiKiemTra === "knowledge-arena"
+                sx={{
+                    p: 1.35,
+                    borderRadius: "13px",
+                    border: "1px solid",
+                    borderColor: isArena ? "#c5b4f5" : "#e8e2f7",
+                    background: isArena
                     ? "linear-gradient(110deg,#f1edff,#faf8ff)"
                     : "#fdfcff",
-                boxShadow:
-                  config.dauTruongTriThuc ||
-                  config.examType === "knowledge-arena" ||
-                  config.loaiKiemTra === "knowledge-arena"
+                    boxShadow: isArena
                     ? "0 4px 14px rgba(121,84,199,.10)"
                     : "none",
-                transition: "all .2s ease",
+                    transition: "all .2s ease",
+                    "&:hover": {
+                    borderColor: "#c5b4f5",
+                    background: "#f7f4ff",
+                    },
+                }}
+            >
+            <FormControlLabel
+                value="dautruong"
+                control={
+                <Radio
+                    size="small"
+                    sx={{
+                    color: "#7954c7",
+                    "&.Mui-checked": {
+                        color: "#7954c7",
+                    },
+                    }}
+                />
+                }
+                label={
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={1.2}
+                >
+                    <Box
+                    sx={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: "10px",
+                        bgcolor: "#eee8ff",
+                        color: "#7954c7",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                    }}
+                    >
+                    <FactCheckIcon sx={{ fontSize: 21 }} />
+                    </Box>
+
+                    <Box>
+                    <Typography
+                        sx={{
+                        fontSize: 13.5,
+                        fontWeight: 500,
+                        color: "#40566f",
+                        lineHeight: 1.5,
+                        }}
+                    >
+                        Đấu trường tri thức
+                    </Typography>
+                    </Box>
+                </Stack>
+                }
+                sx={{
+                m: 0,
+                width: "100%",
+                "& .MuiFormControlLabel-label": {
+                    flex: 1,
+                },
+                }}
+            />
+            </Box>
+          </RadioGroup>
+        </Box>
+
+        {/* ===== QUẢN TRỊ DỮ LIỆU ===== */}
+        <Box
+          sx={{
+            p: { xs: 1.7, sm: 2.2 },
+            border: "1px solid #e3ebf6",
+            borderRadius: "16px",
+            bgcolor: "#fff",
+            boxShadow: "0 4px 16px rgba(30,64,110,.045)",
+            transition: "box-shadow .2s ease",
+            "&:hover": {
+              boxShadow: "0 8px 24px rgba(30,64,110,.075)",
+            },
+          }}
+        >
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            sx={{ mb: 1.5 }}
+          >
+            <Box
+              sx={{
+                width: 32,
+                height: 32,
+                borderRadius: "10px",
+                bgcolor: "#eaf3ff",
+                color: "#1976d2",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <StorageIcon sx={{ fontSize: 19 }} />
+            </Box>
+
+            <Typography
+              fontWeight={800}
+              sx={{ color: "#183b65", fontSize: 15.5 }}
+            >
+              Quản trị dữ liệu
+            </Typography>
+          </Stack>
+
+          <Stack direction="row" spacing={1.5}>
+            <Button
+              fullWidth
+              variant="contained"
+              startIcon={<BackupIcon />}
+              onClick={() => setActivePage?.("backup")}
+              sx={{
+                height: 44,
+                textTransform: "none",
+                borderRadius: "11px",
+                fontWeight: 700,
+                fontSize: 13.5,
+                boxShadow: "0 4px 12px rgba(25,118,210,.18)",
+              }}
+            >
+              Sao lưu
+            </Button>
+
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<RestoreIcon />}
+              onClick={() => setActivePage?.("restore")}
+              sx={{
+                height: 44,
+                textTransform: "none",
+                borderRadius: "11px",
+                fontWeight: 700,
+                fontSize: 13.5,
+                borderColor: "#c7d7eb",
+                color: "#183b65",
                 "&:hover": {
-                  borderColor: "#c5b4f5",
-                  background: "#f7f4ff",
+                  borderColor: "#1976d2",
+                  background: "#f2f7ff",
                 },
               }}
             >
-              <FormControlLabel
-                value="dauTruongTriThuc"
-                control={
-                  <Radio
-                    size="small"
-                    sx={{
-                      color: "#7954c7",
-                      "&.Mui-checked": { color: "#7954c7" },
-                    }}
-                  />
-                }
-                label="Đấu trường tri thức"
-              />
-            </Box>
-          </RadioGroup>
+              Phục hồi
+            </Button>
+          </Stack>
         </Box>
       </Box>
     </Box>

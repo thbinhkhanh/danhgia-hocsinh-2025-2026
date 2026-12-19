@@ -107,27 +107,23 @@ export default function HocSinh() {
     setRecentStudents(updated);
   };
 
-  // ================= MỞ TRANG TRẮC NGHIỆM GAME =================
-
+  // ================= MỞ TRANG THEO examType =================
   const openExamGame = (student) => {
     const examType = String(config?.examType || "")
       .trim()
       .toLowerCase();
 
-    if (
-      examType !== "treasure-map" &&
-      examType !== "knowledge-arena"
-    ) {
-      return false;
-    }
+    const routeMap = {
+      phieuhoc: "/phieuhoctap",
+      khobau: "/tracnghiem-game",
+      dautruong: "/tracnghiem-dau-truong",
+    };
+
+    const targetPath = routeMap[examType];
+
+    if (!targetPath) return false;
 
     saveRecentStudent(student);
-
-    // Phân luồng theo examType
-    const targetPath =
-      examType === "knowledge-arena"
-        ? "/tracnghiem-dau-truong"
-        : "/tracnghiem-game";
 
     navigate(targetPath, {
       state: {
@@ -475,44 +471,68 @@ export default function HocSinh() {
 
   // ================= XÁC ĐỊNH CHẾ ĐỘ =================
   const getMode = (config) => {
-    if (config?.kiemTraDinhKi) return "ktdk";
-    if (config?.baiTapTuan) return "btt";
-    if (config?.danhGiaTuan) return "dgt";
-    if (config?.phieuHocTap) return "pht";
-    if (config?.kiemTraBaiCu) return "ktbc";
-    if (config?.onTap) return "ontap";
+    const examType = String(
+      config?.loaiKiemTra || config?.examType || ""
+    )
+      .trim()
+      .toLowerCase();
 
-    return "normal";
+    switch (examType) {
+      case "phieuhoc":
+        return "phieuhoc";
+
+      case "baitaptuan":
+        return "baitaptuan";
+
+      case "kiemtrabaicu":
+        return "kiemtrabaicu";
+
+      case "ontap":
+        return "ontap";
+
+      case "ktdk":
+        return "ktdk";
+
+      case "khobau":
+        return "khobau";
+
+      case "dautruong":
+        return "dautruong";
+
+      case "danhgiatuan":
+        return "danhgiatuan";
+
+      default:
+        return "normal";
+    }
   };
 
   // ================= TIÊU ĐỀ TRANG =================
   const getPageTitle = () => {
     const cfg = config || {};
-    const mode = String(getMode(cfg) || cfg.examType || "")
-      .trim()
-      .toLowerCase();
-
-    if (mode === "ditimkhobau" || cfg.diTimKhoBau) {
-      return cfg.tuan ? `ĐI TÌM KHO BÁU - TUẦN ${cfg.tuan}` : "ĐI TÌM KHO BÁU";
-    }
-
-    if (mode === "dautruongtrithuc" || cfg.dauTruongTriThuc) {
-      return cfg.tuan
-        ? `ĐẤU TRƯỜNG KIẾN THỨC - TUẦN ${cfg.tuan}`
-        : "ĐẤU TRƯỜNG KIẾN THỨC";
-    }
+    const mode = getMode(cfg);
 
     switch (mode) {
-      case "btt":
+      case "khobau":
+        return cfg.tuan
+          ? `ĐI TÌM KHO BÁU - TUẦN ${cfg.tuan}`
+          : "ĐI TÌM KHO BÁU";
+
+      case "dautruong":
+        return cfg.tuan
+          ? `ĐẤU TRƯỜNG KIẾN THỨC - TUẦN ${cfg.tuan}`
+          : "ĐẤU TRƯỜNG KIẾN THỨC";
+
+      case "baitaptuan":
         return `BÀI TẬP - TUẦN ${cfg.tuan || ""}`;
 
-      case "dgt":
+      case "danhgiatuan":
         return `TỰ ĐÁNH GIÁ - TUẦN ${cfg.tuan || ""}`;
 
-      case "pht":
+      case "phieuhoc":
         return `PHIẾU HỌC TẬP - TUẦN ${cfg.tuan || ""}`;
 
-      case "ktbc":
+      case "kiemtrabaicu":
         return `KIỂM TRA BÀI CŨ - TUẦN ${cfg.tuan || ""}`;
 
       case "ontap":

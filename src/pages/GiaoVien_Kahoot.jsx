@@ -1,4 +1,6 @@
+
 import React, { useState, useEffect, useContext, useRef } from "react";
+
 import {
   Box,
   Typography,
@@ -14,21 +16,33 @@ import {
   Switch,
   FormControlLabel,
 } from "@mui/material";
+
 import { useNavigate } from "react-router-dom";
 import CloseIcon from "@mui/icons-material/Close";
+
 import { db } from "../firebase";
 import { StudentContext } from "../context/StudentContext";
 import { ConfigContext } from "../context/ConfigContext";
 import { useSelectedClass } from "../context/SelectedClassContext";
 
-import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteField, onSnapshot, FieldPath } from "firebase/firestore";
+import {
+  doc,
+  getDocs,
+  collection,
+  setDoc,
+  updateDoc,
+  deleteField,
+  onSnapshot,
+} from "firebase/firestore";
 
 import Draggable from "react-draggable";
 import { useTheme, useMediaQuery } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
+
 import DanhGiaGVDialog from "../dialog/DanhGiaGVDialog";
 import StatusResultDialogGV from "../dialog/StatusResultDialogGV";
 import ConfirmDeleteCoreDialog from "../dialog/ConfirmDeleteCoreDialog";
+
 import GiaoVien_Kahoot_Rank from "./GiaoVien_Kahoot_Rank";
 import GiaoVien_Kahoot_ShowFull from "./GiaoVien_Kahoot_ShowFull";
 import ThongKe_XepHang from "./ThongKe_XepHang";
@@ -37,40 +51,38 @@ import ThongKe_XepHang from "./ThongKe_XepHang";
 export default function GiaoVien_Kahoot() {
   const navigate = useNavigate();
 
-
   const { studentData, setStudentData } = useContext(StudentContext);
-
   const { config, setConfig } = useContext(ConfigContext);
-
-  // 🔹 Dùng chung danh sách lớp từ SelectedClassContext
   const { classes } = useSelectedClass();
 
   const namHocKey =
     (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
-  // Local state
-  const [students, setStudents] = useState([]);
+  // ================= STATE =================
 
+  const [students, setStudents] = useState([]);
   const [studentStatus, setStudentStatus] = useState({});
-  const [studentScores, setStudentScores] = useState({}); // 👈 thêm dòng này
-  
+  const [studentScores, setStudentScores] = useState({});
+
   const [expandedStudent, setExpandedStudent] = useState(null);
-  const [selectedForDanhGia, setSelectedForDanhGia] = useState(null); 
+  const [selectedForDanhGia, setSelectedForDanhGia] = useState(null);
 
   const [studentForDanhGia, setStudentForDanhGia] = useState(null);
   const [studentForTracNghiem, setStudentForTracNghiem] = useState(null);
+
   const [saving, setSaving] = useState(false);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmData, setConfirmData] = useState(null);
 
-  // ref cho dialog draggable
   const dialogNodeRef = useRef(null);
+
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [recentStudents, setRecentStudents] = useState([]);
   const [showRanking, setShowRanking] = useState(true);
+
   const selectedClass = config?.lop;
 
   const [doneStudent, setDoneStudent] = useState(null);
@@ -78,8 +90,13 @@ export default function GiaoVien_Kahoot() {
   const [openRandomDialog, setOpenRandomDialog] = useState(false);
   const [openTimerDialog, setOpenTimerDialog] = useState(false);
 
+   const examType = config?.loaiKiemTra || config?.examType || "";
+
+  // ================= PAPER COMPONENT =================
+
   function PaperComponent(props) {
     if (isMobile) return <Paper {...props} />;
+
     return (
       <Draggable
         nodeRef={dialogNodeRef}
@@ -91,48 +108,66 @@ export default function GiaoVien_Kahoot() {
     );
   }
 
-  // Hàm gộp cập nhật config + Firestore
+  // ================= CẬP NHẬT CONFIG =================
+
   const updateConfig = async (field, value) => {
     const newConfig = { ...config, [field]: value };
-    setConfig(newConfig); // cập nhật React context
+
+    setConfig(newConfig);
+
     try {
-      await setDoc(doc(db, "CONFIG", "config"), { [field]: value }, { merge: true });
+      await setDoc(
+        doc(db, "CONFIG", "config"),
+        { [field]: value },
+        { merge: true }
+      );
     } catch (err) {
       console.error(`❌ Lỗi cập nhật ${field}:`, err);
     }
   };
 
+  // ================= HỌC SINH GẦN ĐÂY =================
+
   useEffect(() => {
-    if (!config.lop) return;
+    if (!config?.lop) return;
 
     const key = `recentGV_${config.lop}`;
     const stored = JSON.parse(localStorage.getItem(key) || "[]");
 
     setRecentStudents(stored);
-  }, [config.lop]);
+  }, [config?.lop]);
 
   const saveRecentStudent = (student) => {
-    if (!config.lop) return;
+    if (!config?.lop) return;
 
     const key = `recentGV_${config.lop}`;
 
-    setRecentStudents(prev => {
+    setRecentStudents((prev) => {
       const updated = [
         student,
-        ...prev.filter(s => s.maDinhDanh !== student.maDinhDanh),
+        ...prev.filter(
+          (s) => s.maDinhDanh !== student.maDinhDanh
+        ),
       ].slice(0, 10);
 
       localStorage.setItem(key, JSON.stringify(updated));
+
       return updated;
     });
   };
 
-  // Lấy danh sách học sinh khi đổi lớp
-  useEffect(() => {
-    const selectedClass = config.lop;
-    if (!selectedClass) return;
+  // ================= LẤY DANH SÁCH HỌC SINH =================
 
-    const cached = studentData[selectedClass];
+  useEffect(() => {
+    const selectedClass = config?.lop;
+
+    if (!selectedClass) {
+      setStudents([]);
+      return;
+    }
+
+    const cached = studentData?.[selectedClass];
+
     if (cached?.length > 0) {
       setStudents(cached);
       return;
@@ -142,9 +177,13 @@ export default function GiaoVien_Kahoot() {
       try {
         const classKey = selectedClass.replace(/\./g, "_");
 
-        // DATA_2025_2026 / 4_1 / HOCSINH
         const snapshot = await getDocs(
-          collection(db, `DATA_${namHocKey}`, classKey, "HOCSINH")
+          collection(
+            db,
+            `DATA_${namHocKey}`,
+            classKey,
+            "HOCSINH"
+          )
         );
 
         const list = snapshot.docs
@@ -166,17 +205,17 @@ export default function GiaoVien_Kahoot() {
                 "vi"
               )
           )
-          .map((s, i) => ({
-            ...s,
-            stt: i + 1,
+          .map((student, index) => ({
+            ...student,
+            stt: index + 1,
           }));
 
         setStudents(list);
+
         setStudentData((prev) => ({
           ...prev,
           [selectedClass]: list,
         }));
-
       } catch (err) {
         console.error("❌ Lỗi lấy học sinh:", err);
         setStudents([]);
@@ -184,67 +223,124 @@ export default function GiaoVien_Kahoot() {
     };
 
     fetchStudents();
-  }, [config.lop]);
+  }, [config?.lop, namHocKey]);
+
+  // ================= MAP HỌC KỲ =================
+
+  const mapHocKyToDocKey = (hocKy) => {
+    const map = {
+      "Giữa kỳ I": "GKI",
+      "Cuối kỳ I": "CKI",
+      "Giữa kỳ II": "GKII",
+      "Cuối năm": "CN",
+    };
+
+    return map[hocKy] || null;
+  };
+
+  // ================= QUY ĐỔI ĐIỂM =================
 
   const convertPercentToScore = (percent) => {
     if (percent === undefined || percent === null) return "?";
 
-    const raw = percent / 10;
+    const raw = Number(percent) / 10;
     const decimal = raw % 1;
 
-    let rounded;
-    if (decimal < 0.25) rounded = Math.floor(raw);
-    else if (decimal < 0.75) rounded = Math.floor(raw) + 0.5;
-    else rounded = Math.ceil(raw);
+    if (decimal < 0.25) return Math.floor(raw);
+    if (decimal < 0.75) return Math.floor(raw) + 0.5;
 
-    return rounded;
+    return Math.ceil(raw);
   };
 
-  // Lắng nghe realtime trạng thái và điểm học sinh
-  useEffect(() => {
-    const {
-      lop,
-      tuan,
-      mon,
-      kiemTraDinhKi,
-      hocKy,
-      baiTapTuan,
-      phieuHocTap,
-      kiemTraBaiCu,
-      examType,
-    } = config;
+  // ================= LẮNG NGHE ĐIỂM VÀ TRẠNG THÁI =================
 
-    // Nhận diện chế độ Kiểm tra bài cũ
-    const currentMode = getMode(config);
-    const isKiemTraBaiCu = currentMode === "kiemtrabaicu";
+  
+useEffect(() => {
+  const {
+    lop,
+    tuan,
+    mon,
+    hocKy,
+  } = config || {};
 
-    if (!lop || !mon) return;
-    if (
-      ["pht", "btt", "kiemtrabaicu", "dgt"].includes(currentMode) &&
-      !tuan
-    ) {
-      return;
+  const currentExamType = examType;
+
+  if (!lop || !mon || !currentExamType) {
+    setStudentStatus({});
+    setStudentScores({});
+    return;
+  }
+
+  // Các dạng bài theo tuần
+  if (
+    [
+      "phieuhoc",
+      "kiemtrabaicu",
+      "baitaptuan",
+      "danhgiatuan",
+      "khobau",
+      "dautruong",
+    ].includes(currentExamType) &&
+    !tuan
+  ) {
+    setStudentStatus({});
+    setStudentScores({});
+    return;
+  }
+
+  // Các dạng bài theo học kỳ
+  if (
+    ["ktdk", "ontap"].includes(currentExamType) &&
+    !hocKy
+  ) {
+    setStudentStatus({});
+    setStudentScores({});
+    return;
+  }
+
+  const classKey = lop.replace(/\./g, "_");
+
+  const subjectKey =
+    mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+  const hocKyCode = mapHocKyToDocKey(hocKy);
+
+  if (
+    ["ktdk", "ontap"].includes(currentExamType) &&
+    !hocKyCode
+  ) {
+    setStudentStatus({});
+    setStudentScores({});
+    return;
+  }
+
+  const classRef = collection(
+    db,
+    `DATA_${namHocKey}`,
+    classKey,
+    "HOCSINH"
+  );
+
+  // Quy đổi điểm giống TongHopKQ.jsx
+  const toScale10 = (val) => {
+    if (val === "" || val === null || val === undefined) {
+      return null;
     }
 
-    if (currentMode === "ktdk" && !hocKy) {
-      return;
+    const num = Number(val);
+
+    if (!Number.isFinite(num)) {
+      return null;
     }
 
-    const classKey = lop.replace(/\./g, "_");
+    const score = num > 10 ? num / 10 : num;
 
-    const subjectKey =
-      mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+    return Math.round(score * 2) / 2;
+  };
 
-    const collectionName = `DATA_${namHocKey}`;
-
-    const classRef = collection(
-      db,
-      collectionName,
-      classKey,
-      "HOCSINH"
-    );
-
-    const unsubscribe = onSnapshot(classRef, (snapshot) => {
+  const unsubscribe = onSnapshot(
+    classRef,
+    (snapshot) => {
       const updatedStatus = {};
       const scores = {};
 
@@ -253,75 +349,159 @@ export default function GiaoVien_Kahoot() {
         const studentInfo = docSnap.data();
 
         let status = "";
+        let diem = null;
 
         // 1. PHIẾU HỌC TẬP
-        if (currentMode === "pht") {
-          const phtData =
-            studentInfo?.[subjectKey]?.pht?.[`tuan_${tuan}`] || {};
+        if (currentExamType === "phieuhoc") {
+          const data =
+            studentInfo?.[subjectKey]?.phieuhoc?.[`tuan_${tuan}`] || {};
+
+          diem = toScale10(data.diem ?? data.TN_diem);
 
           scores[studentId] = {
-            TN_diem: phtData.diem ?? null,
-            diem: phtData.diem ?? null,
-            thoiGianLamBai: phtData.thoiGianLamBai ?? null,
+            TN_diem: diem,
+            diem,
+            TN_status: data.TN_status || "",
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+            ngayLam: data.ngayLam || "",
           };
+
+          status = data.TN_status || "";
         }
 
         // 2. BÀI TẬP TUẦN
-        else if (currentMode === "btt") {
-          const bttData =
+        else if (currentExamType === "baitaptuan") {
+          const data =
             studentInfo?.[subjectKey]?.dgtx?.[`tuan_${tuan}`] || {};
 
+          diem = toScale10(data.TN_diem ?? data.diem);
+
           scores[studentId] = {
-            TN_diem: bttData.TN_diem ?? null,
-            TN_status: bttData.TN_status || "",
-            thoiGianLamBai: bttData.thoiGianLamBai ?? null,
+            TN_diem: diem,
+            TN_status: data.TN_status || "",
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+            ngayLam: data.ngayLam || "",
           };
 
-          status = bttData.TN_status || "";
+          status = data.TN_status || "";
         }
 
         // 3. KIỂM TRA BÀI CŨ
-        else if (currentMode === "kiemtrabaicu") {
-          const ktbcData =
+        else if (currentExamType === "kiemtrabaicu") {
+          const data =
             studentInfo?.[subjectKey]?.ktbc?.[`tuan_${tuan}`] || {};
 
+          diem = toScale10(data.TN_diem ?? data.diem);
+
           scores[studentId] = {
-            TN_diem: ktbcData.TN_diem ?? null,
-            TN_status: ktbcData.TN_status || "",
-            thoiGianLamBai: ktbcData.thoiGianLamBai ?? null,
-            ngayLam: ktbcData.ngayLam || "",
+            TN_diem: diem,
+            TN_status: data.TN_status || "",
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+            ngayLam: data.ngayLam || "",
           };
 
-          status = ktbcData.TN_status || "";
+          status = data.TN_status || "";
         }
 
         // 4. KIỂM TRA ĐỊNH KỲ
-        else if (currentMode === "ktdk") {
-          const hocKyMap = {
-            "Giữa kỳ I": "GKI",
-            "Cuối kỳ I": "CKI",
-            "Giữa kỳ II": "GKII",
-            "Cuối năm": "CN",
-          };
-
-          const hocKyCode = hocKyMap[hocKy];
-
-          const ktdk =
+        else if (currentExamType === "ktdk") {
+          const data =
             studentInfo?.[subjectKey]?.ktdk?.[hocKyCode] || {};
 
+          diem = data.lyThuyet ?? data.diem ?? null;
+
           scores[studentId] = {
-            lyThuyet: ktdk.lyThuyet ?? null,
-            lyThuyetPhanTram: ktdk.lyThuyetPhanTram ?? null,
-            nhanXet: ktdk.nhanXet || "",
+            TN_diem: diem,
+            lyThuyet: data.lyThuyet ?? null,
+            lyThuyetPhanTram: data.lyThuyetPhanTram ?? null,
+            nhanXet: data.nhanXet || "",
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+            ngayLam: data.ngayKiemTra || "",
           };
         }
 
-        // 5. ĐÁNH GIÁ THƯỜNG XUYÊN
-        else {
-          const dgtxData =
+        // 5. ÔN TẬP
+        else if (currentExamType === "ontap") {
+          const data =
+            studentInfo?.[subjectKey]?.ontap?.[hocKyCode] ||
+            studentInfo?.ontap?.[subjectKey]?.[hocKyCode] ||
+            {};
+
+          diem = data.lyThuyet ?? data.diem ?? data.TN_diem ?? null;
+
+          scores[studentId] = {
+            TN_diem: diem,
+            diem: data.diem ?? null,
+            lyThuyet: data.lyThuyet ?? null,
+            phanTram: data.phanTram ?? null,
+            TN_status: data.TN_status || "",
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+            ngayLam: data.ngayLam || "",
+            soLanLam: data.soLanLam ?? 0,
+          };
+
+          status = data.TN_status || "";
+        }
+
+        // 6. ĐÁNH GIÁ TUẦN
+        else if (currentExamType === "danhgiatuan") {
+          const data =
             studentInfo?.[subjectKey]?.dgtx?.[`tuan_${tuan}`] || {};
 
-          status = dgtxData.status || "";
+          diem = toScale10(data.TN_diem ?? data.diem);
+
+          status = data.status || "";
+
+          scores[studentId] = {
+            status: data.status || "",
+            TN_diem: diem,
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+          };
+        }
+
+        // 7. ĐI TÌM KHO BÁU
+        else if (currentExamType === "khobau") {
+          const data =
+            studentInfo?.[subjectKey]?.game?.[`tuan_${tuan}`] ||
+            studentInfo?.[subjectKey]?.diTimKhoBau?.[`tuan_${tuan}`] ||
+            studentInfo?.[subjectKey]?.khoBau?.[`tuan_${tuan}`] ||
+            {};
+
+          diem = toScale10(
+            data.GAME_diem ?? data.diem ?? data.TN_diem
+          );
+
+          scores[studentId] = {
+            TN_diem: diem,
+            diem,
+            TN_status: data.GAME_status || "",
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+            ngayLam: data.ngayLam || "",
+          };
+
+          status = data.GAME_status || "";
+        }
+
+        // 8. ĐẤU TRƯỜNG TRI THỨC
+        else if (currentExamType === "dautruong") {
+          const data =
+            studentInfo?.[subjectKey]?.dauTruong?.[`tuan_${tuan}`] ||
+            studentInfo?.[subjectKey]?.dauTruongTriThuc?.[`tuan_${tuan}`] ||
+            {};
+
+          // Không quy đổi điểm Đấu trường
+          diem = data.DT_diem ?? data.diem ?? data.TN_diem ?? null;
+
+          scores[studentId] = {
+            TN_diem: diem,
+            DT_diem: diem,
+            diem,
+            TN_status: data.DT_status || "",
+            thoiGianLamBai: data.thoiGianLamBai ?? null,
+            ngayLam: data.ngayLam || "",
+          };
+
+          status = data.DT_status || "";
         }
 
         updatedStatus[studentId] = status;
@@ -329,113 +509,168 @@ export default function GiaoVien_Kahoot() {
 
       setStudentStatus(updatedStatus);
       setStudentScores(scores);
-    });
+    },
+    (err) => {
+      console.error(
+        "❌ Lỗi lắng nghe kết quả học sinh:",
+        err
+      );
+    }
+  );
 
-    return () => unsubscribe();
-  }, [
-    config.lop,
-    config.tuan,
-    config.mon,
-    config.kiemTraDinhKi,
-    config.hocKy,
-    config.baiTapTuan,
-    config.phieuHocTap,
-    config.kiemTraBaiCu,
-    config.examType,
-    namHocKey,
-  ]);
+  return () => unsubscribe();
+}, [
+  config?.lop,
+  config?.tuan,
+  config?.mon,
+  config?.hocKy,
+  examType,
+  namHocKey,
+]);
 
-  // hàm lưu status
+
+  // ================= LƯU TRẠNG THÁI ĐÁNH GIÁ TUẦN =================
+
   const saveStudentStatus = async (studentId, status) => {
-    const { lop, tuan, mon } = config; // lấy từ context
-    if (!lop || !tuan) return; // đảm bảo có lớp và tuần
+    const { lop, tuan, mon } = config || {};
+
+    if (
+      examType !== "danhgiatuan" ||
+      !lop ||
+      !tuan ||
+      !mon
+    ) {
+      return;
+    }
 
     try {
-      const classKey = lop.replace(".", "_");
-      const subjectKey = mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+      const classKey = lop.replace(/\./g, "_");
 
-      // Document học sinh trong DATA
-      const hsRef = doc(db, `DATA_${namHocKey}`, classKey, "HOCSINH", studentId);
+      const subjectKey =
+        mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
-      // Path tới tuần cần lưu trạng thái
-      const tuanField = `${subjectKey}.dgtx.tuan_${tuan}.status`;
+      const hsRef = doc(
+        db,
+        `DATA_${namHocKey}`,
+        classKey,
+        "HOCSINH",
+        studentId
+      );
 
-      // Cập nhật status
-      await updateDoc(hsRef, { [tuanField]: status }).catch(async (err) => {
-        if (err.code === "not-found") {
-          // Nếu chưa có document học sinh, tạo mới với status
-          await setDoc(
-            hsRef,
-            {
-              [subjectKey]: {
-                dgtx: {
-                  [`tuan_${tuan}`]: { status },
-                },
-              },
-            },
-            { merge: true }
-          );
-        } else {
-          throw err;
-        }
+      const field =
+        `${subjectKey}.dgtx.tuan_${tuan}.status`;
+
+      await updateDoc(hsRef, {
+        [field]: status,
       });
     } catch (err) {
-      console.error("❌ Lỗi khi lưu trạng thái học sinh vào DATA:", err);
+      console.error(
+        "❌ Lỗi khi lưu trạng thái học sinh vào DATA:",
+        err
+      );
     }
   };
 
-  // 🔹 Hàm thay đổi trạng thái khi click nút trong UI
+  // ================= THAY ĐỔI TRẠNG THÁI =================
+
   const handleStatusChange = (maDinhDanh, status) => {
-    if (!config.lop || !config.tuan) return; // đảm bảo có lớp và tuần
+    if (
+      examType !== "danhgiatuan" ||
+      !config?.lop ||
+      !config?.tuan
+    ) {
+      return;
+    }
 
     setStudentStatus((prev) => {
-      const updated = { ...prev };
-      // Nếu click lại cùng trạng thái thì hủy
-      const newStatus = prev[maDinhDanh] === status ? "" : status;
-      updated[maDinhDanh] = newStatus;
+      const newStatus =
+        prev[maDinhDanh] === status ? "" : status;
 
-      // Lưu status vào Firestore
+      const updated = {
+        ...prev,
+        [maDinhDanh]: newStatus,
+      };
+
       saveStudentStatus(maDinhDanh, newStatus);
 
       return updated;
     });
   };
 
-  // Handler đổi lớp / tuần / môn
-  const handleClassChange = e => updateConfig("lop", e.target.value);
-  const handleWeekChange = e => updateConfig("tuan", Number(e.target.value));
-  const handleMonChange = e => updateConfig("mon", e.target.value === "congnghe" ? "Công nghệ" : "Tin học");
+  // ================= HANDLER ĐỔI LỚP / TUẦN / MÔN =================
 
-  // Chia cột
+  const handleClassChange = (e) =>
+    updateConfig("lop", e.target.value);
+
+  const handleWeekChange = (e) =>
+    updateConfig("tuan", Number(e.target.value));
+
+  const handleMonChange = (e) =>
+    updateConfig(
+      "mon",
+      e.target.value === "congnghe"
+        ? "Công nghệ"
+        : "Tin học"
+    );
+
+  // ================= CHIA CỘT =================
+
   const getColumns = () => {
     const cols = [[], [], [], [], []];
-    students.forEach((s, i) => cols[Math.floor(i / 7) % 5].push(s));
+
+    students.forEach((student, index) => {
+      cols[Math.floor(index / 7) % 5].push(student);
+    });
+
     return cols;
   };
+
   const columns = getColumns();
 
-  // ================= XẾP HẠNG KAHOOT =================
-const rankingStudents = [...students]
-  .map((student) => ({
-    ...student,
-    score:
-      studentScores[student.maDinhDanh]?.TN_diem ??
-      null,
-  }))
-  .filter((student) => student.score !== null)
-  .sort((a, b) => {
-    const scoreA = Number(a.score);
-    const scoreB = Number(b.score);
+  // ================= XẾP HẠNG =================
 
-    if (scoreB !== scoreA) {
-      return scoreB - scoreA;
+  const rankingStudents = [...students]
+    .map((student) => ({
+      ...student,
+      score:
+        studentScores[student.maDinhDanh]?.TN_diem ?? null,
+    }))
+    .filter(
+      (student) =>
+        student.score !== null &&
+        Number.isFinite(Number(student.score))
+    )
+    .sort((a, b) => {
+      const scoreA = Number(a.score);
+      const scoreB = Number(b.score);
+
+      if (scoreB !== scoreA) {
+        return scoreB - scoreA;
+      }
+
+      return a.hoVaTen.localeCompare(b.hoVaTen, "vi");
+    });
+
+  const parseTime = (value) => {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ""
+    ) {
+      return Infinity;
     }
 
-    return a.hoVaTen.localeCompare(
-      b.hoVaTen,
-      "vi"
-    );
-  });
+    const str = String(value);
+
+    if (str.includes(":")) {
+      const [minutes, seconds] = str.split(":").map(Number);
+      return minutes * 60 + seconds;
+    }
+
+    const number = Number(str);
+
+    return Number.isFinite(number) ? number : Infinity;
+  };
 
   const rankedStudents = [...students]
     .map((student) => ({
@@ -448,63 +683,57 @@ const rankingStudents = [...students]
     .filter(
       (student) =>
         student.score !== null &&
-        student.thoiGianLamBai !== null
+        student.score !== undefined &&
+        Number.isFinite(Number(student.score))
     )
     .sort((a, b) => {
       const scoreA = Number(a.score);
       const scoreB = Number(b.score);
 
-      // Điểm cao hơn xếp trước
       if (scoreB !== scoreA) {
         return scoreB - scoreA;
       }
 
-      // Chuyển thời gian về giây để so sánh
-      const parseTime = (value) => {
-        const str = String(value);
-
-        // dạng mm:ss
-        if (str.includes(":")) {
-          const [minutes, seconds] = str.split(":").map(Number);
-          return minutes * 60 + seconds;
-        }
-
-        // dạng số giây, ví dụ "18.5"
-        return Number(str);
-      };
-
-      const timeA = parseTime(a.thoiGianLamBai);
-      const timeB = parseTime(b.thoiGianLamBai);
-
-      // Bằng điểm → thời gian ít hơn xếp trước
-      return timeA - timeB;
+      return (
+        parseTime(a.thoiGianLamBai) -
+        parseTime(b.thoiGianLamBai)
+      );
     })
     .map((student, index) => ({
       ...student,
       rank: index + 1,
-  }));
+    }));
 
-  // Bảng màu
+  // ================= BẢNG MÀU =================
+
   const statusColors = {
-      "Hoàn thành tốt": { bg: "#1976d2", text: "#ffffff" },
-      "Hoàn thành": { bg: "#9C27B0", text: "#ffffff" },
-      "Chưa hoàn thành": { bg: "#FF9800", text: "#ffffff" },
-      "": { bg: "#ffffff", text: "#000000" },
-    };
+    "Hoàn thành tốt": {
+      bg: "#1976d2",
+      text: "#ffffff",
+    },
+    "Hoàn thành": {
+      bg: "#9C27B0",
+      text: "#ffffff",
+    },
+    "Chưa hoàn thành": {
+      bg: "#FF9800",
+      text: "#ffffff",
+    },
+    "": {
+      bg: "#ffffff",
+      text: "#000000",
+    },
+  };
+
+  // ================= XÓA KẾT QUẢ MỘT HỌC SINH =================
 
   const deleteStudentScore = async (studentId, hoVaTen) => {
-    const {
-      lop,
-      tuan,
-      mon,
-      baiTapTuan,
-      kiemTraDinhKi,
-      hocKy,
-    } = config;
+    const { lop, tuan, mon, hocKy } = config || {};
 
     if (!lop || !mon) return;
 
     const classKey = lop.replace(/\./g, "_");
+
     const subjectKey =
       mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
@@ -517,12 +746,8 @@ const rankingStudents = [...students]
     );
 
     try {
-      // 1. XÓA PHIẾU HỌC TẬP
-      if (
-        config.phieuHocTap === true ||
-        config.examType === "phieuhoc" ||
-        config.loaiKiemTra === "phieuhoctap"
-      ) {
+      // 1. PHIẾU HỌC TẬP
+      if (examType === "phieuhoc") {
         if (!tuan) return;
 
         await updateDoc(studentRef, {
@@ -530,11 +755,8 @@ const rankingStudents = [...students]
         });
       }
 
-      // 2. XÓA KIỂM TRA BÀI CŨ
-      else if (
-        config.kiemTraBaiCu === true ||
-        config.examType === "kiemtrabaicu"
-      ) {
+      // 2. KIỂM TRA BÀI CŨ
+      else if (examType === "kiemtrabaicu") {
         if (!tuan) return;
 
         await updateDoc(studentRef, {
@@ -542,8 +764,10 @@ const rankingStudents = [...students]
         });
       }
 
-      // 3. XÓA BÀI TẬP TUẦN
-      else if (baiTapTuan && tuan) {
+      // 3. BÀI TẬP TUẦN
+      else if (examType === "baitaptuan") {
+        if (!tuan) return;
+
         await updateDoc(studentRef, {
           [`${subjectKey}.dgtx.tuan_${tuan}.TN_diem`]: null,
           [`${subjectKey}.dgtx.tuan_${tuan}.TN_status`]: "",
@@ -551,19 +775,32 @@ const rankingStudents = [...students]
         });
       }
 
-      // 4. XÓA KIỂM TRA ĐỊNH KỲ
-      else if (kiemTraDinhKi && hocKy) {
-        const hocKyMap = {
-          "Giữa kỳ I": "GKI",
-          "Cuối kỳ I": "CKI",
-          "Giữa kỳ II": "GKII",
-          "Cuối năm": "CN",
-        };
+      // 4. ĐÁNH GIÁ TUẦN
+      else if (examType === "danhgiatuan") {
+        if (!tuan) return;
 
-        const hocKyCode = hocKyMap[hocKy];
+        await updateDoc(studentRef, {
+          [`${subjectKey}.dgtx.tuan_${tuan}.status`]: "",
+        });
+      }
+
+      // 5. ÔN TẬP
+      else if (examType === "ontap") {
+        const hocKyCode = mapHocKyToDocKey(hocKy);
+
         if (!hocKyCode) return;
 
-        // Giữ nguyên nhận xét, chỉ xóa dữ liệu điểm và thời gian
+        await updateDoc(studentRef, {
+          [`${subjectKey}.ontap.${hocKyCode}`]: deleteField(),
+        });
+      }
+
+      // 6. KIỂM TRA ĐỊNH KỲ
+      else if (examType === "ktdk") {
+        const hocKyCode = mapHocKyToDocKey(hocKy);
+
+        if (!hocKyCode) return;
+
         await updateDoc(studentRef, {
           [`${subjectKey}.ktdk.${hocKyCode}.lyThuyet`]: null,
           [`${subjectKey}.ktdk.${hocKyCode}.lyThuyetPhanTram`]: null,
@@ -571,98 +808,101 @@ const rankingStudents = [...students]
           [`${subjectKey}.ktdk.${hocKyCode}.thoiGianLamBai`]: null,
         });
       }
+
+      // 7. KHO BÁU
+      else if (examType === "khobau") {
+        console.warn(
+          "Chưa cấu hình đường dẫn xóa kết quả kho báu."
+        );
+      }
+
+      // 8. ĐẤU TRƯỜNG
+      else if (examType === "dautruong") {
+        console.warn(
+          "Chưa cấu hình đường dẫn xóa kết quả đấu trường."
+        );
+      }
     } catch (err) {
       console.error("❌ Lỗi xóa dữ liệu trong DATA:", err);
     }
   };
 
-  // Hàm dùng chung
-  const getMode = (config = {}) => {
-    // 1. PHIẾU HỌC TẬP
-    if (
-      config.phieuHocTap === true ||
-      config.examType === "phieuhoc" ||
-      config.loaiKiemTra === "phieuhoctap"
-    ) {
-      return "pht";
-    }
-
-    // 2. BÀI TẬP TUẦN
-    if (
-      config.baiTapTuan === true ||
-      config.baiTapTuan === "true"
-    ) {
-      return "btt";
-    }
-
-    // 3. KIỂM TRA BÀI CŨ
-    if (
-      config.kiemTraBaiCu === true ||
-      config.examType === "kiemtrabaicu"
-    ) {
-      return "kiemtrabaicu";
-    }
-
-    // 4. KIỂM TRA ĐỊNH KỲ
-    if (config.kiemTraDinhKi === true) {
-      return "ktdk";
-    }
-
-    // 5. ĐÁNH GIÁ THƯỜNG XUYÊN
-    if (config.danhGiaTuan === true) {
-      return "dgt";
-    }
-
-    // 6. ÔN TẬP
-    if (config.examType === "ontap" || config.onTap === true) {
-      return "ontap";
-    }
-
-    return "normal";
-  };
+  // ================= THÔNG BÁO XÓA =================
 
   const getDeleteMessage = (config, type, hoVaTen = "") => {
-    const mode = getMode(config);
+    const currentExamType =
+      config?.loaiKiemTra ||
+      config?.examType ||
+      "";
     const { lop, tuan, hocKy } = config || {};
 
-    const modeMessages = {
-      pht: `phiếu học tập tuần ${tuan}`,
-      btt: `bài tập tuần ${tuan}`,
-      dgt: `đánh giá thường xuyên tuần ${tuan}`,
-      ktdk: `điểm kiểm tra định kỳ ${hocKy || ""}`,
-      ontap: `kết quả ôn tập ${hocKy || ""}`,
-      kiemtrabaicu: "kết quả kiểm tra bài cũ",
+    const messages = {
+      phieuhoc: `phiếu học tập tuần ${tuan}`,
+      kiemtrabaicu: `kiểm tra bài cũ tuần ${tuan}`,
+      baitaptuan: `bài tập tuần ${tuan}`,
+      danhgiatuan: `đánh giá tuần ${tuan}`,
+      ktdk: `kiểm tra định kỳ ${hocKy || ""}`,
+      ontap: `ôn tập ${hocKy || ""}`,
+      khobau: `tìm kho báu tuần ${tuan}`,
+      dautruong: `đấu trường tri thức tuần ${tuan}`,
     };
 
-    const content = modeMessages[mode] || "dữ liệu";
+    const content =
+      messages[currentExamType] || "dữ liệu";
 
     if (type === "student") {
-      return `Bạn có chắc muốn xóa kết quả của ${hoVaTen}?`;
+      return `Bạn có chắc muốn xóa kết quả ${content} của ${hoVaTen}?`;
     }
 
-    return `Bạn có chắc muốn xóa kết quả của lớp ${lop}?`;
+    return `Bạn có chắc muốn xóa ${content} của cả lớp ${lop}?`;
   };
 
-  const deleteClassScores = async (config) => {
-    const { lop, tuan, mon, hocKy } = config;
-    const mode = getMode(config);
+  // ================= XÓA KẾT QUẢ CẢ LỚP =================
 
-    if (!lop || !mon) return;
+  const deleteClassScores = async (configToDelete) => {
+    const {
+      lop,
+      tuan,
+      mon,
+      hocKy,
+    } = configToDelete || {};
 
-    // Các chế độ theo tuần cần có tuần
+    const currentExamType =
+      configToDelete?.loaiKiemTra ||
+      configToDelete?.examType ||
+      "";
+
+    if (!lop || !mon || !currentExamType) return;
+
+    // Các dạng bài theo tuần
     if (
-      ["pht", "btt", "dgt", "kiemtrabaicu"].includes(mode) &&
+      [
+        "phieuhoc",
+        "kiemtrabaicu",
+        "baitaptuan",
+        "danhgiatuan",
+        "khobau",
+        "dautruong",
+      ].includes(currentExamType) &&
       !tuan
     ) {
       return;
     }
 
+    // Các dạng bài theo học kỳ
+    if (
+      ["ktdk", "ontap"].includes(currentExamType) &&
+      !hocKy
+    ) {
+      return;
+    }
+
     const classKey = lop.replace(/\./g, "_");
+
     const subjectKey =
       mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
     try {
-      // Lấy toàn bộ học sinh trong lớp
       const hsRef = collection(
         db,
         `DATA_${namHocKey}`,
@@ -672,117 +912,135 @@ const rankingStudents = [...students]
 
       const snapshot = await getDocs(hsRef);
 
-      // Xử lý xóa dữ liệu từng học sinh
-      const deletePromises = snapshot.docs.map(async (docSnap) => {
-        const studentData = docSnap.data();
-        const updates = {};
+      const deletePromises = snapshot.docs.map(
+        async (docSnap) => {
+          const studentData = docSnap.data();
+          const updates = {};
 
-        // 1. XÓA PHIẾU HỌC TẬP
-        if (mode === "pht") {
-          updates[`${subjectKey}.pht.tuan_${tuan}`] = deleteField();
-        }
-        // 2. XÓA KIỂM TRA BÀI CŨ
-        else if (mode === "kiemtrabaicu") {
-          updates[`${subjectKey}.ktbc.tuan_${tuan}`] = deleteField();
-        }
-
-        // 2. XÓA ĐÁNH GIÁ THƯỜNG XUYÊN
-        else if (mode === "dgt") {
-          const dgtxData =
-            studentData?.[subjectKey]?.dgtx || {};
-
-          if (dgtxData[`tuan_${tuan}`]) {
+          // 1. PHIẾU HỌC TẬP
+          if (currentExamType === "phieuhoc") {
             updates[
-              `${subjectKey}.dgtx.tuan_${tuan}.status`
-            ] = "";
+              `${subjectKey}.pht.tuan_${tuan}`
+            ] = deleteField();
+          }
+
+          // 2. KIỂM TRA BÀI CŨ
+          else if (currentExamType === "kiemtrabaicu") {
+            updates[
+              `${subjectKey}.ktbc.tuan_${tuan}`
+            ] = deleteField();
+          }
+
+          // 3. BÀI TẬP TUẦN
+          else if (currentExamType === "baitaptuan") {
+            const data =
+              studentData?.[subjectKey]?.dgtx?.[`tuan_${tuan}`];
+
+            if (data) {
+              updates[
+                `${subjectKey}.dgtx.tuan_${tuan}.TN_diem`
+              ] = null;
+
+              updates[
+                `${subjectKey}.dgtx.tuan_${tuan}.TN_status`
+              ] = "";
+
+              updates[
+                `${subjectKey}.dgtx.tuan_${tuan}.thoiGianLamBai`
+              ] = null;
+            }
+          }
+
+          // 4. ĐÁNH GIÁ TUẦN
+          else if (currentExamType === "danhgiatuan") {
+            const data =
+              studentData?.[subjectKey]?.dgtx?.[`tuan_${tuan}`];
+
+            if (data) {
+              updates[
+                `${subjectKey}.dgtx.tuan_${tuan}.status`
+              ] = "";
+            }
+          }
+
+          // 5. ÔN TẬP
+          else if (currentExamType === "ontap") {
+            const hocKyCode = mapHocKyToDocKey(hocKy);
+
+            if (!hocKyCode) return;
+
+            const data =
+              studentData?.[subjectKey]?.ontap?.[hocKyCode];
+
+            if (data) {
+              updates[
+                `${subjectKey}.ontap.${hocKyCode}`
+              ] = deleteField();
+            }
+          }
+
+          // 6. KIỂM TRA ĐỊNH KỲ
+          else if (currentExamType === "ktdk") {
+            const hocKyCode = mapHocKyToDocKey(hocKy);
+
+            if (!hocKyCode) return;
+
+            const data =
+              studentData?.[subjectKey]?.ktdk?.[hocKyCode];
+
+            if (data) {
+              updates[
+                `${subjectKey}.ktdk.${hocKyCode}.lyThuyet`
+              ] = null;
+
+              updates[
+                `${subjectKey}.ktdk.${hocKyCode}.lyThuyetPhanTram`
+              ] = null;
+
+              updates[
+                `${subjectKey}.ktdk.${hocKyCode}.ngayKiemTra`
+              ] = null;
+
+              updates[
+                `${subjectKey}.ktdk.${hocKyCode}.thoiGianLamBai`
+              ] = null;
+            }
+          }
+
+          // 7. KHO BÁU
+          else if (currentExamType === "khobau") {
+            // Chưa xác định đường dẫn kết quả Firestore.
+          }
+
+          // 8. ĐẤU TRƯỜNG
+          else if (currentExamType === "dautruong") {
+            // Chưa xác định đường dẫn kết quả Firestore.
+          }
+
+          if (Object.keys(updates).length > 0) {
+            await updateDoc(docSnap.ref, updates);
           }
         }
-
-        // 3. XÓA BÀI TẬP TUẦN
-        else if (mode === "btt") {
-          const dgtxData =
-            studentData?.[subjectKey]?.dgtx || {};
-
-          if (dgtxData[`tuan_${tuan}`]) {
-            updates[
-              `${subjectKey}.dgtx.tuan_${tuan}.TN_diem`
-            ] = null;
-
-            updates[
-              `${subjectKey}.dgtx.tuan_${tuan}.TN_status`
-            ] = "";
-
-            updates[
-              `${subjectKey}.dgtx.tuan_${tuan}.thoiGianLamBai`
-            ] = null;
-          }
-        }
-
-        // 4. XÓA KIỂM TRA ĐỊNH KỲ
-        else if (mode === "ktdk" && hocKy) {
-          const hocKyMap = {
-            "Giữa kỳ I": "GKI",
-            "Cuối kỳ I": "CKI",
-            "Giữa kỳ II": "GKII",
-            "Cuối năm": "CN",
-          };
-
-          const hocKyCode = hocKyMap[hocKy];
-
-          if (!hocKyCode) return;
-
-          const ktdkData =
-            studentData?.[subjectKey]?.ktdk?.[hocKyCode];
-
-          if (ktdkData) {
-            updates[
-              `${subjectKey}.ktdk.${hocKyCode}.lyThuyet`
-            ] = null;
-
-            updates[
-              `${subjectKey}.ktdk.${hocKyCode}.lyThuyetPhanTram`
-            ] = null;
-
-            updates[
-              `${subjectKey}.ktdk.${hocKyCode}.ngayKiemTra`
-            ] = null;
-
-            updates[
-              `${subjectKey}.ktdk.${hocKyCode}.thoiGianLamBai`
-            ] = null;
-          }
-        }
-
-        // Thực hiện cập nhật Firestore
-        if (Object.keys(updates).length > 0) {
-          await updateDoc(docSnap.ref, updates);
-        }
-      });
+      );
 
       await Promise.all(deletePromises);
 
-      console.log(`✅ Đã xóa dữ liệu ${mode} của lớp ${lop}`);
     } catch (err) {
       console.error("❌ Lỗi xóa dữ liệu cả lớp:", err);
     }
   };
 
-  // reset dialog và trạng thái khi chuyển chế độ kiểm tra/bài tập tuần
+  // ================= RESET KHI ĐỔI DẠNG BÀI =================
+
   useEffect(() => {
     setStudentForDanhGia(null);
     setStudentForTracNghiem(null);
 
     setStudentStatus({});
     setStudentScores({});
-  }, [
-    config.kiemTraDinhKi,
-    config.baiTapTuan,
-    config.danhGiaTuan,
-    config.phieuHocTap,
-    config.kiemTraBaiCu,
-    config.examType,
-  ]);
-;
+  }, [config?.examType]);
+
+  // ================= DIALOG XÓA =================
 
   const openDeleteStudentDialog = (studentId, hoVaTen) => {
     setConfirmData({
@@ -795,11 +1053,10 @@ const rankingStudents = [...students]
     setConfirmOpen(true);
   };
 
-  const openDeleteClassDialog = (config) => {
+  const openDeleteClassDialog = (configToDelete) => {
     setConfirmData({
       type: "class",
-      config: { ...config },
-      mode: getMode(config),
+      config: { ...configToDelete },
     });
 
     setConfirmOpen(true);
@@ -818,10 +1075,7 @@ const rankingStudents = [...students]
     }
 
     if (confirmData.type === "class") {
-      await deleteClassScores(
-        confirmData.config,
-        confirmData.mode
-      );
+      await deleteClassScores(confirmData.config);
     }
 
     setConfirmData(null);
@@ -832,26 +1086,60 @@ const rankingStudents = [...students]
     setConfirmData(null);
   };
 
+  // ================= ĐỒNG BỘ HỌC SINH GẦN ĐÂY =================
+
   useEffect(() => {
     const sync = () => {
+      if (!config?.lop) return;
+
       const key = `recentGV_${config.lop}`;
       const stored = JSON.parse(localStorage.getItem(key) || "[]");
+
       setRecentStudents(stored);
     };
 
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, [config.lop]);
 
-  const mode = getMode(config);
-  console.log("KIỂM TRA CẤU HÌNH KAHOOT:", {
-    baiTapTuan: config.baiTapTuan,
-    kiemTraBaiCu: config.kiemTraBaiCu,
-    phieuHocTap: config.phieuHocTap,
-    examType: config.examType,
-    tuan: config.tuan,
-    mode,
-  });
+    return () => {
+      window.removeEventListener("storage", sync);
+    };
+  }, [config?.lop]);
+
+
+  // Ưu tiên loaiKiemTra vì đây là trường được QuanTri lưu
+
+  const getMode = () => {
+    switch (examType) {
+      case "phieuhoc":
+        return "phieuhoc";
+
+      case "kiemtrabaicu":
+        return "kiemtrabaicu";
+
+      case "baitaptuan":
+        return "baitaptuan";
+
+      case "danhgiatuan":
+        return "danhgiatuan";
+
+      case "ontap":
+        return "ontap";
+
+      case "ktdk":
+        return "ktdk";
+
+      case "khobau":
+        return "khobau";
+
+      case "dautruong":
+        return "dautruong";
+
+      default:
+        return "";
+    }
+  };
+
+  const mode = getMode();
 
   return (
     <Box
@@ -917,17 +1205,31 @@ const rankingStudents = [...students]
             fontWeight="bold"
             sx={{ color: "#1976d2", pb: 1 }}
           >
-            {mode === "pht"
+            {mode === "phieuhoc"
               ? `PHIẾU HỌC TẬP - TUẦN ${config?.tuan || ""}`
+
               : mode === "kiemtrabaicu"
               ? `KIỂM TRA BÀI CŨ - TUẦN ${config?.tuan || ""}`
-              : mode === "btt"
-              ? `BÀI TẬP - TUẦN ${config?.tuan || ""}`
-              : mode === "dgt"
+
+              : mode === "baitaptuan"
+              ? `BÀI TẬP TUẦN ${config?.tuan || ""}`
+
+              : mode === "danhgiatuan"
               ? `TỰ ĐÁNH GIÁ - TUẦN ${config?.tuan || ""}`
+
               : mode === "ontap"
-              ? `ÔN TẬP - ${config?.hocKy?.toUpperCase() || ""}`
-              : `KẾT QUẢ KTĐK - ${(config?.hocKy || "").toUpperCase()}`}
+              ? `ÔN TẬP - ${(config?.hocKy || "").toUpperCase()}`
+
+              : mode === "ktdk"
+              ? `KẾT QUẢ KTĐK - ${(config?.hocKy || "").toUpperCase()}`
+
+              : mode === "khobau"
+              ? `ĐI TÌM KHO BÁU - TUẦN ${config?.tuan || ""}`
+
+              : mode === "dautruong"
+              ? `ĐẤU TRƯỜNG TRI THỨC - TUẦN ${config?.tuan || ""}`
+
+              : "KẾT QUẢ"}
           </Typography>
         </Box>
 
@@ -1042,7 +1344,7 @@ const rankingStudents = [...students]
                 }}
               >
                 {showRanking
-                  ? config?.loaiKiemTra === "danhgia"
+                  ? mode === "danhgiatuan"
                     ? "Thống kê"
                     : "Xếp hạng"
                   : "Danh sách"}
@@ -1105,7 +1407,7 @@ const rankingStudents = [...students]
               gridTemplateColumns: {
                 xs: "1fr",
                 md:
-                  config?.loaiKiemTra === "danhgia"
+                  mode === "danhgiatuan"
                     ? "1fr 1.3fr 1fr"
                     : "minmax(0, 1fr) 700px minmax(260px, 360px)",
               },
@@ -1132,6 +1434,7 @@ const rankingStudents = [...students]
             {/* ================= BẢNG XẾP HẠNG ================= */}
             <GiaoVien_Kahoot_Rank
               config={config}
+              examType={examType}
               students={students}
               studentStatus={studentStatus}
               rankedStudents={rankedStudents}

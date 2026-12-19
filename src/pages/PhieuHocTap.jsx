@@ -368,10 +368,21 @@ export default function PhieuHocTap() {
     return Number(question.score ?? question.points ?? 1) || 1;
   };
 
+  // Quy đổi điểm về thang 10, làm tròn 0.5
+  const getScoreOn10 = (score, maxScore) => {
+    if (!maxScore || maxScore <= 0) return 0;
+
+    const scoreOn10 = (Number(score) / Number(maxScore)) * 10;
+
+    return Math.round(scoreOn10 * 2) / 2;
+  };
+
   const maxTotalScore = questions.reduce(
     (sum, question) => sum + getQuestionMax(question),
     0
   );
+
+  const displayScore = getScoreOn10(score, maxTotalScore);
 
   const formatElapsedTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
@@ -1329,7 +1340,7 @@ export default function PhieuHocTap() {
                     color="error.main"
                     mt={1}
                   >
-                    {score} / {maxTotalScore}
+                    {displayScore}
                   </Typography>
                 )}
 

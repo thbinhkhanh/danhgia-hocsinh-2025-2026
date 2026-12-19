@@ -31,9 +31,7 @@ const formatExamTitle = (examName = "") => {
 
   const classPart = parts.find((p) => p.toLowerCase().includes("lớp")) || "";
   const classNumber = classPart.match(/\d+/)?.[0] || "";
-  const classIndex = parts.indexOf(classPart);
-  const { config } = useConfig();
-    
+  const classIndex = parts.indexOf(classPart);   
 
   let subjectPart = "";
   for (let i = classIndex + 1; i < parts.length; i++) {
@@ -95,19 +93,23 @@ const getExamYearFromId = (examId) => {
   return `20${y1}-20${y2}`;
 };
 
-// Check collection theo loại đề
+// Check collection theo examType
 const isDocMatchType = (doc, type) => {
-  if (type === "bt") return doc.collection === "BAITAP_TUAN";
-  if (type === "ktdk") return doc.collection === "NGANHANG_DE";
-  if (type === "luyentap") return doc.collection?.startsWith("TRACNGHIEM");
-  if (type === "ontap") return doc.collection === "DE_ONTAP";
-  if (type === "phieuhoc") return doc.collection === "PHIEUHOCTAP";
-  if (type === "kiemtrabaicu") return doc.collection === "KIEMTRA_BAICU";
+  const collectionMap = {
+    baitaptuan: "BAITAP_TUAN",
+    phieuhoc: "PHIEUHOCTAP",
+    ktdk: "NGANHANG_DE",
+    kiemtrabaicu: "KIEMTRA_BAICU",
+    ontap: "DE_ONTAP",
+    dautruong: "DAUTRUONG",
+    khobau: "GAME",
+  };
 
-  if (type === "knowledge-arena") return doc.collection === "DAUTRUONG";
-  if (type === "treasure-map") return doc.collection === "GAME";
+  if (type === "luyentap") {
+    return doc.collection?.startsWith("TRACNGHIEM");
+  }
 
-  return false;
+  return doc.collection === collectionMap[type];
 };
 
 // Lấy lớp từ collection luyện tập: TRACNGHIEM3 → Lớp 3
@@ -275,12 +277,12 @@ return (
                 <MenuItem value="kiemtrabaicu">
                   Kiểm tra bài cũ
                 </MenuItem>
-                
+
                 <MenuItem value="phieuhoc">
                   Phiếu học tập
                 </MenuItem>
 
-                <MenuItem value="bt">
+                <MenuItem value="baitaptuan">
                   Bài tập tuần
                 </MenuItem>
 
@@ -291,16 +293,19 @@ return (
                 <MenuItem value="luyentap">
                   Luyện tập tin học
                 </MenuItem>
+
                 <MenuItem value="ontap">
                   Ôn tập
-                </MenuItem> 
-                <MenuItem value="knowledge-arena">
-                  Đấu trường kiến thức
                 </MenuItem>
 
-                <MenuItem value="treasure-map">
+                <MenuItem value="dautruong">
+                  Đấu trường tri thức
+                </MenuItem>
+
+                <MenuItem value="khobau">
                   Đi tìm kho báu
-                </MenuItem>                
+                </MenuItem>
+                          
               </Select>
             </FormControl>
 
@@ -409,7 +414,7 @@ return (
             )}
 
             {/* MÔN */}
-            {dialogExamType === "bt" && (
+            {dialogExamType === "baitaptuan" && (
               <FormControl
                 size="small"
                 sx={{ minWidth: 120 }}
@@ -541,7 +546,7 @@ return (
               switch (dialogExamType) {
                 case "ktdk":
                   return formatExamTitle(doc.id);
-                case "bt":
+                case "baitaptuan":
                   return formatBtTitle(doc.id);
                 case "luyentap":
                   return doc.id;
@@ -569,11 +574,12 @@ return (
                   }
 
                 
-                case "knowledge-arena":
-                  return `Đấu trường kiến thức - ${getGameTitle(doc)}`;
+                case "dautruong":
+                  return `Đấu trường tri thức - ${getGameTitle(doc)}`;
 
-                case "treasure-map":
+                case "khobau":
                   return `Đi tìm kho báu - ${getGameTitle(doc)}`;
+                  
                 case "phieuhoc": {
                   const name = doc.id.replace(/^quiz_/, "");
                   const parts = name.split("_");
@@ -623,42 +629,44 @@ return (
             };
 
             // ================= FILTER =================
-            const filteredDocs = docList
-              .filter((doc) => isDocMatchType(doc, dialogExamType))
-              .filter((doc) => {
-                if (dialogExamType === "luyentap") {
-                  return getClassFromLuyenTapCollection(doc.collection) === filterClass;
-                }
+           const filteredDocs = docList
+            .filter((doc) => isDocMatchType(doc, dialogExamType))
+            .filter((doc) => {
+              if (dialogExamType === "luyentap") {
+                return getClassFromLuyenTapCollection(doc.collection) === filterClass;
+              }
 
-                return (doc.class || doc.lop) === filterClass;
-              })
-              .filter((doc) => {
-                if (!["ktdk", "ontap"].includes(dialogExamType)) return true;
-                return getExamYearFromId(doc.id) === filterYear;
-              })
-              .filter((doc) => {
-                if (dialogExamType !== "bt") return true;
-                if (!filterSubject || filterSubject === "all") return true;
+              return (doc.class || doc.lop) === filterClass;
+            })
+            .filter((doc) => {
+              if (!["ktdk", "ontap"].includes(dialogExamType)) return true;
+              return getExamYearFromId(doc.id) === filterYear;
+            })
+            .filter((doc) => {
+              if (dialogExamType !== "baitaptuan") return true;
+              if (!filterSubject || filterSubject === "all") return true;
 
-                const subject = (doc.subject || doc.mon || "").toLowerCase();
+              const subject = (doc.subject || doc.mon || "").toLowerCase();
 
-                if (filterSubject === "tin") return subject.includes("tin");
-                if (filterSubject === "congnghe")
-                  return subject.includes("công") || subject.includes("cong");
+              if (filterSubject === "tin") return subject.includes("tin");
 
-                return true;
-              })
-              .sort((a, b) => {
-                const titleA = getTitle(a);
-                const titleB = getTitle(b);
+              if (filterSubject === "congnghe") {
+                return subject.includes("công") || subject.includes("cong");
+              }
 
-                const groupA = getGroup(normalize(titleA));
-                const groupB = getGroup(normalize(titleB));
+              return true;
+            })
+            .sort((a, b) => {
+              const titleA = getTitle(a);
+              const titleB = getTitle(b);
 
-                if (groupA !== groupB) return groupA - groupB;
+              const groupA = getGroup(normalize(titleA));
+              const groupB = getGroup(normalize(titleB));
 
-                return getNumber(titleA) - getNumber(titleB);
-              });
+              if (groupA !== groupB) return groupA - groupB;
+
+              return getNumber(titleA) - getNumber(titleB);
+            });
 
             // ================= EMPTY =================
             if (!filteredDocs.length) {

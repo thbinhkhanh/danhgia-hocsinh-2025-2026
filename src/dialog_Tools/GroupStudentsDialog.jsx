@@ -407,10 +407,6 @@ export default function GroupStudentsDialog({
 
         loadedGroupKeyRef.current = loadKey;
 
-        console.log(
-          `Đã tải nhóm lớp ${selectedClass}:`,
-          restoredGroups
-        );
       } catch (error) {
         console.error("Lỗi tải nhóm đã lưu:", error);
 
@@ -532,7 +528,6 @@ export default function GroupStudentsDialog({
         severity: "success",
       });
 
-      console.log("Đã lưu nhóm:", safeGroups);
     } catch (error) {
       console.error("Lỗi lưu nhóm:", error);
 

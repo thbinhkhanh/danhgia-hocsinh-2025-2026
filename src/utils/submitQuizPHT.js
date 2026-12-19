@@ -24,7 +24,8 @@ export const handleSubmitQuizPHT = async ({
   maxTotalScore,
 }) => {
   try {
-    // Kiểm tra học sinh
+    // ================= KIỂM TRA HỌC SINH =================
+
     if (!studentName || !studentClass || !studentId) {
       setSnackbar?.({
         open: true,
@@ -34,12 +35,32 @@ export const handleSubmitQuizPHT = async ({
       return;
     }
 
-    // Kiểm tra dữ liệu câu hỏi
+    // ================= CHUẨN HÓA EXAM TYPE =================
+
+    const rawExamType =
+      configData?.examType ||
+      config?.examType ||
+      "";
+
+    const examType = String(rawExamType).trim().toLowerCase();
+
+    // Chỉ cho phép lưu kết quả Phiếu học tập
+    if (examType !== "phieuhoc") {
+      throw new Error(
+        `examType không hợp lệ cho Phiếu học tập: ${
+          rawExamType || "chưa xác định"
+        }`
+      );
+    }
+
+    // ================= KIỂM TRA CÂU HỎI =================
+
     if (!Array.isArray(questions) || questions.length === 0) {
       throw new Error("Không có dữ liệu câu hỏi!");
     }
 
-    // Kiểm tra điểm
+    // ================= KIỂM TRA ĐIỂM =================
+
     if (
       typeof totalScore !== "number" ||
       typeof maxTotalScore !== "number" ||
@@ -50,25 +71,43 @@ export const handleSubmitQuizPHT = async ({
 
     setSaving?.(true);
 
-    // Tính điểm thang 10 (làm tròn theo nấc 0.5)
+    // ================= TÍNH ĐIỂM =================
+
+    // Điểm thang 10, làm tròn theo nấc 0.5
     const diem10 =
       Math.ceil(
         ((totalScore / maxTotalScore) * 10) * 2 - 0.5
       ) / 2;
 
-    // Điểm phần trăm (thang 100)
+    // Điểm phần trăm thang 100
     const phanTram = Math.round(
       (totalScore / maxTotalScore) * 100
     );
 
-    // Thời gian làm bài
-    const thoiGianLamBai = durationStr || "00:00";
+    // ================= THỜI GIAN =================
 
-    // Ngày làm bài
+    let thoiGianLamBai = durationStr || "";
+
+    if (!thoiGianLamBai && startTime && formatTime) {
+      const durationSec = Math.floor(
+        (Date.now() - startTime) / 1000
+      );
+
+      thoiGianLamBai = formatTime(durationSec);
+    }
+
+    if (!thoiGianLamBai) {
+      thoiGianLamBai = "00:00";
+    }
+
+    // ================= NGÀY LÀM BÀI =================
+
     const ngayLam = new Date().toLocaleDateString("vi-VN");
 
-    // Năm học
-    const namHoc = config?.namHoc || configData?.namHoc;
+    // ================= NĂM HỌC =================
+
+    const namHoc =
+      config?.namHoc || configData?.namHoc;
 
     if (!namHoc) {
       throw new Error("Không xác định được năm học!");
@@ -76,17 +115,20 @@ export const handleSubmitQuizPHT = async ({
 
     const namHocKey = namHoc.replace(/-/g, "_");
 
-    // Tuần học
+    // ================= TUẦN HỌC =================
+
     const weekNumber = Number(selectedWeek);
 
     if (!Number.isInteger(weekNumber) || weekNumber <= 0) {
       throw new Error("Không xác định được tuần học!");
     }
 
-    // Chuẩn hóa lớp
+    // ================= CHUẨN HÓA LỚP =================
+
     const classKey = studentClass.replace(/\./g, "_");
 
-    // Xác định môn học
+    // ================= XÁC ĐỊNH MÔN HỌC =================
+
     const mon = config?.mon || configData?.mon;
 
     const monKey =
@@ -100,8 +142,8 @@ export const handleSubmitQuizPHT = async ({
       throw new Error("Không xác định được môn học!");
     }
 
-    // Đường dẫn document học sinh
-    // DATA_2026_2027/{classKey}/HOCSINH/{studentId}
+    // ================= FIRESTORE REFERENCE =================
+
     const hsRef = doc(
       db,
       `DATA_${namHocKey}`,
@@ -110,17 +152,16 @@ export const handleSubmitQuizPHT = async ({
       studentId
     );
 
-    // Dữ liệu phiếu học tập
-    // diem lưu theo thang phần trăm (0-100)
+    // ================= DỮ LIỆU PHIẾU HỌC TẬP =================
+
     const weekData = {
-      studentId,
-      tenHS: studentName,
       diem: phanTram,
       thoiGianLamBai,
       ngayLam,
     };
 
-    // Cập nhật kết quả hiển thị Dialog
+    // ================= HIỂN THỊ KẾT QUẢ =================
+
     setStudentResult?.({
       hoVaTen: capitalizeName
         ? capitalizeName(studentName)
@@ -130,13 +171,13 @@ export const handleSubmitQuizPHT = async ({
       diemTN: phanTram,
     });
 
-    // Lưu Firestore
-    // Không ảnh hưởng dgtx, ktdk và dữ liệu các tuần khác
+    // ================= LƯU FIRESTORE =================
+
     await setDoc(
       hsRef,
       {
         [monKey]: {
-          pht: {
+          [examType]: {
             [`tuan_${weekNumber}`]: weekData,
           },
         },
@@ -144,7 +185,8 @@ export const handleSubmitQuizPHT = async ({
       { merge: true }
     );
 
-    // Đánh dấu đã nộp bài
+    // ================= HOÀN TẤT =================
+
     setSubmitted?.(true);
 
     setSnackbar?.({

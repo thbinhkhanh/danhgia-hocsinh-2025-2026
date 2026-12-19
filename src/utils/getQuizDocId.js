@@ -12,6 +12,13 @@ export const getQuizDocId = async ({
   setNotFoundMessage,
   examType,
 }) => {
+
+  const studentClassName =
+    studentInfo?.className || classLabel || "";
+
+  const classNumber =
+    studentClassName.match(/\d+/)?.[0] || "";
+
   const hocKiMap = {
     "Cuối kỳ I": "CKI",
     "Giữa kỳ I": "GKI",
@@ -52,10 +59,7 @@ export const getQuizDocId = async ({
   const weeklyDocId = `quiz_${className}_${subject}_${week}`;
 
   // ================= KIỂM TRA BÀI CŨ =================
-  if (
-    configData?.kiemTraBaiCu === true ||
-    examType === "kiemtrabaicu"
-  ) {
+  if (examType === "kiemtrabaicu") {
     if (!className || !subject || !week) {
       setNotFoundMessage(
         "❌ Không xác định được lớp, môn học hoặc tuần!"
@@ -63,7 +67,7 @@ export const getQuizDocId = async ({
       return null;
     }
 
-    const docId = weeklyDocId;
+    const docId = configData?.tenDe || weeklyDocId;
     const collectionName = "KIEMTRA_BAICU";
 
     const examSnap = await getDoc(
@@ -79,7 +83,7 @@ export const getQuizDocId = async ({
   }
 
   // ================= ÔN TẬP =================
-  if (configData?.onTap || examType === "ontap") {
+  if (examType === "ontap") {
     const classNumber = className.match(/\d+/)?.[0];
 
     if (!classNumber || !subject || !hocKiCode || !yearKey) {
@@ -110,44 +114,49 @@ export const getQuizDocId = async ({
     return { docId, collectionName };
   }
 
-  // ================= KIỂM TRA ĐỊNH KỲ =================
-  if (configData?.kiemTraDinhKi || examType === "ktdk") {
-    const classNumber = className.match(/\d+/)?.[0];
-
+  // ================= KTĐK =================
+  if (examType === "ktdk") {
     if (!classNumber || !subject || !hocKiCode || !yearKey) {
-      setNotFoundMessage(
-        "❌ Không xác định được thông tin đề kiểm tra định kỳ!"
-      );
+      showNotFound("KTĐK");
       return null;
     }
 
-    const snap = await getDocs(
-      collection(db, "NGANHANG_DE")
+    // Lấy danh sách đề giáo viên đã chọn
+    const selectedSnap = await getDocs(
+      collection(db, "DETHI")
     );
 
-    const found = snap.docs.find((d) => {
+    // Tìm đề đúng lớp, môn, học kỳ, năm học
+    const selectedExam = selectedSnap.docs.find((d) => {
       const id = d.id;
 
       return (
-        id.includes(`Lớp ${classNumber}`) &&
-        id.includes(subject) &&
-        id.includes(hocKiCode) &&
-        id.includes(yearKey)
+        id.startsWith(`quiz_Lớp ${classNumber}_${subject}_${hocKiCode}_${yearKey}`)
       );
     });
 
-    if (!found) {
-      showNotFound(
-        `Kiểm tra định kỳ - ${hocKiFromConfig || ""}`,
-        subject,
-        ""
-      );
+    if (!selectedExam) {
+      showNotFound("KTĐK");
+      return null;
+    }
+
+    // ID trong DETHI chính là ID đề trong NGANHANG_DE
+    const docId = selectedExam.id;
+    const collectionName = "NGANHANG_DE";
+
+    // Kiểm tra đề có tồn tại trong ngân hàng
+    const examSnap = await getDoc(
+      doc(db, collectionName, docId)
+    );
+
+    if (!examSnap.exists()) {
+      showNotFound("KTĐK");
       return null;
     }
 
     return {
-      docId: found.id,
-      collectionName: "NGANHANG_DE",
+      docId,
+      collectionName,
     };
   }
 
@@ -201,85 +210,8 @@ export const getQuizDocId = async ({
     return { docId, collectionName };
   }
 
-  // ================= PHIẾU HỌC TẬP =================
-  {/*if (examType === "phieuhoc") {
-    if (!className || !subject || !week) {
-      setNotFoundMessage(
-        "❌ Không xác định được lớp, môn học hoặc tuần!"
-      );
-      return null;
-    }
-
-    const docId = weeklyDocId;
-    const collectionName = "PHIEUHOCTAP";
-
-    const examSnap = await getDoc(
-      doc(db, collectionName, docId)
-    );
-
-    if (!examSnap.exists()) {
-      const lessonName =
-        studentInfo?.lessonName ||
-        studentInfo?.tenBai ||
-        "Phiếu học tập";
-
-      showNotFound(`${lessonName}`);
-      return null;
-    }
-
-    return { docId, collectionName };
-  }
-
-  // ================= ĐI TÌM KHO BÁU =================
-  if (examType === "treasure-map") {
-    if (!className || !subject || !week) {
-      setNotFoundMessage(
-        "❌ Không xác định được lớp, môn học hoặc tuần!"
-      );
-      return null;
-    }
-
-    const docId = weeklyDocId;
-    const collectionName = "GAME";
-
-    const examSnap = await getDoc(
-      doc(db, collectionName, docId)
-    );
-
-    if (!examSnap.exists()) {
-      showNotFound("Đi tìm kho báu");
-      return null;
-    }
-
-    return { docId, collectionName };
-  }
-
-  // ================= ĐẤU TRƯỜNG =================
-  if (examType === "knowledge-arena") {
-    if (!className || !subject || !week) {
-      setNotFoundMessage(
-        "❌ Không xác định được lớp, môn học hoặc tuần!"
-      );
-      return null;
-    }
-
-    const docId = weeklyDocId;
-    const collectionName = "DAUTRUONG";
-
-    const examSnap = await getDoc(
-      doc(db, collectionName, docId)
-    );
-
-    if (!examSnap.exists()) {
-      showNotFound("Đấu trường");
-      return null;
-    }
-
-    return { docId, collectionName };
-  }*/}
-
   // ================= BÀI TẬP TUẦN =================
-  if (configData?.baiTapTuan || examType === "baitaptuan") {
+  if (examType === "baitaptuan") {
     if (!className || !subject || !week) {
       setNotFoundMessage(
         "❌ Không xác định được lớp, môn học hoặc tuần!"
@@ -287,7 +219,7 @@ export const getQuizDocId = async ({
       return null;
     }
 
-    const docId = weeklyDocId;
+    const docId = configData?.tenDe || weeklyDocId;
     const collectionName = "BAITAP_TUAN";
 
     const examSnap = await getDoc(
@@ -307,6 +239,8 @@ export const getQuizDocId = async ({
     return { docId, collectionName };
   }
 
-  setNotFoundMessage("❌ Không xác định loại đề");
+  setNotFoundMessage(
+    `❌ Không xác định loại đề: ${examType || "undefined"}`
+  );
   return null;
 };

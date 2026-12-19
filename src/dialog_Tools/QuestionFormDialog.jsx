@@ -302,11 +302,6 @@ export default function QuestionFormDialog({
           documentId
         );
 
-        console.log(
-          "Đang tải câu hỏi:",
-          documentRef.path
-        );
-
         const snapshot = await getDoc(documentRef);
 
         if (cancelled) return;
@@ -349,11 +344,6 @@ export default function QuestionFormDialog({
             lesson: data.tenBai || "",
           }));
 
-          console.log("Đã tải câu hỏi:", rows.length);
-          console.log(
-            "Chế độ chọn câu hỏi:",
-            data.cheDoChonCauHoi || "sequential"
-          );
         } else {
           setQuestionRows([createEmptyRow()]);
           setSelectedIndex(0);
@@ -364,10 +354,6 @@ export default function QuestionFormDialog({
             lesson: "",
           }));
 
-          console.log(
-            "Chưa có câu hỏi:",
-            documentRef.path
-          );
         }
       } catch (error) {
         console.error("Lỗi tải câu hỏi:", error);
@@ -507,14 +493,6 @@ export default function QuestionFormDialog({
         questionInfo.subject,
         documentId
       );
-
-      console.log(
-        "Đường dẫn lưu:",
-        documentRef.path
-      );
-
-      console.log("Số câu hỏi:", questions.length);
-      console.log("Chế độ:", drawMode);
 
       await setDoc(documentRef, documentData);
 

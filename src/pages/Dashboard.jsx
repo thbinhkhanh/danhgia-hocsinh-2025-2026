@@ -180,7 +180,7 @@ export default function Dashboard({ isLoggedIn }) {
       color: "#0288d1",
     },
     {
-      label: "Kết quả KTĐK",
+      label: "Kết quả kiểm tra",
       description: "Tra cứu và tổng hợp kết quả kiểm tra định kỳ, ôn tập",
       path: "/ketqua",
       icon: <LeaderboardRoundedIcon sx={{ fontSize: 28, color: "#9c27b0" }} />,

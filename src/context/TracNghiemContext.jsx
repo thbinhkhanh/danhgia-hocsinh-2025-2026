@@ -8,7 +8,13 @@ export const TracNghiemProvider = ({ children }) => {
     tuan: 1,
     selectedClass: "",
     selectedSubject: "",
+    schoolYear: "",
+    semester: "",
+    examLetter: "",
+    lessonName: "",
     deTracNghiem: "",
+    examType: "",
+    collection: "",
   });
 
   useEffect(() => {

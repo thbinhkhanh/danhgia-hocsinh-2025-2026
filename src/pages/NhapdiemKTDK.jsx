@@ -169,10 +169,6 @@ export default function NhapdiemKTDK() {
       });
     }
   };
-  // Dùng trong useEffect giữ nguyên không đổi:
-  useEffect(() => {
-    fetchStudentsAndStatus();
-  }, [selectedClass, config.mon, config.hocKy]);
 
   // Hàm xử lý thay đổi ô bảng
   const handleCellChange = (maDinhDanh, field, value) => {

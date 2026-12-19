@@ -114,7 +114,6 @@ export const tinhVaLuuDiemDGTX = async ({
 }) => {
   // ⚡ CHỈ THỰC HIỆN ĐỐI VỚI GIỮA KỲ (Bỏ qua CKI và Cuối năm)
   if (!selectedSemester || !selectedSemester.toLowerCase().includes("giữa")) {
-    console.log(`Học kỳ "${selectedSemester}" không phải là giữa kỳ. Bỏ qua tổng hợp ĐGTX.`);
     return {
       totalStudents: 0,
       successCount: 0,
@@ -163,8 +162,6 @@ export const tinhVaLuuDiemDGTX = async ({
   );
 
   const snapshot = await getDocs(studentCollection);
-
-  console.log("SỐ HỌC SINH:", snapshot.size);
 
   const fieldPath = `${subjectKey}.ktdk.${semesterKey}.lyThuyet`;
 
@@ -215,8 +212,6 @@ export const tinhVaLuuDiemDGTX = async ({
         await batch.commit();
         successCount += batchCount;
 
-        console.log("ĐÃ GHI:", successCount);
-
         batch = writeBatch(db);
         batchCount = 0;
       } catch (error) {
@@ -248,14 +243,6 @@ export const tinhVaLuuDiemDGTX = async ({
       throw error;
     }
   }
-
-  console.log("HOÀN TẤT TỔNG HỢP ĐGTX:", {
-    subject: selectedSubject,
-    scale: selectedSubject === "Công nghệ" ? 10 : 5,
-    totalStudents: snapshot.size,
-    successCount,
-    noScoreCount,
-  });
 
   return {
     totalStudents: snapshot.size,

@@ -205,9 +205,7 @@ export const saveAllQuestions = async ({
           : {}),
       };
 
-      // =========================
       // QUESTION IMAGE
-      // =========================
 
       const questionImage = await normalizeImage(
         q.questionImage?.file ||
@@ -222,9 +220,7 @@ export const saveAllQuestions = async ({
         updatedQ.image = questionImage;
       }
 
-      // =========================
       // OPTIONS
-      // =========================
 
       if (Array.isArray(q.options)) {
         updatedQ.options = await normalizeOptions(
@@ -232,16 +228,15 @@ export const saveAllQuestions = async ({
         );
       }
 
-      // =========================
       // MATCHING
-      // =========================
 
       if (q.type === "matching") {
-        const rawPairs = Array.isArray(q.pairs) ? q.pairs : [];
+        const rawPairs = Array.isArray(q.pairs)
+          ? q.pairs
+          : [];
 
         updatedQ.pairs = await Promise.all(
           rawPairs.map(async (p) => {
-            // Chỉ lấy ảnh thực sự được chọn
             const rawLeftImg =
               p?.leftImage?.file instanceof File
                 ? p.leftImage.file
@@ -257,7 +252,6 @@ export const saveAllQuestions = async ({
               left: p?.left || "",
               right: p?.right || "",
 
-              // Không có ảnh thì lưu chuỗi rỗng hoàn toàn
               leftImage: leftImg
                 ? {
                     url: leftImg,
@@ -271,16 +265,21 @@ export const saveAllQuestions = async ({
           })
         );
 
-        updatedQ.rightOptions = updatedQ.pairs.map((p, idx) => ({
-          text: p.right || "",
-          image: "",
-          formats: {
+        updatedQ.rightOptions = updatedQ.pairs.map(
+          (p, idx) => ({
+            text: p.right || "",
             image: "",
-          },
-          value: idx,
-        }));
+            formats: {
+              image: "",
+            },
+            value: idx,
+          })
+        );
 
-        updatedQ.correct = updatedQ.pairs.map((_, i) => i);
+        updatedQ.correct = updatedQ.pairs.map(
+          (_, i) => i
+        );
+
         updatedQ.options = [];
         updatedQ.type = "matching";
 
@@ -296,9 +295,7 @@ export const saveAllQuestions = async ({
         }
       }
 
-      // =========================
       // SORT
-      // =========================
 
       if (q.type === "sort") {
         updatedQ.options = (
@@ -311,16 +308,15 @@ export const saveAllQuestions = async ({
           image: opt.image || "",
         }));
 
-        updatedQ.correct =
-          updatedQ.options.map((_, i) => i);
+        updatedQ.correct = updatedQ.options.map(
+          (_, i) => i
+        );
 
         delete updatedQ.correctTexts;
         delete updatedQ.initialSortOrder;
       }
 
-      // =========================
       // SINGLE
-      // =========================
 
       if (q.type === "single") {
         updatedQ.correct = q.correct?.length
@@ -328,20 +324,26 @@ export const saveAllQuestions = async ({
           : [0];
       }
 
-      // =========================
       // MULTIPLE
-      // =========================
 
       if (q.type === "multiple") {
-        const maxLen = Array.isArray(updatedQ.options) ? updatedQ.options.length : 0;
-        updatedQ.correct = (Array.isArray(q.correct) ? q.correct : [])
+        const maxLen = Array.isArray(updatedQ.options)
+          ? updatedQ.options.length
+          : 0;
+
+        updatedQ.correct = (
+          Array.isArray(q.correct) ? q.correct : []
+        )
           .map(Number)
-          .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen);
+          .filter(
+            (idx) =>
+              Number.isInteger(idx) &&
+              idx >= 0 &&
+              idx < maxLen
+          );
       }
 
-      // =========================
       // TRUE FALSE
-      // =========================
 
       if (q.type === "truefalse") {
         updatedQ.correct =
@@ -350,9 +352,7 @@ export const saveAllQuestions = async ({
             : (q.options || []).map(() => "");
       }
 
-      // =========================
       // FILL BLANK
-      // =========================
 
       if (q.type === "fillblank") {
         updatedQ = {
@@ -385,13 +385,8 @@ export const saveAllQuestions = async ({
           score: q.score || 1,
         };
 
-        // Khắc phục lỗi 2 hình trong Question Image
         delete updatedQ.image;
       }
-
-      // =========================
-      // FINAL PUSH
-      // =========================
 
       questionsToSave.push(updatedQ);
     }
@@ -418,6 +413,10 @@ export const saveAllQuestions = async ({
        VALIDATE
     ========================== */
 
+    if (!examType) {
+      throw new Error("Vui lòng chọn dạng đề trước khi lưu");
+    }
+
     if (examType === "luyentap") {
       if (!selectedClass) {
         throw new Error(
@@ -439,31 +438,23 @@ export const saveAllQuestions = async ({
     let collectionName;
     let docId;
 
-    // =========================
     // ĐI TÌM KHO BÁU
-    // GAME/quiz_Lớp 4_Tin học_10
-    // =========================
 
-    if (examType === "treasure-map") {
+    if (examType === "khobau") {
       collectionName = "GAME";
 
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
     }
 
-    // =========================
-    // ĐẤU TRƯỜNG
-    // DAUTRUONG/quiz_Lớp 4_Tin học_10
-    // =========================
+    // ĐẤU TRƯỜNG TRI THỨC
 
-    else if (examType === "knowledge-arena") {
+    else if (examType === "dautruong") {
       collectionName = "DAUTRUONG";
 
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
     }
 
-    // =========================
     // LUYỆN TẬP
-    // =========================
 
     else if (examType === "luyentap") {
       const classNumber =
@@ -496,8 +487,7 @@ export const saveAllQuestions = async ({
         const snap = await getDoc(configRef);
 
         if (snap.exists()) {
-          configYear =
-            snap.data()?.namHoc || "";
+          configYear = snap.data()?.namHoc || "";
         }
       } catch (err) {
         console.error(
@@ -513,8 +503,7 @@ export const saveAllQuestions = async ({
           .trim();
 
       const isOldYear =
-        normalizeYear(configYear) ===
-        "2026-2027";
+        normalizeYear(configYear) === "2026-2027";
 
       collectionName = isOldYear
         ? `TRACNGHIEM${classNumber}`
@@ -522,15 +511,14 @@ export const saveAllQuestions = async ({
 
       docId = docName;
     }
-   
-    // =========================
+
     // ÔN TẬP
-    // =========================
 
     else if (examType === "ontap") {
       collectionName = "DE_ONTAP";
 
-      const classNumber = selectedClass.match(/\d+/)?.[0];
+      const classNumber =
+        selectedClass.match(/\d+/)?.[0];
 
       const semesterMap = {
         "Giữa kỳ I": "GKI",
@@ -551,7 +539,12 @@ export const saveAllQuestions = async ({
           : year;
       };
 
-      if (!classNumber || !selectedSubject || !semesterCode || !schoolYear) {
+      if (
+        !classNumber ||
+        !selectedSubject ||
+        !semesterCode ||
+        !schoolYear
+      ) {
         throw new Error(
           "Không xác định được lớp, môn học, học kỳ hoặc năm học để lưu đề ôn tập!"
         );
@@ -560,10 +553,7 @@ export const saveAllQuestions = async ({
       docId = `quiz_Lớp ${classNumber}_${selectedSubject}_${semesterCode}_${shortSchoolYear(schoolYear)}`;
     }
 
-
-    // =========================
     // PHIẾU HỌC TẬP
-    // =========================
 
     else if (examType === "phieuhoc") {
       collectionName = "PHIEUHOCTAP";
@@ -571,9 +561,7 @@ export const saveAllQuestions = async ({
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
     }
 
-    // =========================
     // KIỂM TRA BÀI CŨ
-    // =========================
 
     else if (examType === "kiemtrabaicu") {
       collectionName = "KIEMTRA_BAICU";
@@ -581,9 +569,7 @@ export const saveAllQuestions = async ({
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
     }
 
-    // =========================
-    // KTĐK
-    // =========================
+    // KIỂM TRA ĐỊNH KỲ
 
     else if (examType === "ktdk") {
       collectionName = "NGANHANG_DE";
@@ -596,28 +582,36 @@ export const saveAllQuestions = async ({
       };
 
       const shortSchoolYear = (year) => {
-        const parts = year.split("-");
+        const parts = String(year || "").split("-");
 
         return parts.length === 2
-          ? parts[0].slice(2) +
-              "-" +
-              parts[1].slice(2)
+          ? parts[0].slice(2) + "-" + parts[1].slice(2)
           : year;
       };
 
-      docId = `quiz_${selectedClass}_${selectedSubject}_${semesterMap[semester]}_${shortSchoolYear(
-        schoolYear
-      )} (${examLetter})`;
+      const semesterCode = semesterMap[semester];
+
+      if (!semesterCode || !schoolYear || !examLetter) {
+        throw new Error(
+          "Vui lòng kiểm tra học kỳ, năm học và mã đề KTĐK!"
+        );
+      }
+
+      docId = `quiz_${selectedClass}_${selectedSubject}_${semesterCode}_${shortSchoolYear(schoolYear)} (${examLetter})`;
     }
 
-    // =========================
     // BÀI TẬP TUẦN
-    // =========================
 
-    else {
+    else if (examType === "baitaptuan") {
       collectionName = "BAITAP_TUAN";
 
       docId = `quiz_${selectedClass}_${selectedSubject}_${weekValue}`;
+    }
+
+    else {
+      throw new Error(
+        `examType không hợp lệ: ${examType}`
+      );
     }
 
     /* =========================
@@ -630,14 +624,11 @@ export const saveAllQuestions = async ({
       docId
     );
 
-    // =========================
     // ĐẤU TRƯỜNG + ĐI TÌM KHO BÁU
-    // DÙNG CHUNG CẤU TRÚC CÂU HỎI
-    // =========================
 
     if (
-      examType === "treasure-map" ||
-      examType === "knowledge-arena"
+      examType === "khobau" ||
+      examType === "dautruong"
     ) {
       await setDoc(quizRef, {
         lop: selectedClass,
@@ -648,9 +639,7 @@ export const saveAllQuestions = async ({
       });
     }
 
-    // =========================
-    // CÁC LOẠI ĐỀ CŨ
-    // =========================
+    // CÁC LOẠI ĐỀ CÒN LẠI
 
     else {
       await setDoc(quizRef, {
@@ -676,6 +665,37 @@ export const saveAllQuestions = async ({
     }
 
     /* =========================
+       UPDATE CURRENT EXAM INFO
+    ========================== */
+
+    try {
+      const currentExamRef = doc(
+        db,
+        "CONFIG",
+        "currentExamInfo"
+      );
+
+      await setDoc(currentExamRef, {
+        deTracNghiem: docId,
+        examType,
+        collection: collectionName,
+        lop: selectedClass || "",
+        mon: selectedSubject || "",
+        hocKy: semester || "",
+        namHoc: schoolYear || "",
+        examLetter: examLetter || "",
+        deTuan: Number(weekValue) || 1,
+        lessonName: lessonName || "",
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      console.error(
+        "❌ Lỗi cập nhật currentExamInfo:",
+        err
+      );
+    }
+
+    /* =========================
        UPDATE CONFIG FIRESTORE
     ========================== */
 
@@ -690,7 +710,6 @@ export const saveAllQuestions = async ({
         configRef,
         {
           deTracNghiem: docId,
-          tenDe: docId,
           deTuan: Number(weekValue),
           examType,
         },
@@ -730,15 +749,14 @@ export const saveAllQuestions = async ({
       weekValue
     );
 
-    const existed =
-      quizConfig.quizList?.some(
-        (d) =>
-          d.id === docId &&
-          d.collection === collectionName
-      );
-
     const currentList =
       quizConfig.quizList || [];
+
+    const existed = currentList.some(
+      (d) =>
+        d.id === docId &&
+        d.collection === collectionName
+    );
 
     const updatedList = existed
       ? currentList.map((d) =>

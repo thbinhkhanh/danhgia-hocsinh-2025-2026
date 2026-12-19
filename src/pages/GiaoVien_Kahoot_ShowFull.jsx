@@ -24,6 +24,171 @@ export default function GiaoVien_Kahoot_ShowFull({
   setStudentForDanhGia,
   convertPercentToScore,
 }) {
+  // Lấy cả examType và mode để tránh bỏ sót dạng bài mới.
+  const getCurrentMode = () => {
+    const examType = String(
+      config?.loaiKiemTra || config?.examType || ""
+    ).trim();
+
+    const mode = String(getMode?.(config) || "").trim();
+
+    const knownModes = [
+      "ktdk",
+      "phieuhoc",
+      "kiemtrabaicu",
+      "baitaptuan",
+      "ontap",
+      "danhgiatuan",
+      "khobau",
+      "dautruong",
+    ];
+
+    if (knownModes.includes(examType)) return examType;
+    if (knownModes.includes(mode)) return mode;
+
+    return "";
+  };
+
+  // Các dạng bài hiển thị kết quả bằng điểm.
+  const scoreModes = [
+    "ktdk",
+    "phieuhoc",
+    "kiemtrabaicu",
+    "baitaptuan",
+    "ontap",
+    "khobau",
+    "dautruong",
+  ];
+
+  const getChipProps = (student) => {
+    const id = student.maDinhDanh;
+    const scoreData = studentScores[id] || {};
+    const mode = getCurrentMode();
+
+    const status = String(
+      scoreData.TN_status ||
+      studentStatus[id] ||
+      scoreData.status ||
+      ""
+    ).trim();
+
+    const getStatusChip = (value) => {
+      return {
+        "Hoàn thành tốt": {
+          label: "T",
+          color: "primary",
+        },
+        "Hoàn thành": {
+          label: "H",
+          color: "secondary",
+        },
+        "Chưa hoàn thành": {
+          label: "C",
+          color: "warning",
+        },
+      }[value] || null;
+    };
+
+    const getScoreChip = (value) => {
+      if (
+        value === null ||
+        value === undefined ||
+        value === "" ||
+        !Number.isFinite(Number(value))
+      ) {
+        return null;
+      }
+
+      const score = Number(value);
+
+      return {
+        label: String(score),
+        color:
+          score >= 8.5
+            ? "primary"
+            : score >= 5
+            ? "secondary"
+            : "warning",
+      };
+    };
+
+    // 1. KIỂM TRA ĐỊNH KỲ
+    if (mode === "ktdk") {
+      const diem =
+        scoreData.lyThuyet ??
+        scoreData.TN_diem ??
+        null;
+
+      if (diem == null) return null;
+
+      const percent = Number(scoreData.lyThuyetPhanTram);
+
+      let color = "warning";
+
+      if (Number.isFinite(percent)) {
+        if (percent >= 85) color = "primary";
+        else if (percent >= 50) color = "secondary";
+      }
+
+      return {
+        label: String(diem),
+        color,
+      };
+    }
+
+    // 2. PHIẾU HỌC TẬP
+    if (mode === "phieuhoc") {
+      return getScoreChip(
+        scoreData.diem ?? scoreData.TN_diem
+      );
+    }
+
+    // 3. KIỂM TRA BÀI CŨ
+    if (mode === "kiemtrabaicu") {
+      return getScoreChip(scoreData.TN_diem);
+    }
+
+    // 4. BÀI TẬP TUẦN
+    // Điểm TN_diem đã được quy đổi về thang 10 trong onSnapshot.
+    if (mode === "baitaptuan") {
+      return getScoreChip(
+        scoreData.TN_diem ?? scoreData.diem
+      );
+    }
+
+    // 5. ÔN TẬP
+    if (mode === "ontap") {
+      return getScoreChip(
+        scoreData.lyThuyet ??
+        scoreData.diem ??
+        scoreData.TN_diem
+      );
+    }
+
+    // 6. ĐÁNH GIÁ TUẦN
+    if (mode === "danhgiatuan") {
+      return getStatusChip(status);
+    }
+
+    // 7. ĐI TÌM KHO BÁU
+    if (mode === "khobau") {
+      return getScoreChip(
+        scoreData.TN_diem ?? scoreData.diem
+      );
+    }
+
+    // 8. ĐẤU TRƯỜNG TRI THỨC
+    if (mode === "dautruong") {
+      return getScoreChip(
+        scoreData.DT_diem ??
+        scoreData.diem ??
+        scoreData.TN_diem
+      );
+    }
+
+    return null;
+  };
+
   return (
     <Grid container spacing={2} justifyContent="center">
       {Array.from({ length: 5 }).map((_, colIdx) => {
@@ -54,21 +219,18 @@ export default function GiaoVien_Kahoot_ShowFull({
                     .toLowerCase()
                 );
 
+                const chipProps = getChipProps(student);
+
                 return (
                   <Paper
                     key={student.maDinhDanh}
                     elevation={3}
                     onClick={() => {
-                      const mode = getMode(config);
+                      const mode = getCurrentMode();
 
                       saveRecentStudent(student);
 
-                      if (
-                        mode === "ktdk" ||
-                        mode === "btt" ||
-                        mode === "pht" ||
-                        mode === "kiemtrabaicu"
-                      ) {
+                      if (scoreModes.includes(mode)) {
                         setStudentForTracNghiem(student);
                       } else {
                         setStudentForDanhGia(student);
@@ -87,6 +249,7 @@ export default function GiaoVien_Kahoot_ShowFull({
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
+                      gap: 1,
                       bgcolor: isGhiChuDacBiet
                         ? "#f3f3f3"
                         : "#ffffff",
@@ -103,7 +266,6 @@ export default function GiaoVien_Kahoot_ShowFull({
                     }}
                   >
                     {/* TÊN HỌC SINH */}
-
                     <Typography
                       variant="subtitle2"
                       fontWeight="medium"
@@ -112,157 +274,32 @@ export default function GiaoVien_Kahoot_ShowFull({
                         color: isGhiChuDacBiet
                           ? "red"
                           : "inherit",
+                        flex: 1,
+                        minWidth: 0,
                       }}
                     >
                       {student.stt}. {student.hoVaTen}
                     </Typography>
 
-                    {/* TRẠNG THÁI */}
-
-                    {(() => {
-                      const mode = getMode(config);
-                      let chipProps = null;
-
-                      if (mode === "ktdk") {
-                        const {
-                          lyThuyet,
-                          lyThuyetPhanTram,
-                        } =
-                          studentScores[
-                            student.maDinhDanh
-                          ] || {};
-
-                        if (
-                          lyThuyet != null &&
-                          lyThuyetPhanTram != null
-                        ) {
-                          let color = "warning";
-
-                          if (lyThuyetPhanTram >= 85) {
-                            color = "primary";
-                          } else if (
-                            lyThuyetPhanTram >= 50
-                          ) {
-                            color = "secondary";
-                          }
-
-                          chipProps = {
-                            label: String(lyThuyet),
-                            color,
-                          };
-                        }
-                      } else if (mode === "pht") {
-                        const diem =
-                          studentScores[
-                            student.maDinhDanh
-                          ]?.diem ??
-                          studentScores[
-                            student.maDinhDanh
-                          ]?.TN_diem ??
-                          null;
-
-                        if (
-                          diem !== null &&
-                          !Number.isNaN(Number(diem))
-                        ) {
-                          const score = Number(diem);
-
-                          chipProps = {
-                            label: convertPercentToScore(score),
-                            color:
-                              score >= 80
-                                ? "primary"
-                                : score >= 50
-                                ? "secondary"
-                                : "warning",
-                          };
-                        }
-                      } else if (
-                        mode === "kiemtrabaicu"
-                      ) {
-                        const diem =
-                          studentScores[
-                            student.maDinhDanh
-                          ]?.TN_diem ?? null;
-
-                        if (
-                          diem !== null &&
-                          !Number.isNaN(Number(diem))
-                        ) {
-                          const score = Number(diem);
-
-                          chipProps = {
-                            label: convertPercentToScore(score),
-                            color:
-                              score >= 80
-                                ? "primary"
-                                : score >= 50
-                                ? "secondary"
-                                : "warning",
-                          };
-                        }
-                      } else if (mode === "btt") {
-                        const m = (
-                          studentScores[
-                            student.maDinhDanh
-                          ]?.TN_status || ""
-                        ).trim();
-
-                        chipProps = {
-                          "Hoàn thành tốt": {
-                            label: "T",
-                            color: "primary",
+                    {/* CHIP ĐIỂM / TRẠNG THÁI */}
+                    {chipProps && (
+                      <Chip
+                        label={chipProps.label}
+                        color={chipProps.color}
+                        size="small"
+                        sx={{
+                          fontWeight: "bold",
+                          borderRadius: "50%",
+                          width: 28,
+                          height: 28,
+                          minWidth: 28,
+                          flexShrink: 0,
+                          "& .MuiChip-label": {
+                            px: 0,
                           },
-                          "Hoàn thành": {
-                            label: "H",
-                            color: "secondary",
-                          },
-                          "Chưa hoàn thành": {
-                            label: "C",
-                            color: "warning",
-                          },
-                        }[m] || null;
-                      } else if (mode === "dgt") {
-                        const s = String(
-                          studentStatus[
-                            student.maDinhDanh
-                          ] || ""
-                        ).trim();
-
-                        chipProps = {
-                          "Hoàn thành tốt": {
-                            label: "T",
-                            color: "primary",
-                          },
-                          "Hoàn thành": {
-                            label: "H",
-                            color: "secondary",
-                          },
-                          "Chưa hoàn thành": {
-                            label: "C",
-                            color: "warning",
-                          },
-                        }[s] || null;
-                      }
-
-                      return (
-                        chipProps && (
-                          <Chip
-                            key={`chip-${student.maDinhDanh}-${mode}`}
-                            label={chipProps.label}
-                            color={chipProps.color}
-                            size="small"
-                            sx={{
-                              fontWeight: "bold",
-                              borderRadius: "50%",
-                              width: 28,
-                              height: 28,
-                              minWidth: 0,
-                            }}
-                          />
-                        )
-                      );
-                    })()}
+                        }}
+                      />
+                    )}
                   </Paper>
                 );
               })}

@@ -106,7 +106,7 @@ export const handleSaveAll = async ({
           weekTo: weekRange.to,
         });
       }
-      console.log("background sync completed successfully.");
+
     } catch (err) {
       console.error("❌ Lỗi ghi dữ liệu ngầm lên Firestore:", err);
       if (setSnackbar) {

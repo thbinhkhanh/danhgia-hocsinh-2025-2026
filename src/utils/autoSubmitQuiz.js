@@ -1,5 +1,6 @@
+
 import { doc, setDoc, getDoc, updateDoc } from "firebase/firestore";
-//import { exportQuizPDF } from "./utils/exportQuizPDF";
+// import { exportQuizPDF } from "./utils/exportQuizPDF";
 
 export const autoSubmitQuiz = async ({
   studentName,
@@ -11,8 +12,6 @@ export const autoSubmitQuiz = async ({
   setSnackbar,
   setSaving,
   setSubmitted,
-  setOpenAlertDialog,
-  setUnansweredQuestions,
   setOpenResultDialog,
   questions,
   answers,
@@ -37,10 +36,23 @@ export const autoSubmitQuiz = async ({
       return;
     }
 
-    const kiemTraDinhKi = config?.kiemTraDinhKi === true;
-    const hocKiConfig = configData.hocKy || "UNKNOWN";
+    // ================= CHUẨN HÓA EXAM TYPE =================
+
+   const examType =
+    configData?.examType ||
+    config?.examType ||
+    "";
+
+    const kiemTraDinhKi = examType === "ktdk";
+
+    const hocKiConfig = configData?.hocKy || "UNKNOWN";
     const hocKiKey = mapHocKyToDocKey(hocKiConfig);
-    const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
+
+    const namHocKey = (
+      config?.namHoc ||
+      configData?.namHoc ||
+      "2026-2027"
+    ).replace(/-/g, "_");
 
     if (!studentClass || !studentName) {
       setSnackbar({
@@ -50,77 +62,124 @@ export const autoSubmitQuiz = async ({
       });
       return;
     }
-    
-    // --- Tính điểm ---
+
+    // ================= TÍNH ĐIỂM =================
+
     setSaving(true);
 
     let total = 0;
+
     questions.forEach(q => {
       const rawAnswer = answers[q.id];
 
       if (q.type === "single") {
         const ua = Number(rawAnswer);
-        if (Array.isArray(q.correct) ? q.correct.includes(ua) : q.correct === ua)
+
+        if (
+          Array.isArray(q.correct)
+            ? q.correct.includes(ua)
+            : q.correct === ua
+        ) {
           total += q.score ?? 1;
+        }
 
       } else if (q.type === "multiple" || q.type === "image") {
-        const userSet = new Set(Array.isArray(rawAnswer) ? rawAnswer : []);
+        const userSet = new Set(
+          Array.isArray(rawAnswer) ? rawAnswer : []
+        );
+
         const correctSet = new Set(
           Array.isArray(q.correct) ? q.correct : [q.correct]
         );
+
         if (
           userSet.size === correctSet.size &&
           [...correctSet].every(x => userSet.has(x))
-        )
+        ) {
           total += q.score ?? 1;
+        }
 
       } else if (q.type === "sort") {
         const defaultOrder = q.options.map((_, idx) => idx);
+
         const userOrder =
           Array.isArray(rawAnswer) && rawAnswer.length > 0
             ? rawAnswer
             : defaultOrder;
 
         const userTexts = userOrder.map(idx => q.options[idx]);
-        const correctTexts = Array.isArray(q.correctTexts) ? q.correctTexts : [];
+
+        const correctTexts = Array.isArray(q.correctTexts)
+          ? q.correctTexts
+          : [];
 
         const isCorrect =
           userTexts.length === correctTexts.length &&
           userTexts.every((t, i) => t === correctTexts[i]);
 
-        if (isCorrect) total += q.score ?? 1;
+        if (isCorrect) {
+          total += q.score ?? 1;
+        }
+
       } else if (q.type === "matching") {
-          const correctArray = Array.isArray(q.correct) ? q.correct : [];
-          const userArray = Array.isArray(rawAnswer) ? rawAnswer : [];
+        const correctArray = Array.isArray(q.correct)
+          ? q.correct
+          : [];
 
-          const isCorrect =
-            userArray.length > 0 &&
-            userArray.length === correctArray.length &&
-            userArray.every((val, i) => val === correctArray[i]);
+        const userArray = Array.isArray(rawAnswer)
+          ? rawAnswer
+          : [];
 
-          if (isCorrect) total += q.score ?? 1;
-        } else if (q.type === "truefalse") {
-        const userArray = Array.isArray(rawAnswer) ? rawAnswer : [];
-        const correctArray = Array.isArray(q.correct) ? q.correct : [];
+        const isCorrect =
+          userArray.length > 0 &&
+          userArray.length === correctArray.length &&
+          userArray.every((val, i) => val === correctArray[i]);
+
+        if (isCorrect) {
+          total += q.score ?? 1;
+        }
+
+      } else if (q.type === "truefalse") {
+        const userArray = Array.isArray(rawAnswer)
+          ? rawAnswer
+          : [];
+
+        const correctArray = Array.isArray(q.correct)
+          ? q.correct
+          : [];
 
         if (userArray.length === correctArray.length) {
           const isAllCorrect = userArray.every((val, i) => {
             const originalIdx = Array.isArray(q.initialOrder)
               ? q.initialOrder[i]
               : i;
+
             return val === correctArray[originalIdx];
           });
-          if (isAllCorrect) total += q.score ?? 1;
+
+          if (isAllCorrect) {
+            total += q.score ?? 1;
+          }
         }
 
       } else if (q.type === "fillblank") {
-        const userAnswers = Array.isArray(rawAnswer) ? rawAnswer : [];
-        const correctAnswers = Array.isArray(q.options) ? q.options : [];
+        const userAnswers = Array.isArray(rawAnswer)
+          ? rawAnswer
+          : [];
+
+        const correctAnswers = Array.isArray(q.options)
+          ? q.options
+          : [];
 
         if (userAnswers.length === correctAnswers.length) {
           const isAllCorrect = correctAnswers.every((correct, i) => {
-            if (!userAnswers[i] || !correct || typeof correct.text !== "string")
+            if (
+              !userAnswers[i] ||
+              !correct ||
+              typeof correct.text !== "string"
+            ) {
               return false;
+            }
 
             return (
               String(userAnswers[i]).trim().toLowerCase() ===
@@ -128,26 +187,32 @@ export const autoSubmitQuiz = async ({
             );
           });
 
-          if (isAllCorrect) total += q.score ?? 1;
+          if (isAllCorrect) {
+            total += q.score ?? 1;
+          }
         }
       }
-
     });
 
     setSubmitted(true);
 
-    // --- Tính thời gian ---
+    // ================= TÍNH THỜI GIAN =================
+
     const durationSec = startTime
       ? Math.floor((Date.now() - startTime) / 1000)
       : 0;
+
     const durationStr = formatTime(durationSec);
 
-    // --- PDF cho KTDK ---
+    // ================= PDF CHO KIỂM TRA ĐỊNH KỲ =================
+
     const hocKi = window.currentHocKi || "GKI";
     const monHoc = window.currentMonHoc || "Không rõ";
 
-    if (configData?.kiemTraDinhKi === true) {
-      const quizTitle = `KTĐK ${hocKi.toUpperCase()} - ${monHoc.toUpperCase()}`;
+    if (kiemTraDinhKi && typeof exportQuizPDF === "function") {
+      const quizTitle =
+        `KTĐK ${hocKi.toUpperCase()} - ${monHoc.toUpperCase()}`;
+
       exportQuizPDF(
         studentInfo,
         studentInfo.className,
@@ -161,12 +226,10 @@ export const autoSubmitQuiz = async ({
 
     const ngayKiemTra = new Date().toLocaleDateString("vi-VN");
 
-    //const maxScore = questions.reduce((sum, q) => sum + getQuestionMax(q), 0);
-    //const phanTram = Math.round((total / maxScore) * 100);
+    // ================= TÍNH PHẦN TRĂM =================
 
     const totalQuestions = questions.length;
 
-    // đếm số câu đúng
     const correctCount = questions.reduce((count, q) => {
       const rawAnswer = answers[q.id];
 
@@ -174,53 +237,80 @@ export const autoSubmitQuiz = async ({
 
       if (q.type === "single") {
         const ua = Number(rawAnswer);
-        isCorrect =
-          Array.isArray(q.correct)
-            ? q.correct.includes(ua)
-            : q.correct === ua;
+
+        isCorrect = Array.isArray(q.correct)
+          ? q.correct.includes(ua)
+          : q.correct === ua;
 
       } else if (q.type === "multiple" || q.type === "image") {
-        const userSet = new Set(Array.isArray(rawAnswer) ? rawAnswer : []);
-        const correctSet = new Set(Array.isArray(q.correct) ? q.correct : [q.correct]);
+        const userSet = new Set(
+          Array.isArray(rawAnswer) ? rawAnswer : []
+        );
+
+        const correctSet = new Set(
+          Array.isArray(q.correct) ? q.correct : [q.correct]
+        );
 
         isCorrect =
           userSet.size === correctSet.size &&
           [...correctSet].every(x => userSet.has(x));
 
       } else if (q.type === "sort") {
-        const userOrder = Array.isArray(rawAnswer) && rawAnswer.length > 0
-          ? rawAnswer
-          : q.options.map((_, i) => i);
+        const userOrder =
+          Array.isArray(rawAnswer) && rawAnswer.length > 0
+            ? rawAnswer
+            : q.options.map((_, i) => i);
 
         const userTexts = userOrder.map(i => q.options[i]);
-        const correctTexts = Array.isArray(q.correctTexts) ? q.correctTexts : [];
+
+        const correctTexts = Array.isArray(q.correctTexts)
+          ? q.correctTexts
+          : [];
 
         isCorrect =
           userTexts.length === correctTexts.length &&
           userTexts.every((t, i) => t === correctTexts[i]);
 
       } else if (q.type === "matching") {
-        const userArray = Array.isArray(rawAnswer) ? rawAnswer : [];
-        const correctArray = Array.isArray(q.correct) ? q.correct : [];
+        const userArray = Array.isArray(rawAnswer)
+          ? rawAnswer
+          : [];
+
+        const correctArray = Array.isArray(q.correct)
+          ? q.correct
+          : [];
 
         isCorrect =
           userArray.length === correctArray.length &&
           userArray.every((v, i) => v === correctArray[i]);
 
       } else if (q.type === "truefalse") {
-        const userArray = Array.isArray(rawAnswer) ? rawAnswer : [];
-        const correctArray = Array.isArray(q.correct) ? q.correct : [];
+        const userArray = Array.isArray(rawAnswer)
+          ? rawAnswer
+          : [];
+
+        const correctArray = Array.isArray(q.correct)
+          ? q.correct
+          : [];
 
         isCorrect =
           userArray.length === correctArray.length &&
           userArray.every((val, i) => {
-            const idx = Array.isArray(q.initialOrder) ? q.initialOrder[i] : i;
+            const idx = Array.isArray(q.initialOrder)
+              ? q.initialOrder[i]
+              : i;
+
             return val === correctArray[idx];
           });
 
       } else if (q.type === "fillblank") {
-        const userAnswers = Array.isArray(rawAnswer) ? rawAnswer : [];
-        const correctAnswers = Array.isArray(q.options) ? q.options : [];
+        const userAnswers = Array.isArray(rawAnswer)
+          ? rawAnswer
+          : [];
+
+        const correctAnswers = Array.isArray(q.options)
+          ? q.options
+          : [];
 
         isCorrect =
           userAnswers.length === correctAnswers.length &&
@@ -233,56 +323,47 @@ export const autoSubmitQuiz = async ({
       return count + (isCorrect ? 1 : 0);
     }, 0);
 
-    // 👉 % logic mới
     const maxScore = questions.reduce(
       (sum, q) => sum + (q.score ?? 1),
       0
     );
 
-    const phanTram = maxScore > 0
-      ? Math.round((total / maxScore) * 100)
-      : 0;
+    const phanTram =
+      maxScore > 0
+        ? Math.round((total / maxScore) * 100)
+        : 0;
 
-    const normalizeName = name =>
-      name
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "D")
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, "_")
-        .replace(/[^a-z0-9_]/g, "");
+    // ================= HIỂN THỊ KẾT QUẢ =================
 
-    // --- Hiển thị kết quả ---
     setStudentResult({
       hoVaTen: capitalizeName(studentName),
       lop: studentClass,
       diem: total,
       diemTN: phanTram,
     });
+
     setOpenResultDialog(true);
 
-    // ------------------- FIRESTORE -------------------
-    // =========================
-    // KIỂM TRA ĐỊNH KỲ
-    // =========================
+    // ================= FIRESTORE =================
 
-    if (kiemTraDinhKi) {
-      const classKey = studentClass.replace(".", "_");
-      const subjectKey =
-        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+    const classKey = studentClass.replace(/\./g, "_");
 
+    const subjectKey =
+      config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+    const hsRef = doc(
+      db,
+      `DATA_${namHocKey}`,
+      classKey,
+      "HOCSINH",
+      studentId
+    );
+
+    // ================= KIỂM TRA ĐỊNH KỲ =================
+
+    if (examType === "ktdk") {
       const termDoc = mapHocKyToDocKey(
         configData?.hocKy || "Giữa kỳ I"
-      );
-
-      const hsRef = doc(
-        db,
-        `DATA_${namHocKey}`,
-        classKey,
-        "HOCSINH",
-        studentId
       );
 
       await updateDoc(hsRef, {
@@ -290,7 +371,7 @@ export const autoSubmitQuiz = async ({
         [`${subjectKey}.ktdk.${termDoc}.lyThuyetPhanTram`]: phanTram,
         [`${subjectKey}.ktdk.${termDoc}.ngayKiemTra`]: ngayKiemTra,
         [`${subjectKey}.ktdk.${termDoc}.thoiGianLamBai`]: durationStr,
-      }).catch(async (err) => {
+      }).catch(async err => {
         if (err.code === "not-found") {
           await setDoc(
             hsRef,
@@ -312,64 +393,52 @@ export const autoSubmitQuiz = async ({
           throw err;
         }
       });
-    }
 
-    // =========================
-    // ÔN TẬP
-    // =========================
+    // ================= ÔN TẬP =================
 
-    else if (configData?.examType === "ontap") {
-      const classKey = studentClass.replace(".", "_");
-
-      const subjectKey =
-        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
-
+    } else if (examType === "ontap") {
       const termDoc = mapHocKyToDocKey(
         configData?.hocKy || "CKI"
-      );
-
-      const hsRef = doc(
-        db,
-        `DATA_${namHocKey}`,
-        classKey,
-        "HOCSINH",
-        studentId
       );
 
       const today = new Date().toLocaleDateString("vi-VN");
 
       const snap = await getDoc(hsRef);
+
       const data = snap.exists() ? snap.data() : {};
 
       const current =
-        data?.[subjectKey]?.ontap?.[termDoc] || {};
+        data?.[subjectKey]?.[termDoc] || {};
 
       const oldScore = current.lyThuyet ?? 0;
+
       const isHigh = total > oldScore;
 
       const base = {
         lyThuyet: isHigh ? total : oldScore,
+
         phanTram: isHigh
           ? phanTram
           : current.phanTram ?? phanTram,
+
         ngayLam: today,
+
         thoiGianLamBai: isHigh
           ? durationStr
           : current.thoiGianLamBai ?? durationStr,
+
         soLanLam: (current.soLanLam ?? 0) + 1,
       };
 
       await updateDoc(hsRef, {
-        [`${subjectKey}.ontap.${termDoc}`]: base,
-      }).catch(async (err) => {
+        [`${subjectKey}.${termDoc}`]: base,
+      }).catch(async err => {
         if (err.code === "not-found") {
           await setDoc(
             hsRef,
             {
               [subjectKey]: {
-                ontap: {
-                  [termDoc]: base,
-                },
+                [termDoc]: base,
               },
             },
             { merge: true }
@@ -378,65 +447,10 @@ export const autoSubmitQuiz = async ({
           throw err;
         }
       });
-    }
-
-    // ================= PHIẾU HỌC TẬP =================
-
-    else if (configData?.examType === "phieuhoc") {
-      const classKey = studentClass.replace(/\./g, "_");
-
-      const monKey =
-        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
-
-      const weekNumber = Number(selectedWeek);
-
-      if (!weekNumber) {
-        throw new Error(
-          "Không xác định được tuần học của phiếu học tập!"
-        );
-      }
-
-      const hsRef = doc(
-        db,
-        `DATA_PHT_${namHocKey}`,
-        classKey,
-        "HOCSINH",
-        studentId
-      );
-
-      const weekData = {
-        TN_diem: phanTram,
-        TN_status:
-          phanTram >= 75
-            ? "Hoàn thành tốt"
-            : phanTram >= 50
-            ? "Hoàn thành"
-            : "Chưa hoàn thành",
-        thoiGianLamBai: durationStr,
-        ngayLam: ngayKiemTra,
-      };
-
-      await setDoc(
-        hsRef,
-        {
-          [monKey]: {
-            pht: {
-              [`tuan_${weekNumber}`]: weekData,
-            },
-          },
-        },
-        { merge: true }
-      );
-    }
 
     // ================= KIỂM TRA BÀI CŨ =================
 
-    else if (configData?.examType === "kiemtrabaicu") {
-      const classKey = studentClass.replace(/\./g, "_");
-
-      const monKey =
-        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
-
+    } else if (examType === "kiemtrabaicu") {
       const weekNumber = Number(selectedWeek);
 
       if (!weekNumber) {
@@ -445,22 +459,16 @@ export const autoSubmitQuiz = async ({
         );
       }
 
-      const hsRef = doc(
-        db,
-        `DATA_${namHocKey}`,
-        classKey,
-        "HOCSINH",
-        studentId
-      );
-
       const weekData = {
         TN_diem: phanTram,
+
         TN_status:
           phanTram >= 75
             ? "Hoàn thành tốt"
             : phanTram >= 50
             ? "Hoàn thành"
             : "Chưa hoàn thành",
+
         thoiGianLamBai: durationStr,
         ngayLam: ngayKiemTra,
       };
@@ -468,7 +476,7 @@ export const autoSubmitQuiz = async ({
       await setDoc(
         hsRef,
         {
-          [monKey]: {
+          [subjectKey]: {
             ktbc: {
               [`tuan_${weekNumber}`]: weekData,
             },
@@ -476,52 +484,36 @@ export const autoSubmitQuiz = async ({
         },
         { merge: true }
       );
-    }
 
-    // ================= BÀI TẬP TUẦN (DGTX) =================
+    // ================= BÀI TẬP TUẦN =================
 
-    else {
-      const classKey = (studentClass || "").replace(".", "_");
-      const monKey =
-        config?.mon === "Công nghệ" ? "CongNghe" : "TinHoc";
-
+    } else if (examType === "baitaptuan") {
       const weekNumber = Number(selectedWeek);
 
-      if (!weekNumber) return;
-
-      const hsRef = doc(
-        db,
-        `DATA_${namHocKey}`,
-        classKey,
-        "HOCSINH",
-        studentId
-      );
-
-      const percent = phanTram;
+      if (!weekNumber) {
+        throw new Error(
+          "Không xác định được tuần học của bài tập!"
+        );
+      }
 
       const resultText =
-        percent >= 75
+        phanTram >= 75
           ? "Hoàn thành tốt"
-          : percent >= 50
+          : phanTram >= 50
           ? "Hoàn thành"
           : "Chưa hoàn thành";
 
-      const isDanhGiaTuan = config?.danhGiaTuan === true;
-
-      const weekData = isDanhGiaTuan
-        ? {
-            status: resultText,
-          }
-        : {
-            TN_diem: percent,
-            TN_status: resultText,
-            thoiGianLamBai: durationStr,
-          };
+      const weekData = {
+        TN_diem: phanTram,
+        TN_status: resultText,
+        ngayLam: new Date().toLocaleDateString("vi-VN"),
+        thoiGianLamBai: durationStr,
+      };
 
       await setDoc(
         hsRef,
         {
-          [monKey]: {
+          [subjectKey]: {
             dgtx: {
               [`tuan_${weekNumber}`]: weekData,
             },
@@ -529,10 +521,22 @@ export const autoSubmitQuiz = async ({
         },
         { merge: true }
       );
+
+    } else {
+      throw new Error(
+        `examType không được hỗ trợ: ${examType}`
+      );
     }
 
   } catch (err) {
     console.error("❌ Lỗi khi lưu điểm:", err);
+
+    setSnackbar?.({
+      open: true,
+      message: "Có lỗi xảy ra khi lưu kết quả bài làm!",
+      severity: "error",
+    });
+
   } finally {
     setSaving(false);
   }

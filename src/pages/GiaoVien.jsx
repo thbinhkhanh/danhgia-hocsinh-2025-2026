@@ -50,6 +50,19 @@ export default function GiaoVien() {
   const namHocKey =
     (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
+  // Hàm dùng chung
+  const getMode = (config) => {
+    const examType =
+      config?.loaiKiemTra || config?.examType || "";
+
+    if (examType === "ktdk") return "ktdk";
+    if (examType === "baitaptuan") return "baitaptuan";
+    if (examType === "danhgiatuan") return "danhgiatuan";
+    if (examType === "ontap") return "ontap";
+
+    return examType || "normal";
+  };
+
   // Local state
   const [students, setStudents] = useState([]);
 
@@ -201,8 +214,10 @@ export default function GiaoVien() {
 
   // Lắng nghe realtime trạng thái đánh giá
   useEffect(() => {
-    const { lop, tuan, mon, kiemTraDinhKi, hocKy, baiTapTuan } = config;
-    if (!lop || (!tuan && !kiemTraDinhKi) || !mon) return;
+    const { lop, tuan, mon, hocKy } = config;
+    const mode = getMode(config);
+
+    if (!lop || (!tuan && mode !== "ktdk") || !mon) return;
 
     const classKey = lop.replace(".", "_");
     const subjectKey = mon === "Công nghệ" ? "CongNghe" : "TinHoc";
@@ -218,7 +233,7 @@ export default function GiaoVien() {
 
         let status = "";
 
-        if (baiTapTuan) {
+        if (mode === "baitaptuan") {
           const TN_diem =
             studentInfo?.[subjectKey]?.dgtx?.[`tuan_${tuan}`]?.TN_diem ?? null;
           const TN_status =
@@ -228,7 +243,7 @@ export default function GiaoVien() {
         }
 
         // ✅ SỬA Ở ĐÂY
-        else if (kiemTraDinhKi) {
+       else if (mode === "ktdk") {
           const hocKyMap = {
             "Giữa kỳ I": "GKI",
             "Cuối kỳ I": "CKI",
@@ -261,7 +276,15 @@ export default function GiaoVien() {
     });
 
     return () => unsubscribe();
-  }, [config.lop, config.tuan, config.mon, config.kiemTraDinhKi, config.hocKy, config.baiTapTuan]);
+  }, [
+    config.lop,
+    config.tuan,
+    config.mon,
+    config.loaiKiemTra,
+    config.examType,
+    config.hocKy,
+    config.namHoc,
+  ]);
 
   // hàm lưu status
   const saveStudentStatus = async (studentId, status) => {
@@ -341,7 +364,8 @@ export default function GiaoVien() {
   };
 
   const deleteStudentScore = async (studentId, hoVaTen) => {
-    const { lop, tuan, mon, baiTapTuan, kiemTraDinhKi, hocKy } = config;
+    const { lop, tuan, mon, hocKy } = config;
+    const mode = getMode(config);
     if (!lop || !mon) return;
 
     const classKey = lop.replace(".", "_");
@@ -349,7 +373,7 @@ export default function GiaoVien() {
     const studentRef = doc(db, `DATA_${namHocKey}`, classKey, "HOCSINH", studentId);
 
     try {
-      if (baiTapTuan && tuan) {
+      if (mode === "baitaptuan" && tuan) {
         // Xóa điểm tuần trong DATA
         await updateDoc(studentRef, {
           [`${subjectKey}.dgtx.tuan_${tuan}.TN_diem`]: null,
@@ -357,7 +381,7 @@ export default function GiaoVien() {
         });
       }
 
-      if (kiemTraDinhKi && hocKy) {
+      if (mode === "ktdk" && hocKy) {
         const hocKyMap = {
           "Giữa kỳ I": "GKI",
           "Cuối kỳ I": "CKI",
@@ -380,25 +404,15 @@ export default function GiaoVien() {
     }
   };
 
-  // Hàm dùng chung
-  const getMode = (config) => {
-    if (config.kiemTraDinhKi) return "ktdk";
-    if (config.baiTapTuan) return "btt";
-    if (config.danhGiaTuan) return "dgt";
-    if (config.examType === "ontap") return "ontap";
-
-    return "normal";
-  };
-
   const deleteClassScores = async (config) => {
     const { lop, tuan, mon, hocKy } = config;
     const mode = getMode(config);
     if (!lop || !mon) return;
 
     const confirmMessages = {
-      dgt:  `Bạn có chắc muốn xóa đánh giá tuần của lớp ${lop}?`,
-      btt:  `Bạn có chắc muốn xóa bài tập tuần ${tuan} của lớp ${lop}?`,
-      ktdk:`Bạn có chắc muốn xóa điểm kiểm tra định kỳ của lớp ${lop}?`,
+      danhgiatuan: `Bạn có chắc muốn xóa đánh giá tuần của lớp ${lop}?`,
+      baitaptuan: `Bạn có chắc muốn xóa bài tập tuần ${tuan} của lớp ${lop}?`,
+      ktdk: `Bạn có chắc muốn xóa điểm kiểm tra định kỳ của lớp ${lop}?`,
     };
 
     const classKey = lop.replace(".", "_");
@@ -414,13 +428,13 @@ export default function GiaoVien() {
       const dgtxData = studentData?.[subjectKey]?.dgtx || {};
       const updates = {};
 
-      if (mode === "dgt") {
+      if (mode === "danhgiatuan") {
         // xóa status tuần
         if (dgtxData[`tuan_${tuan}`]) {
           updates[`${subjectKey}.dgtx.tuan_${tuan}.status`] = "";
         }
       } 
-      else if (mode === "btt") {
+      else if (mode === "baitaptuan") {
         // xóa điểm tuần, dùng TN_diem và TN_status
         if (dgtxData[`tuan_${tuan}`]) {
           updates[`${subjectKey}.dgtx.tuan_${tuan}.TN_diem`] = null;
@@ -463,7 +477,7 @@ export default function GiaoVien() {
     // reset trạng thái học sinh để tránh giữ dữ liệu cũ
     setStudentStatus({});
     setStudentScores({});
-  }, [config.kiemTraDinhKi, config.baiTapTuan]);
+  }, [config.loaiKiemTra, config.examType]);
 ;
 
   const openDeleteStudentDialog = (studentId, hoVaTen) => {
@@ -588,9 +602,9 @@ export default function GiaoVien() {
           sx={{ color: "#1976d2", pb: 1 }}
         >
           {
-            config?.loaiKiemTra === "baitap"
+            config?.loaiKiemTra === "baitaptuan"
               ? `BÀI TẬP - TUẦN ${config?.tuan || ""}`
-              : config?.loaiKiemTra === "danhgia"
+              : config?.loaiKiemTra === "danhgiatuan"
               ? `TỰ ĐÁNH GIÁ - TUẦN ${config?.tuan || ""}`
               : config?.loaiKiemTra === "ontap"
               ? `ÔN TẬP - ${config?.hocKy?.toUpperCase() || ""}`
@@ -728,7 +742,7 @@ export default function GiaoVien() {
                     };
 
                     // ================= BTT =================
-                    if (mode === "btt") {
+                    if (mode === "baitaptuan") {
                       if (!selectedWeek) {
                         setDoneStudent({
                           maDinhDanh: student.maDinhDanh,
@@ -811,7 +825,7 @@ export default function GiaoVien() {
                     }
 
                     // ================= DGT =================
-                    if (mode === "dgt") {
+                    if (mode === "danhgiatuan") {
                       const weekData = dgtxData[`tuan_${selectedWeek}`] || {};
 
                       setExpandedStudent({
@@ -1017,7 +1031,7 @@ export default function GiaoVien() {
 
                           saveRecentStudent(student); // 👈 THÊM DÒNG NÀY
 
-                          if (mode === "ktdk" || mode === "btt") {
+                          if (mode === "ktdk" || mode === "baitaptuan") {
                             setStudentForTracNghiem(student);
                           } else {
                             setStudentForDanhGia(student);
@@ -1062,7 +1076,7 @@ export default function GiaoVien() {
 
                               chipProps = { label: String(lyThuyet), color };
                             }
-                          } else if (mode === "btt") {
+                          } else if (mode === "baitaptuan") {
                             const m =
                               (studentScores[student.maDinhDanh]?.TN_status || "").trim();
 
@@ -1072,7 +1086,7 @@ export default function GiaoVien() {
                                 "Hoàn thành": { label: "H", color: "secondary" },
                                 "Chưa hoàn thành": { label: "C", color: "warning" },
                               }[m] || null;
-                          } else if (mode === "dgt") {
+                          } else if (mode === "danhgiatuan") {
                             const s =
                               String(studentStatus[student.maDinhDanh] || "").trim();
 

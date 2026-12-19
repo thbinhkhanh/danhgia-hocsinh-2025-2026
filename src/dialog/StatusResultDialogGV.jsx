@@ -1,5 +1,6 @@
 
 import React from "react";
+
 import {
   Dialog,
   DialogContent,
@@ -8,6 +9,7 @@ import {
   Box,
   Stack,
 } from "@mui/material";
+
 import CloseIcon from "@mui/icons-material/Close";
 
 const StatusResultDialogGV = ({
@@ -21,71 +23,132 @@ const StatusResultDialogGV = ({
 }) => {
   if (!studentForTracNghiem) return null;
 
-  const score = studentScores?.[studentForTracNghiem?.maDinhDanh] || {};
+  const score =
+    studentScores?.[studentForTracNghiem?.maDinhDanh] || {};
 
-  const studentName = (studentForTracNghiem?.hoVaTen || "Học sinh")
+  const studentName = (
+    studentForTracNghiem?.hoVaTen || "Học sinh"
+  )
     .trim()
     .normalize("NFC");
 
-  // Nhận diện Phiếu học tập
+  // =====================================================
+  // NHẬN DIỆN DẠNG BÀI
+  // =====================================================
+
+  const examType = config?.examType || "";
+
+  // Phiếu học tập
   const isPHT =
+    examType === "phieuhoc" ||
     config?.phieuHocTap === true ||
-    config?.examType === "phieuhoc" ||
     config?.loaiKiemTra === "phieuhoctap";
 
-  // Nhận diện Kiểm tra bài cũ
+  // Kiểm tra bài cũ
   const isKiemTraBaiCu =
-    config?.kiemTraBaiCu === true ||
-    config?.examType === "kiemtrabaicu";
+    examType === "kiemtrabaicu" ||
+    config?.kiemTraBaiCu === true;
+
+  // Bài tập tuần
+  const isBaiTapTuan =
+    examType === "baitaptuan" ||
+    config?.baiTapTuan === true;
+
+  // Kiểm tra định kỳ
+  const isKTĐK =
+    examType === "ktdk" ||
+    config?.kiemTraDinhKi === true;
+
+  // Ôn tập
+  const isOnTap = examType === "ontap";
+
+  // Đi tìm kho báu
+  const isKhoBau = examType === "khobau";
+
+  // Đấu trường tri thức
+  const isDauTruong = examType === "dautruong";
+
+  // =====================================================
+  // LẤY ĐIỂM THEO TỪNG DẠNG
+  // =====================================================
 
   const getScore = () => {
-    // Phiếu học tập: lấy điểm trực tiếp từ trường diem hoặc TN_diem
+    // 1. PHIẾU HỌC TẬP
     if (isPHT) {
       return score.diem ?? score.TN_diem ?? null;
     }
 
+    // 2. KIỂM TRA BÀI CŨ
     if (isKiemTraBaiCu) {
-      return score.TN_diem != null
-        ? convertPercentToScore(score.TN_diem)
-        : null;
+      return score.TN_diem ?? null;
     }
 
-    // Bài tập tuần
-    if (config?.baiTapTuan) {
-      return score.TN_diem != null
-        ? convertPercentToScore(score.TN_diem)
-        : null;
+    // 3. BÀI TẬP TUẦN
+    if (isBaiTapTuan) {
+      return score.TN_diem ?? null;
     }
 
-    // Kiểm tra định kỳ
-    if (config?.kiemTraDinhKi) {
-      return score.lyThuyet ?? null;
+    // 4. KIỂM TRA ĐỊNH KỲ
+    if (isKTĐK) {
+      return score.lyThuyet ?? score.TN_diem ?? null;
+    }
+
+    // 5. ÔN TẬP
+    if (isOnTap) {
+      return (
+        score.lyThuyet ??
+        score.diem ??
+        score.TN_diem ??
+        null
+      );
+    }
+
+    // 6. ĐI TÌM KHO BÁU
+    if (isKhoBau) {
+      return (
+        score.TN_diem ??
+        score.diem ??
+        null
+      );
+    }
+
+    // 7. ĐẤU TRƯỜNG TRI THỨC
+    if (isDauTruong) {
+      return (
+        score.DT_diem ??
+        score.diem ??
+        score.TN_diem ??
+        null
+      );
     }
 
     return null;
   };
 
   const rawScore = getScore();
+
+  // Điểm đã được quy đổi ở onSnapshot.
+  // Không quy đổi thêm lần nữa.
   const finalScore =
-    rawScore != null
-      ? Number(rawScore) > 10
-        ? Math.round((Number(rawScore) / 10) * 2) / 2
-        : Number(rawScore)
+    rawScore !== null &&
+    rawScore !== undefined &&
+    rawScore !== "" &&
+    Number.isFinite(Number(rawScore))
+      ? Number(rawScore)
       : null;
 
+  // =====================================================
+  // NÚT XÓA KẾT QUẢ
+  // =====================================================
+
   const showDeleteButton =
-    // Phiếu học tập
-    (isPHT && (score.diem != null || score.TN_diem != null)) ||
-
-    // Kiểm tra bài cũ
-    (isKiemTraBaiCu && score.TN_diem != null) ||
-
-    // Bài tập tuần
-    (config?.baiTapTuan && score.TN_diem != null) ||
-
-    // Kiểm tra định kỳ
-    (config?.kiemTraDinhKi && score.lyThuyet != null);
-
+    (isPHT && finalScore !== null) ||
+    (isKiemTraBaiCu && finalScore !== null) ||
+    (isBaiTapTuan && finalScore !== null) ||
+    (isKTĐK && finalScore !== null) ||
+    (isOnTap && finalScore !== null) ||
+    (isKhoBau && finalScore !== null) ||
+    (isDauTruong && finalScore !== null);
 
   return (
     <Dialog
@@ -159,6 +222,7 @@ const StatusResultDialogGV = ({
       {/* CONTENT */}
       <DialogContent sx={{ px: 3, py: 4 }}>
         <Stack spacing={2.5} alignItems="center" textAlign="center">
+
           {/* ICON */}
           <Box
             sx={{

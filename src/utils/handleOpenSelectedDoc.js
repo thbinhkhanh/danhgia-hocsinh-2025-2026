@@ -1,3 +1,4 @@
+
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export const createHandleOpenSelectedDoc = ({
@@ -42,15 +43,15 @@ export const createHandleOpenSelectedDoc = ({
         const currentDoc = docList.find((d) => d.id === selectedDoc);
 
         if (!currentDoc?.collection) {
-          throw new Error("Không xác định được collection của đề luyện tập");
+          throw new Error(
+            "Không xác định được collection của đề luyện tập"
+          );
         }
 
         collectionName = currentDoc.collection;
-
-        localStorage.setItem("deTracNghiemCollection", currentDoc.collection);
-        localStorage.setItem("deTracNghiemId", selectedDoc);
       }
 
+      // ===== ĐỌC ĐỀ FIRESTORE =====
       const docRef = doc(db, collectionName, selectedDoc);
       const docSnap = await getDoc(docRef);
 
@@ -64,6 +65,42 @@ export const createHandleOpenSelectedDoc = ({
       }
 
       const data = docSnap.data();
+
+      // ===== LƯU THÔNG TIN ĐỀ HIỆN TẠI =====
+      const currentExamInfo = {
+        deTracNghiem: selectedDoc,
+
+        examType: dialogExamType,
+        collection: collectionName,
+
+        lop: data.class || data.lop || "",
+        mon: data.subject || data.mon || data.monHoc || "",
+
+        hocKy: data.semester || data.hocKy || "",
+        namHoc: data.schoolYear || data.namHoc || "",
+
+        examLetter: data.examLetter || "",
+        deTuan: Number(
+          data.week ||
+          data.tuan ||
+          Number(selectedDoc.match(/_(\\d+)$/)?.[1]) ||
+          1
+        ),
+
+        lessonName:
+          data.lessonName ||
+          data.title ||
+          data.tenBai ||
+          data.lesson ||
+          "",
+
+        updatedAt: new Date(),
+      };
+
+      await setDoc(
+        doc(db, "CONFIG", "currentExamInfo"),
+        currentExamInfo
+      );
 
       // ===== XÁC ĐỊNH LOẠI ĐỀ =====
       let examTypeFromCollection = "bt";
@@ -82,60 +119,96 @@ export const createHandleOpenSelectedDoc = ({
         examTypeFromCollection = "phieuhoc";
       } else if (collectionName === "KIEMTRA_BAICU") {
         examTypeFromCollection = "kiemtrabaicu";
+      } else if (collectionName === "BAITAP_TUAN") {
+        examTypeFromCollection = "baitaptuan";
       }
 
       setDialogExamType(examTypeFromCollection);
       setExamType(examTypeFromCollection);
-      localStorage.setItem("teacherExamType", examTypeFromCollection);
 
-      // ===== TÊN BÀI =====
-      if (examTypeFromCollection === "luyentap") {
-        setLessonName(selectedDoc);
-      } else if (
-        examTypeFromCollection === "phieuhoc" ||
-        examTypeFromCollection === "kiemtrabaicu"
-      ) {
-        setLessonName(
-          data.lessonName ||
-          data.title ||
-          data.tenBai ||
-          data.lesson ||
-          ""
-        );
-      } else {
-        setLessonName("");
-      }
+      localStorage.setItem(
+        "teacherExamType",
+        examTypeFromCollection
+      );
+
+      // ===== KHÔI PHỤC THÔNG TIN RIÊNG CỦA ĐỀ =====
+      const examInfo = {
+        docId: selectedDoc,
+        examType: examTypeFromCollection,
+        collection: collectionName,
+
+        selectedClass:
+          data.class ||
+          data.lop ||
+          "",
+
+        selectedSubject:
+          data.subject ||
+          data.mon ||
+          data.monHoc ||
+          "",
+
+        semester:
+          data.semester ||
+          data.hocKy ||
+          "",
+
+        schoolYear:
+          data.schoolYear ||
+          data.namHoc ||
+          "",
+
+        examLetter:
+          data.examLetter ||
+          data.maDe ||
+          selectedDoc.match(/\(([A-Z])\)$/)?.[1] ||
+          "",
+
+        lessonName:
+          ["phieuhoc", "kiemtrabaicu"].includes(
+            examTypeFromCollection
+          )
+            ? (
+                data.lessonName ||
+                data.title ||
+                data.tenBai ||
+                data.lesson ||
+                ""
+              )
+            : examTypeFromCollection === "luyentap"
+              ? selectedDoc
+              : "",
+      };
+
+      // ===== CẬP NHẬT GIAO DIỆN =====
+      setSelectedClass(examInfo.selectedClass);
+      setSelectedSubject(examInfo.selectedSubject);
+      setSemester(examInfo.semester);
+      setSchoolYear(examInfo.schoolYear);
+      setExamLetter(examInfo.examLetter);
+      setLessonName(examInfo.lessonName);
 
       // ===== TUẦN =====
       const weekFromFile =
         data.week ||
         data.tuan ||
         (
-          ["phieuhoc", "kiemtrabaicu", "treasure-map", "knowledge-arena"].includes(
-            examTypeFromCollection
-          )
+          [
+            "phieuhoc",
+            "kiemtrabaicu",
+            "treasure-map",
+            "knowledge-arena",
+          ].includes(examTypeFromCollection)
             ? Number(selectedDoc.match(/_(\d+)$/)?.[1]) || 1
             : 1
         );
 
       setDeTuan(Number(weekFromFile));
-      localStorage.setItem("deTuan", weekFromFile);
-
-      try {
-        const configRef = doc(db, "CONFIG", "config");
-        await setDoc(
-          configRef,
-          { deTuan: Number(weekFromFile) },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error("❌ Lỗi ghi deTuan CONFIG:", err);
-      }
+      localStorage.setItem("deTuan", String(weekFromFile));
 
       // ===== CHUẨN HÓA CÂU HỎI =====
       let rawQuestions = data.questions || [];
 
-      // Chỉ chuẩn hóa các loại đề cũ vốn đã sử dụng hàm này
       if (
         examTypeFromCollection === "bt" ||
         examTypeFromCollection === "ktdk" ||
@@ -144,45 +217,57 @@ export const createHandleOpenSelectedDoc = ({
         rawQuestions = normalizeFirestoreQuiz(rawQuestions);
       }
 
-      // GAME và ĐẤU TRƯỜNG sử dụng nguyên cấu trúc câu hỏi đã lưu
       const fixedQuestions = rawQuestions;
 
-      // ===== CẬP NHẬT STATE =====
       setQuestions(fixedQuestions);
-      setSelectedClass(data.class || data.lop || "");
-      setSelectedSubject(
-        data.subject || data.mon || data.monHoc || ""
-      );
-      setSemester(data.semester || "");
-      setSchoolYear(data.schoolYear || "");
-      setExamLetter(data.examLetter || "");
 
-      // ===== CONTEXT + STORAGE =====
+      // ===== LƯU RIÊNG THÔNG TIN TỪNG ĐỀ =====
+      let oldConfig = {};
+
+      try {
+        oldConfig = JSON.parse(
+          localStorage.getItem("teacherConfig") || "{}"
+        );
+      } catch (error) {
+        console.error("Lỗi đọc teacherConfig:", error);
+      }
+
+      const exams = {
+        ...(oldConfig.exams || {}),
+        [selectedDoc]: examInfo,
+      };
+
+      const newConfig = {
+        ...oldConfig,
+        exams,
+        currentDocId: selectedDoc,
+      };
+
+      localStorage.setItem(
+        "teacherConfig",
+        JSON.stringify(newConfig)
+      );
+
+      // ===== LƯU ĐỀ ĐANG MỞ =====
+      localStorage.setItem("deTracNghiemId", selectedDoc);
+      localStorage.setItem(
+        "deTracNghiemCollection",
+        collectionName
+      );
+
+      localStorage.setItem(
+        "teacherQuiz",
+        JSON.stringify(fixedQuestions)
+      );
+
+      // ===== CONTEXT =====
       updateQuizConfig({
         deTracNghiem: selectedDoc,
         examType: examTypeFromCollection,
         collection: collectionName,
       });
 
-      localStorage.setItem("deTracNghiemId", selectedDoc);
-      localStorage.setItem("teacherQuiz", JSON.stringify(fixedQuestions));
-
-      localStorage.setItem(
-        "teacherConfig",
-        JSON.stringify({
-          selectedClass: data.class || "",
-          selectedSubject: data.subject || "",
-          semester: data.semester || "",
-          schoolYear: data.schoolYear || "",
-          examLetter: data.examLetter || "",
-          lessonName:
-            ["phieuhoc", "kiemtrabaicu"].includes(examTypeFromCollection)
-              ? data.lessonName || data.title || data.tenBai || data.lesson || ""
-              : "",
-        })
-      );
-
-      // ===== CONFIG CHUNG =====
+      // ===== CONFIG FIRESTORE =====
       try {
         const configRef = doc(db, "CONFIG", "config");
 
@@ -200,6 +285,7 @@ export const createHandleOpenSelectedDoc = ({
       } catch (err) {
         console.error("❌ Lỗi ghi CONFIG:", err);
       }
+
     } catch (err) {
       console.error(err);
 

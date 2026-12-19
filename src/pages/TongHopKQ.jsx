@@ -50,13 +50,13 @@ import { useSelectedClass } from "../context/SelectedClassContext";
 import { exportKetQuaExcel } from "../utils/exportKetQuaExcel";
 
 const ACTIVITY_TYPES = [
-  { value: "kiem_tra_bai_cu", label: "Kiểm tra bài cũ" },
-  { value: "phieu_hoc_tap", label: "Phiếu học tập" },
-  { value: "bai_tap_tuan", label: "Bài tập tuần" },
-  { value: "kiem_tra_dinh_ki", label: "Kiểm tra định kì" },
-  { value: "on_tap", label: "Ôn tập" },
-  { value: "di_tim_kho_bau", label: "Đi tìm kho báu" },
-  { value: "dau_truong_tri_thuc", label: "Đấu trường tri thức" },
+  { value: "kiemtrabaicu", label: "Kiểm tra bài cũ" },
+  { value: "phieuhoc", label: "Phiếu học tập" },
+  { value: "baitaptuan", label: "Bài tập tuần" },
+  { value: "ktdk", label: "Kiểm tra định kì" },
+  { value: "ontap", label: "Ôn tập" },
+  { value: "khobau", label: "Đi tìm kho báu" },
+  { value: "dautruong", label: "Đấu trường tri thức" },
 ];
 
 const HOC_KY_OPTIONS = [
@@ -77,42 +77,60 @@ const WEEK_OPTIONS = Array.from({ length: 35 }, (_, idx) => idx + 1);
 
 const toScale10 = (val) => {
   if (val === "" || val === null || val === undefined) return "";
+
   const num = Number(val);
   if (!Number.isFinite(num)) return val;
-  const scaled = num > 10 ? num / 10 : num;
-  return Math.round(scaled * 10) / 10;
+
+  // Quy đổi về thang 10
+  const score = num > 10 ? num / 10 : num;
+
+  // Làm tròn theo bước 0.5
+  return Math.round(score * 2) / 2;
 };
 
-// Lấy node dữ liệu đúng theo nguồn lưu trong Firestore
-const getNodeByActivityType = (d, subjectKey, hocKyCode, week, type) => {
+// ================= LẤY DỮ LIỆU THEO LOẠI HOẠT ĐỘNG =================
+const getNodeByActivityType = (
+  d,
+  subjectKey,
+  hocKyCode,
+  week,
+  type
+) => {
   switch (type) {
-    case "kiem_tra_bai_cu":
+    case "kiemtrabaicu":
       return d?.[subjectKey]?.ktbc?.[`tuan_${week}`] || {};
-    case "phieu_hoc_tap":
-      return d?.[subjectKey]?.pht?.[`tuan_${week}`] || {};
-    case "bai_tap_tuan":
+
+    case "phieuhoc":
+      return d?.[subjectKey]?.phieuhoc?.[`tuan_${week}`] || {};
+
+    case "baitaptuan":
       return d?.[subjectKey]?.dgtx?.[`tuan_${week}`] || {};
-    case "kiem_tra_dinh_ki":
+
+    case "ktdk":
       return d?.[subjectKey]?.ktdk?.[hocKyCode] || {};
-    case "on_tap":
+
+    case "ontap":
       return (
         d?.[subjectKey]?.ontap?.[hocKyCode] ||
         d?.ontap?.[subjectKey]?.[hocKyCode] ||
         {}
       );
-    case "di_tim_kho_bau":
+
+    case "khobau":
       return (
         d?.[subjectKey]?.game?.[`tuan_${week}`] ||
         d?.[subjectKey]?.diTimKhoBau?.[`tuan_${week}`] ||
         d?.[subjectKey]?.khoBau?.[`tuan_${week}`] ||
         {}
       );
-    case "dau_truong_tri_thuc":
+
+    case "dautruong":
       return (
         d?.[subjectKey]?.dauTruong?.[`tuan_${week}`] ||
         d?.[subjectKey]?.dauTruongTriThuc?.[`tuan_${week}`] ||
         {}
       );
+
     default:
       return {};
   }
@@ -124,18 +142,28 @@ const mapNodeToRow = (docSnap, subjectKey, hocKyCode, week, type) => {
   const node = getNodeByActivityType(d, subjectKey, hocKyCode, week, type);
 
   let diem = "";
-  if (type === "bai_tap_tuan") {
+
+  if (type === "baitaptuan") {
     diem = toScale10(node.TN_diem ?? node.diem ?? "");
-  } else if (type === "kiem_tra_bai_cu") {
-    diem = node.TN_diem ?? node.diem ?? "";
-  } else if (type === "phieu_hoc_tap") {
-    diem = node.diem ?? node.TN_diem ?? "";
-  } else if (type === "kiem_tra_dinh_ki" || type === "on_tap") {
+
+  } else if (type === "kiemtrabaicu") {
+    diem = toScale10(node.TN_diem ?? node.diem ?? "");
+
+  } else if (type === "phieuhoc") {
+    diem = toScale10(node.diem ?? node.TN_diem ?? "");
+
+  } else if (type === "ktdk" || type === "ontap") {
     diem = node.lyThuyet ?? node.diem ?? "";
-  } else if (type === "di_tim_kho_bau") {
-    diem = node.GAME_diem ?? node.diem ?? node.TN_diem ?? "";
-  } else if (type === "dau_truong_tri_thuc") {
+
+  } else if (type === "khobau") {
+    diem = toScale10(
+      node.GAME_diem ?? node.diem ?? node.TN_diem ?? ""
+    );
+
+  } else if (type === "dautruong") {
+    // Hiển thị điểm thực tế đã lưu, không quy đổi thang 10
     diem = node.DT_diem ?? node.diem ?? node.TN_diem ?? "";
+
   } else {
     diem = node.diem ?? node.TN_diem ?? node.lyThuyet ?? "";
   }
@@ -150,15 +178,15 @@ const mapNodeToRow = (docSnap, subjectKey, hocKyCode, week, type) => {
     phanTram:
       node.phanTram ??
       node.lyThuyetPhanTram ??
-      (type === "di_tim_kho_bau"
+      (type === "khobau"
         ? node.GAME_diem ?? ""
-        : type === "dau_truong_tri_thuc"
+        : type === "dautruong"
         ? node.DT_diem ?? ""
         : ""),
     trangThai:
-      type === "di_tim_kho_bau"
+      type === "khobau"
         ? node.GAME_status ?? ""
-        : type === "dau_truong_tri_thuc"
+        : type === "dautruong"
         ? node.DT_status ?? ""
         : "",
   };
@@ -167,21 +195,24 @@ const mapNodeToRow = (docSnap, subjectKey, hocKyCode, week, type) => {
 // Tạo object cập nhật xóa dữ liệu theo từng loại
 const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
   switch (type) {
-    case "kiem_tra_bai_cu":
+    case "kiemtrabaicu":
       return {
         [`${subjectKey}.ktbc.tuan_${week}`]: deleteField(),
       };
-    case "phieu_hoc_tap":
+
+    case "phieuhoc":
       return {
-        [`${subjectKey}.pht.tuan_${week}`]: deleteField(),
+        [`${subjectKey}.phieuhoc.tuan_${week}`]: deleteField(),
       };
-    case "bai_tap_tuan":
+
+    case "baitaptuan":
       return {
         [`${subjectKey}.dgtx.tuan_${week}.TN_diem`]: null,
         [`${subjectKey}.dgtx.tuan_${week}.TN_status`]: "",
         [`${subjectKey}.dgtx.tuan_${week}.thoiGianLamBai`]: null,
       };
-    case "on_tap":
+
+    case "ontap":
       return {
         [`${subjectKey}.ontap.${hocKyCode}.lyThuyet`]: null,
         [`${subjectKey}.ontap.${hocKyCode}.ngayLam`]: "",
@@ -189,24 +220,28 @@ const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
         [`${subjectKey}.ontap.${hocKyCode}.soLanLam`]: null,
         [`${subjectKey}.ontap.${hocKyCode}.thoiGianLamBai`]: "",
       };
-    case "kiem_tra_dinh_ki":
+
+    case "ktdk":
       return {
         [`${subjectKey}.ktdk.${hocKyCode}.lyThuyet`]: null,
         [`${subjectKey}.ktdk.${hocKyCode}.lyThuyetPhanTram`]: null,
         [`${subjectKey}.ktdk.${hocKyCode}.ngayKiemTra`]: null,
         [`${subjectKey}.ktdk.${hocKyCode}.thoiGianLamBai`]: null,
       };
-    case "di_tim_kho_bau":
+
+    case "khobau":
       return {
         [`${subjectKey}.game.tuan_${week}`]: deleteField(),
         [`${subjectKey}.diTimKhoBau.tuan_${week}`]: deleteField(),
         [`${subjectKey}.khoBau.tuan_${week}`]: deleteField(),
       };
-    case "dau_truong_tri_thuc":
+
+    case "dautruong":
       return {
         [`${subjectKey}.dauTruong.tuan_${week}`]: deleteField(),
         [`${subjectKey}.dauTruongTriThuc.tuan_${week}`]: deleteField(),
       };
+
     default:
       return {};
   }
@@ -228,7 +263,7 @@ export default function TongHopKQ() {
 
   // ================= DATA STATE =================
   const [selectedMon, setSelectedMon] = useState("Tin học");
-  const [activityType, setActivityType] = useState("kiem_tra_dinh_ki");
+  const [activityType, setActivityType] = useState("ktdk");
   const [selectedHocKy, setSelectedHocKy] = useState(
     config?.hocKy || "Giữa kỳ I"
   );
@@ -249,7 +284,7 @@ export default function TongHopKQ() {
   }, [config?.tuan]);
 
   const isSemesterBased =
-    activityType === "on_tap" || activityType === "kiem_tra_dinh_ki";
+    activityType === "ontap" || activityType === "ktdk";
 
   // ================= LOADING / ACTION =================
   const [loading, setLoading] = useState(false);
@@ -838,7 +873,7 @@ export default function TongHopKQ() {
                     >
                       Điểm
                     </TableCell>
-                    {activityType === "on_tap" && (
+                    {activityType === "ontap" && (
                       <TableCell
                         sx={{
                           bgcolor: "#1976d2",
@@ -957,7 +992,7 @@ export default function TongHopKQ() {
                             {r.diem}
                           </TableCell>
 
-                          {activityType === "on_tap" && (
+                          {activityType === "ontap" && (
                             <TableCell
                               sx={{
                                 px: 1,
