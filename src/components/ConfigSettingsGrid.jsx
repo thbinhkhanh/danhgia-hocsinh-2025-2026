@@ -646,16 +646,18 @@ const ConfigSettingsGrid = ({
               label="Đánh giá tuần"
             />
 
-            <FormControlLabel
-              value="ktdk"
-              control={<Radio size="small" />}
-              label="Kiểm tra định kì"
-            />
+            <Divider sx={{ my: 1.2, borderColor: "#e8eef6" }} />
 
             <FormControlLabel
               value="ontap"
               control={<Radio size="small" />}
               label="Ôn tập"
+            />
+
+            <FormControlLabel
+              value="ktdk"
+              control={<Radio size="small" />}
+              label="Kiểm tra định kì"
             />
 
             <Divider sx={{ my: 1.2, borderColor: "#e8eef6" }} />

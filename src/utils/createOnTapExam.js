@@ -60,52 +60,18 @@ export const createOnTapExam = async ({
 
     const data = snap.data();
 
-    const questions = (data.questions || []).map((q, qIndex) => {
-      const base = {
-        id: `${ex.id}_${q.id || qIndex}`,
-        question: q.question || "",
-        questionImage: q.questionImage || "",
-        type: q.type || "single",
-        sortType: q.sortType || "shuffle",
-        score: q.score || 0.5,
-        correct: Array.isArray(q.correct)
-          ? [...q.correct]
-          : q.correct !== undefined
-          ? [q.correct]
-          : [],
-        sourceExamId: ex.id,
-      };
+    const questions = (data.questions || []).map((q, qIndex) => ({
+      ...q,
 
-      /**
-       * ✅ MATCHING: GIỮ NGUYÊN STRUCTURE
-       */
-      if (q.type === "matching") {
-        return {
-          ...base,
-          type: "matching",
-          pairs: q.pairs || [],
-          columnRatio: q.columnRatio || { left: 1, right: 1 },
-        };
-      }
+      // Tạo ID riêng để tránh trùng câu hỏi giữa các đề nguồn
+      id: `${ex.id}_${q.id ?? qIndex}`,
 
-      /**
-       * ✅ SINGLE / MULTIPLE / OTHER
-       */
-      return {
-        ...base,
+      // Lưu ID câu hỏi gốc để truy xuất khi cần
+      sourceQuestionId: q.id ?? null,
 
-        option: q.option || "",
-        fillBlank: q.fillBlank || q.option || "",
-
-        options: (q.options || []).map((opt) => ({
-          text: opt?.text || "",
-          image: opt?.image || "",
-          formats: {
-            image: opt?.formats?.image || "",
-          },
-        })),
-      };
-    });
+      // Lưu đề nguồn
+      sourceExamId: ex.id,
+    }));
 
     mergedQuestions.push(...questions);
   }

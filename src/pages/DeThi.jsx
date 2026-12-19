@@ -622,10 +622,18 @@ const confirmDeleteOnTap = async () => {
             </Typography>
 
             <Box sx={{
-              height: 620, overflowY: "auto", borderRadius: "5px",
-              border: "1px solid #e2e8f0", bgcolor: "#f8fafc", p: 1.2,
+              height: 350,
+              maxHeight: "45vh",
+              overflowY: "auto",
+              borderRadius: "5px",
+              border: "1px solid #e2e8f0",
+              bgcolor: "#f8fafc",
+              p: 1.2,
               "&::-webkit-scrollbar": { width: 6 },
-              "&::-webkit-scrollbar-thumb": { background: "#cbd5e1", borderRadius: 999 },
+              "&::-webkit-scrollbar-thumb": {
+                background: "#cbd5e1",
+                borderRadius: 999,
+              },
             }}>
 
               {examList.length === 0 ? (
