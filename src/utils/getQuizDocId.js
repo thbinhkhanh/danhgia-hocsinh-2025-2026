@@ -212,31 +212,28 @@ export const getQuizDocId = async ({
 
   // ================= BÀI TẬP TUẦN =================
   if (examType === "baitaptuan") {
-    if (!className || !subject || !week) {
+    if (!classNumber || !subject || !week) {
       setNotFoundMessage(
         "❌ Không xác định được lớp, môn học hoặc tuần!"
       );
       return null;
     }
 
-    const docId = configData?.tenDe || weeklyDocId;
+    const docId = `quiz_Lớp ${classNumber}_${subject}_${week}`;
     const collectionName = "BAITAP_TUAN";
 
-    const examSnap = await getDoc(
-      doc(db, collectionName, docId)
-    );
+    const examRef = doc(db, collectionName, docId);
+    const examSnap = await getDoc(examRef);
 
     if (!examSnap.exists()) {
-      const lessonName =
-        studentInfo?.lessonName ||
-        studentInfo?.tenBai ||
-        "Bài tập tuần";
-
-      showNotFound(lessonName);
+      showNotFound("Bài tập tuần");
       return null;
     }
 
-    return { docId, collectionName };
+    return {
+      docId,
+      collectionName,
+    };
   }
 
   setNotFoundMessage(

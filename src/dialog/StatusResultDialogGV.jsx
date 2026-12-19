@@ -33,39 +33,25 @@ const StatusResultDialogGV = ({
     .normalize("NFC");
 
   // =====================================================
-  // NHẬN DIỆN DẠNG BÀI
+  // NHẬN DIỆN DẠNG BÀI - CHỈ SỬ DỤNG EXAMTYPE
   // =====================================================
 
   const examType = config?.examType || "";
 
-  // Phiếu học tập
-  const isPHT =
-    examType === "phieuhoc" ||
-    config?.phieuHocTap === true ||
-    config?.loaiKiemTra === "phieuhoctap";
+  const isPHT = examType === "phieuhoc";
 
-  // Kiểm tra bài cũ
-  const isKiemTraBaiCu =
-    examType === "kiemtrabaicu" ||
-    config?.kiemTraBaiCu === true;
+  const isKiemTraBaiCu = examType === "kiemtrabaicu";
 
-  // Bài tập tuần
-  const isBaiTapTuan =
-    examType === "baitaptuan" ||
-    config?.baiTapTuan === true;
+  const isBaiTapTuan = examType === "baitaptuan";
 
-  // Kiểm tra định kỳ
-  const isKTĐK =
-    examType === "ktdk" ||
-    config?.kiemTraDinhKi === true;
+  const isDanhGiaTuan = examType === "danhgiatuan";
 
-  // Ôn tập
+  const isKTĐK = examType === "ktdk";
+
   const isOnTap = examType === "ontap";
 
-  // Đi tìm kho báu
   const isKhoBau = examType === "khobau";
 
-  // Đấu trường tri thức
   const isDauTruong = examType === "dautruong";
 
   // =====================================================

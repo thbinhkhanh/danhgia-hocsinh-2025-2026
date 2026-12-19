@@ -50,17 +50,7 @@ const ConfigSettingsGrid = ({
   setActivePage,
 }) => {
   // ================= LOẠI ĐÁNH GIÁ =================
-  const currentExamType =
-    examType ||
-    config.examType ||
-    (config.diTimKhoBau ? "khobau" : "") ||
-    (config.dauTruongTriThuc ? "dautruong" : "") ||
-    (config.phieuHocTap ? "phieuhoc" : "") ||
-    (config.kiemTraBaiCu ? "kiemtrabaicu" : "") ||
-    (config.baiTapTuan ? "baitaptuan" : "") ||
-    (config.danhGiaTuan ? "danhgiatuan" : "") ||
-    (config.kiemTraDinhKi ? "ktdk" : "") ||
-    (config.onTap ? "ontap" : "");
+  const currentExamType = examType || config.examType || "ktdk";
 
   const isTreasure = currentExamType === "khobau";
   const isArena = currentExamType === "dautruong";

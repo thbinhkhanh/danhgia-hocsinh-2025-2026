@@ -1,32 +1,62 @@
+
 import React, { createContext, useState, useEffect, useContext } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 
 export const AdminContext = createContext();
 
-export const AdminProvider = ({ children }) => {
-  const defaultConfig = {
-  hocKy: "Giữa kỳ I",        // Học kỳ
-  lop: "",                    // Lớp mặc định
-  mon: "Tin học",             // Môn mặc định
-  pass: "",                   // Mật khẩu
-  timeLimit: 1,               // Thời gian mặc định (phút)
-  baiTapTuan: false,          // Bài tập tuần (trước là tracNghiem)
-  kiemTraDinhKi: false,       // Kiểm tra định kì
-  choXemDiem: false,          // Cho xem điểm
-  choXemDapAn: false,         // Cho xem đáp án
-  xuatFileBaiLam: false,      // Xuất file bài làm
-  tuan: 1                     // Tuần hiện tại
+// Mỗi hoạt động chỉ sử dụng một giá trị examType chuẩn.
+const VALID_EXAM_TYPES = [
+  "phieuhoc",
+  "baitaptuan",
+  "kiemtrabaicu",
+  "ontap",
+  "ktdk",
+  "khobau",
+  "dautruong",
+  "danhgiatuan",
+];
+
+const normalizeExamType = (value) => {
+  return VALID_EXAM_TYPES.includes(value) ? value : "ktdk";
 };
 
+export const AdminProvider = ({ children }) => {
+  const defaultConfig = {
+    hocKy: "Giữa kỳ I",
+    lop: "",
+    mon: "Tin học",
+    pass: "",
+    timeLimit: 1,
 
-  const storedConfig = JSON.parse(localStorage.getItem("adminConfig") || "{}");
+    examType: "ktdk",
+
+    choXemDiem: false,
+    choXemDapAn: false,
+    xuatFileBaiLam: false,
+    tuan: 1,
+  };
+
   const allowedKeys = Object.keys(defaultConfig);
-  const filteredStored = Object.fromEntries(
-    Object.entries(storedConfig).filter(([k]) => allowedKeys.includes(k))
+
+  const storedConfig = JSON.parse(
+    localStorage.getItem("adminConfig") || "{}"
   );
 
-  const [config, setConfigState] = useState({ ...defaultConfig, ...filteredStored });
+  const filteredStored = Object.fromEntries(
+    Object.entries(storedConfig).filter(([k]) =>
+      allowedKeys.includes(k)
+    )
+  );
+
+  filteredStored.examType = normalizeExamType(
+    filteredStored.examType
+  );
+
+  const [config, setConfigState] = useState({
+    ...defaultConfig,
+    ...filteredStored,
+  });
 
   // Lưu localStorage khi config thay đổi
   useEffect(() => {
@@ -36,35 +66,65 @@ export const AdminProvider = ({ children }) => {
   // Lấy dữ liệu realtime từ Firestore
   useEffect(() => {
     const docRef = doc(db, "ADMIN", "config");
+
     const unsubscribe = onSnapshot(
       docRef,
       (snapshot) => {
         if (!snapshot.exists()) return;
+
         const data = snapshot.data();
+
+        const normalizedData = Object.fromEntries(
+          Object.entries(data).filter(([k]) =>
+            allowedKeys.includes(k)
+          )
+        );
+
+        normalizedData.examType = normalizeExamType(
+          data.examType
+        );
+
         setConfigState((prev) => {
-          const hasDiff = Object.keys(defaultConfig).some(
-            (key) => prev[key] !== data[key]
+          const hasDiff = allowedKeys.some(
+            (key) => prev[key] !== normalizedData[key]
           );
-          return hasDiff ? { ...prev, ...data } : prev;
+
+          return hasDiff
+            ? { ...prev, ...normalizedData }
+            : prev;
         });
       },
       (err) => console.error("❌ Firestore snapshot lỗi:", err)
     );
+
     return () => unsubscribe();
   }, []);
 
   // Hàm cập nhật config ADMIN
   const updateAdminConfig = async (newValues) => {
     const filtered = Object.fromEntries(
-      Object.entries(newValues).filter(([k]) => allowedKeys.includes(k))
+      Object.entries(newValues).filter(([k]) =>
+        allowedKeys.includes(k)
+      )
     );
 
-    const hasDiff = Object.keys(filtered).some((k) => filtered[k] !== config[k]);
+    if ("examType" in filtered) {
+      filtered.examType = normalizeExamType(filtered.examType);
+    }
+
+    const hasDiff = Object.keys(filtered).some(
+      (k) => filtered[k] !== config[k]
+    );
+
     if (!hasDiff) return;
 
-    setConfigState((prev) => ({ ...prev, ...filtered }));
+    setConfigState((prev) => ({
+      ...prev,
+      ...filtered,
+    }));
 
     const docRef = doc(db, "ADMIN", "config");
+
     try {
       await setDoc(docRef, filtered, { merge: true });
     } catch (err) {
@@ -73,7 +133,12 @@ export const AdminProvider = ({ children }) => {
   };
 
   return (
-    <AdminContext.Provider value={{ adminConfig: config, updateAdminConfig }}>
+    <AdminContext.Provider
+      value={{
+        adminConfig: config,
+        updateAdminConfig,
+      }}
+    >
       {children}
     </AdminContext.Provider>
   );

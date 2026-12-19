@@ -92,17 +92,6 @@ export const ConfigProvider = ({ children }) => {
           examType,
         };
 
-        // Không tiếp tục sử dụng loaiKiemTra - Loại bỏ các dạng cũ
-        delete normalizedConfig.loaiKiemTra;
-        delete normalizedConfig.kiemTraDinhKi;
-        delete normalizedConfig.baiTapTuan;
-        delete normalizedConfig.danhGiaTuan;
-        delete normalizedConfig.phieuHocTap;
-        delete normalizedConfig.kiemTraBaiCu;
-        delete normalizedConfig.onTap;
-        delete normalizedConfig.diTimKhoBau;
-        delete normalizedConfig.dauTruongTriThuc;
-
         setConfig((prev) => {
           const nextConfig = {
             ...prev,
@@ -160,17 +149,6 @@ export const ConfigProvider = ({ children }) => {
         filtered.examType =
           normalizeExamType(filtered.examType) || "ktdk";
       }
-
-      // Không lưu loaiKiemTra và các cờ hoạt động cũ
-      delete filtered.loaiKiemTra;
-      delete filtered.kiemTraDinhKi;
-      delete filtered.baiTapTuan;
-      delete filtered.danhGiaTuan;
-      delete filtered.phieuHocTap;
-      delete filtered.kiemTraBaiCu;
-      delete filtered.onTap;
-      delete filtered.diTimKhoBau;
-      delete filtered.dauTruongTriThuc;
 
       const newConfig = {
         ...config,
