@@ -24,6 +24,7 @@ import {
   collection,
   updateDoc,
   setDoc,
+  onSnapshot,
 } from "firebase/firestore";
 
 import { StudentContext } from "../context/StudentContext";
@@ -61,11 +62,13 @@ export default function HocSinh() {
   const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
   // ================= CLASS STATE =================
+  // ================= CLASS STATE =================
   const {
     classes,
-    selectedClass,
-    setSelectedClass,
   } = useSelectedClass();
+
+  // Lớp riêng của trang HocSinh
+  const [selectedClass, setSelectedClass] = useState("");
 
   const [students, setStudents] = useState([]);
 
@@ -141,31 +144,35 @@ export default function HocSinh() {
 
   // ================= TẢI CONFIG =================
   useEffect(() => {
-    const fetchConfig = async () => {
-      try {
-        const docRef = doc(db, "CONFIG", "config");
-        const docSnap = await getDoc(docRef);
+    const configRef = doc(db, "CONFIG", "config");
 
+    const unsubscribe = onSnapshot(
+      configRef,
+      (docSnap) => {
         if (!docSnap.exists()) return;
 
         const data = docSnap.data();
 
-        const tuan = data.tuan || 1;
-        const lopFromFirestore =
-          typeof data.lop === "string" ? data.lop.trim() : "";
+        const lopFromConfig =
+          typeof data.lop === "string"
+            ? data.lop.trim()
+            : "";
 
-        if (!selectedClass && lopFromFirestore) {
-          setSelectedClass(lopFromFirestore);
+        // CONFIG thay đổi thì HocSinh nhận lớp mới
+        if (lopFromConfig) {
+          setSelectedClass(lopFromConfig);
         }
 
-        setSelectedWeek(tuan);
-      } catch (err) {
-        console.error("❌ Lỗi khi lấy CONFIG/config:", err);
+        // Đồng bộ tuần từ CONFIG
+        setSelectedWeek(data.tuan || 1);
+      },
+      (error) => {
+        console.error("❌ Lỗi lắng nghe CONFIG/config:", error);
       }
-    };
+    );
 
-    fetchConfig();
-  }, [selectedClass, setSelectedClass]);
+    return () => unsubscribe();
+  }, []);
 
   // ================= ĐỒNG BỘ TUẦN TỪ CONFIG =================
   useEffect(() => {
