@@ -1,4 +1,7 @@
-import React from "react";
+
+import React, { useEffect, useRef } from "react";
+import confetti from "canvas-confetti";
+
 import {
   Dialog,
   DialogContent,
@@ -8,6 +11,7 @@ import {
   IconButton,
   Stack,
 } from "@mui/material";
+
 import CloseIcon from "@mui/icons-material/Close";
 
 const StatusResultDialogGV = ({
@@ -18,14 +22,188 @@ const StatusResultDialogGV = ({
   choXemDiem,
   convertPercentToScore,
 }) => {
-  // 🔥 FIX GỐC: KHÔNG TOUPPERCASE
-  const studentName = (doneStudent?.hoVaTen || "Học sinh").normalize("NFC");
+  // =====================================================
+  // REF PHÁO GIẤY
+  // =====================================================
+
+  const confettiIntervalRef = useRef(null);
+  const hasCelebratedRef = useRef(false);
+  const previousStudentIdRef = useRef(null);
+
+  // =====================================================
+  // THÔNG TIN HỌC SINH
+  // =====================================================
+
+  const studentName = (
+    doneStudent?.hoVaTen || "Học sinh"
+  ).normalize("NFC");
+
+  const studentId =
+    doneStudent?.maDinhDanh ||
+    doneStudent?.hoVaTen ||
+    null;
+
+  // =====================================================
+  // NHẬN DIỆN DẠNG BÀI
+  // =====================================================
 
   const examType = String(
-    config?.loaiKiemTra || config?.examType || ""
+    config?.examType || config?.loaiKiemTra || ""
   )
     .trim()
     .toLowerCase();
+
+  // =====================================================
+  // TÍNH ĐIỂM GỐC
+  // KHÔNG PHỤ THUỘC CHO XEM ĐIỂM
+  // =====================================================
+
+  const getRawScore = () => {
+    if (examType === "baitaptuan") {
+      return convertPercentToScore(doneStudent?.diemTN);
+    }
+
+    if (examType === "ktdk") {
+      return doneStudent?.diemTN ?? "";
+    }
+
+    return doneStudent?.diemTN ?? "";
+  };
+
+  // Điểm dùng để xét điều kiện pháo giấy
+  const rawScore = getRawScore();
+
+  const numericScore =
+    rawScore !== null &&
+    rawScore !== undefined &&
+    rawScore !== "" &&
+    Number.isFinite(Number(rawScore))
+      ? Number(rawScore)
+      : null;
+
+  // Điểm hiển thị vẫn tuân theo choXemDiem
+  const displayScore = choXemDiem ? rawScore : "";
+
+  // =====================================================
+  // PHÁO GIẤY - MỖI HỌC SINH ĐƯỢC KIỂM TRA RIÊNG
+  // =====================================================
+
+  useEffect(() => {
+    // Dialog đóng hoặc không có học sinh
+    if (!open || !studentId) {
+      previousStudentIdRef.current = null;
+      hasCelebratedRef.current = false;
+
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+
+      return;
+    }
+
+    // Khi chuyển sang học sinh khác
+    if (previousStudentIdRef.current !== studentId) {
+      previousStudentIdRef.current = studentId;
+      hasCelebratedRef.current = false;
+
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+    }
+
+    // Chưa có điểm hợp lệ thì không bắn
+    if (numericScore === null) return;
+
+    // KTDK: từ 4 điểm
+    // Các dạng bài khác: từ 8,5 điểm
+    const minScore = examType === "ktdk" ? 4 : 8.5;
+
+    if (numericScore < minScore) return;
+
+    // Mỗi học sinh chỉ bắn một lần trong lần mở hiện tại
+    if (hasCelebratedRef.current) return;
+
+    hasCelebratedRef.current = true;
+
+    const duration = 3000;
+    const animationEnd = Date.now() + duration;
+
+    const defaults = {
+      startVelocity: 35,
+      spread: 360,
+      ticks: 60,
+      zIndex: 99999,
+    };
+
+    const randomInRange = (min, max) =>
+      Math.random() * (max - min) + min;
+
+    // Pháo đợt đầu
+    confetti({
+      particleCount: 150,
+      spread: 110,
+      origin: { y: 0.6 },
+      zIndex: 99999,
+    });
+
+    // Pháo hai bên
+    confettiIntervalRef.current = setInterval(() => {
+      const timeLeft = animationEnd - Date.now();
+
+      if (timeLeft <= 0) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+        return;
+      }
+
+      const particleCount = 50 * (timeLeft / duration);
+
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: {
+          x: randomInRange(0.1, 0.3),
+          y: Math.random() - 0.2,
+        },
+      });
+
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: {
+          x: randomInRange(0.7, 0.9),
+          y: Math.random() - 0.2,
+        },
+      });
+    }, 250);
+
+    return () => {
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+    };
+  }, [
+    open,
+    studentId,
+    numericScore,
+    examType,
+  ]);
+
+  // =====================================================
+  // DỌN DẸP KHI COMPONENT BỊ GỠ
+  // =====================================================
+
+  useEffect(() => {
+    return () => {
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <Dialog
@@ -40,7 +218,7 @@ const StatusResultDialogGV = ({
           background: "#f8fafc",
           boxShadow: "0 20px 60px rgba(0,0,0,0.18)",
 
-          // 🔥 FONT CHUẨN VIỆT NAM
+          // FONT CHUẨN VIỆT NAM
           fontFamily:
             '"Segoe UI","Arial","Helvetica","sans-serif"',
 
@@ -130,7 +308,6 @@ const StatusResultDialogGV = ({
               textTransform: "none",
               letterSpacing: 0,
 
-              // 🔥 QUAN TRỌNG NHẤT
               fontFamily:
                 '"Segoe UI","Arial","Helvetica","sans-serif"',
 
@@ -169,7 +346,7 @@ const StatusResultDialogGV = ({
 
             <Box
               sx={{
-                height: 40, // giữ vùng điểm cố định
+                height: 40,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -184,13 +361,7 @@ const StatusResultDialogGV = ({
                   textAlign: "center",
                 }}
               >
-                {choXemDiem
-                  ? examType === "baitaptuan"
-                    ? convertPercentToScore(doneStudent?.diemTN)
-                    : examType === "ktdk"
-                    ? doneStudent?.diemTN ?? "0"
-                    : doneStudent?.diemTN ?? ""
-                  : "\u200B"}
+                {choXemDiem ? displayScore : "\u200B"}
               </Typography>
             </Box>
           </Box>

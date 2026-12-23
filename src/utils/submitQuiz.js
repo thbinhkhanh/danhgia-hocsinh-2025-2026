@@ -447,7 +447,7 @@ export const handleSubmitQuiz = async ({
 
     } else if (examType === "ontap") {
       const termDoc = mapHocKyToDocKey(
-        configData?.hocKy || "CKI"
+        configData?.hocKy || "Cuối kỳ I"
       );
 
       const today = new Date().toLocaleDateString("vi-VN");
@@ -456,8 +456,9 @@ export const handleSubmitQuiz = async ({
 
       const data = snap.exists() ? snap.data() : {};
 
+      // ĐỌC ĐÚNG NHÁNH: TinHoc.ontap.CKI hoặc CongNghe.ontap.CKI
       const current =
-        data?.[subjectKey]?.[termDoc] || {};
+        data?.[subjectKey]?.ontap?.[termDoc] || {};
 
       const oldScore = current.lyThuyet ?? 0;
 
@@ -479,23 +480,18 @@ export const handleSubmitQuiz = async ({
         soLanLam: (current.soLanLam ?? 0) + 1,
       };
 
-      await updateDoc(hsRef, {
-        [`${subjectKey}.${termDoc}`]: base,
-      }).catch(async err => {
-        if (err.code === "not-found") {
-          await setDoc(
-            hsRef,
-            {
-              [subjectKey]: {
-                [termDoc]: base,
-              },
+      // GHI ĐÚNG NHÁNH: TinHoc.ontap.CKI hoặc CongNghe.ontap.CKI
+      await setDoc(
+        hsRef,
+        {
+          [subjectKey]: {
+            ontap: {
+              [termDoc]: base,
             },
-            { merge: true }
-          );
-        } else {
-          throw err;
-        }
-      });
+          },
+        },
+        { merge: true }
+      );
 
     // ================= KIỂM TRA BÀI CŨ =================
 

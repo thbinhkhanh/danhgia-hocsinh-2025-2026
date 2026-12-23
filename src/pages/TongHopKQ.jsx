@@ -109,13 +109,9 @@ const getNodeByActivityType = (
     case "ktdk":
       return d?.[subjectKey]?.ktdk?.[hocKyCode] || {};
 
+    // ÔN TẬP: TinHoc.ontap.CKI hoặc CongNghe.ontap.CKI
     case "ontap":
-      return (
-        d?.[subjectKey]?.[hocKyCode] ||
-        d?.[subjectKey]?.ontap?.[hocKyCode] ||
-        d?.ontap?.[subjectKey]?.[hocKyCode] ||
-        {}
-      );
+      return d?.[subjectKey]?.ontap?.[hocKyCode] || {};
 
     case "khobau":
       return (
@@ -194,6 +190,7 @@ const mapNodeToRow = (docSnap, subjectKey, hocKyCode, week, type) => {
 };
 
 // Tạo object cập nhật xóa dữ liệu theo từng loại
+// Tạo object cập nhật xóa dữ liệu theo từng loại
 const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
   switch (type) {
     case "kiemtrabaicu":
@@ -213,13 +210,10 @@ const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
         [`${subjectKey}.dgtx.tuan_${week}.thoiGianLamBai`]: null,
       };
 
+    // ÔN TẬP: xóa đúng node ontap của học kỳ
     case "ontap":
       return {
-        [`${subjectKey}.${hocKyCode}.lyThuyet`]: null,
-        [`${subjectKey}.${hocKyCode}.ngayLam`]: "",
-        [`${subjectKey}.${hocKyCode}.phanTram`]: null,
-        [`${subjectKey}.${hocKyCode}.soLanLam`]: null,
-        [`${subjectKey}.${hocKyCode}.thoiGianLamBai`]: "",
+        [`${subjectKey}.ontap.${hocKyCode}`]: deleteField(),
       };
 
     case "ktdk":

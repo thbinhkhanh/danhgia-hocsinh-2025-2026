@@ -159,11 +159,32 @@ export default function GiaoVien_Kahoot_ShowFull({
 
     // 5. ÔN TẬP
     if (mode === "ontap") {
-      return getScoreChip(
+      const diem =
         scoreData.lyThuyet ??
         scoreData.diem ??
-        scoreData.TN_diem
-      );
+        scoreData.TN_diem ??
+        null;
+
+      if (
+        diem === null ||
+        diem === undefined ||
+        diem === "" ||
+        !Number.isFinite(Number(diem))
+      ) {
+        return null;
+      }
+
+      const score = Number(diem);
+
+      return {
+        label: String(score),
+        color:
+          score >= 8.5
+            ? "primary"
+            : score >= 5
+            ? "secondary"
+            : "warning",
+      };
     }
 
     // 6. ĐÁNH GIÁ TUẦN

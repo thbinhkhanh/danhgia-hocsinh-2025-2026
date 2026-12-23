@@ -90,7 +90,7 @@ export default function GiaoVien_Kahoot() {
   const [openRandomDialog, setOpenRandomDialog] = useState(false);
   const [openTimerDialog, setOpenTimerDialog] = useState(false);
 
-  const examType = config?.loaiKiemTra || config?.examType || "";
+  const examType = config?.examType || config?.loaiKiemTra || "";
 
   // ================= PAPER COMPONENT =================
 
@@ -421,15 +421,17 @@ useEffect(() => {
         }
 
         // 5. ÔN TẬP
+        // 5. ÔN TẬP
         else if (currentExamType === "ontap") {
+          // Đọc đúng: TinHoc.ontap.CKI hoặc CongNghe.ontap.CKI
           const data =
-            studentInfo?.[subjectKey]?.[hocKyCode] || {};
+            studentInfo?.[subjectKey]?.ontap?.[hocKyCode] || {};
 
-          diem = data.lyThuyet ?? data.diem ?? data.TN_diem ?? null;
+          diem = data.lyThuyet ?? null;
 
           scores[studentId] = {
             TN_diem: diem,
-            diem: data.diem ?? null,
+            diem: diem,
             lyThuyet: data.lyThuyet ?? null,
             phanTram: data.phanTram ?? null,
             TN_status: data.TN_status || "",
@@ -828,10 +830,10 @@ useEffect(() => {
   // ================= THÔNG BÁO XÓA =================
 
   const getDeleteMessage = (config, type, hoVaTen = "") => {
-    const currentExamType =
-      config?.loaiKiemTra ||
-      config?.examType ||
-      "";
+   const currentExamType =
+    config?.examType ||
+    config?.loaiKiemTra ||
+    "";
     const { lop, tuan, hocKy } = config || {};
 
     const messages = {
@@ -866,8 +868,8 @@ useEffect(() => {
     } = configToDelete || {};
 
     const currentExamType =
-      configToDelete?.loaiKiemTra ||
       configToDelete?.examType ||
+      configToDelete?.loaiKiemTra ||
       "";
 
     if (!lop || !mon || !currentExamType) return;
@@ -970,7 +972,7 @@ useEffect(() => {
             const data =
               studentData?.[subjectKey]?.ontap?.[hocKyCode];
 
-            if (data) {
+            if (data !== undefined) {
               updates[
                 `${subjectKey}.ontap.${hocKyCode}`
               ] = deleteField();

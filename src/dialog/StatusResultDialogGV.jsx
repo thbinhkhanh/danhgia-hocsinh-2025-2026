@@ -1,5 +1,6 @@
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import confetti from "canvas-confetti";
 
 import {
   Dialog,
@@ -21,16 +22,13 @@ const StatusResultDialogGV = ({
   deleteStudentScore,
   onDeleteRequest,
 }) => {
-  if (!studentForTracNghiem) return null;
+  // =====================================================
+  // REF PHÁO GIẤY
+  // =====================================================
 
-  const score =
-    studentScores?.[studentForTracNghiem?.maDinhDanh] || {};
-
-  const studentName = (
-    studentForTracNghiem?.hoVaTen || "Học sinh"
-  )
-    .trim()
-    .normalize("NFC");
+  const confettiIntervalRef = useRef(null);
+  const hasCelebratedRef = useRef(false);
+  const previousStudentIdRef = useRef(null);
 
   // =====================================================
   // NHẬN DIỆN DẠNG BÀI - CHỈ SỬ DỤNG EXAMTYPE
@@ -53,6 +51,19 @@ const StatusResultDialogGV = ({
   const isKhoBau = examType === "khobau";
 
   const isDauTruong = examType === "dautruong";
+
+  // =====================================================
+  // LẤY THÔNG TIN HỌC SINH
+  // =====================================================
+
+  const score =
+    studentScores?.[studentForTracNghiem?.maDinhDanh] || {};
+
+  const studentName = (
+    studentForTracNghiem?.hoVaTen || "Học sinh"
+  )
+    .trim()
+    .normalize("NFC");
 
   // =====================================================
   // LẤY ĐIỂM THEO TỪNG DẠNG
@@ -122,6 +133,135 @@ const StatusResultDialogGV = ({
     Number.isFinite(Number(rawScore))
       ? Number(rawScore)
       : null;
+
+  // =====================================================
+  // PHÁO GIẤY - MỖI HỌC SINH ĐƯỢC KIỂM TRA RIÊNG
+  // =====================================================
+
+  useEffect(() => {
+    const studentId = studentForTracNghiem?.maDinhDanh;
+
+    // Không có học sinh: reset trạng thái
+    if (!studentId) {
+      previousStudentIdRef.current = null;
+      hasCelebratedRef.current = false;
+
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+
+      return;
+    }
+
+    // Khi chuyển sang học sinh khác
+    if (previousStudentIdRef.current !== studentId) {
+      previousStudentIdRef.current = studentId;
+      hasCelebratedRef.current = false;
+
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+    }
+
+    // Chưa có điểm hợp lệ thì không bắn
+    if (finalScore === null) return;
+
+    // KTDK: từ 4 điểm
+    // Các dạng bài khác: từ 8,5 điểm
+    const minScore = examType === "ktdk" ? 4 : 8.5;
+
+    if (finalScore < minScore) return;
+
+    // Mỗi học sinh chỉ bắn một lần trong lần mở hiện tại
+    if (hasCelebratedRef.current) return;
+
+    hasCelebratedRef.current = true;
+
+    const duration = 3000;
+    const animationEnd = Date.now() + duration;
+
+    const defaults = {
+      startVelocity: 35,
+      spread: 360,
+      ticks: 60,
+      zIndex: 99999,
+    };
+
+    const randomInRange = (min, max) =>
+      Math.random() * (max - min) + min;
+
+    // Pháo đợt đầu
+    confetti({
+      particleCount: 150,
+      spread: 110,
+      origin: { y: 0.6 },
+      zIndex: 99999,
+    });
+
+    // Pháo hai bên
+    confettiIntervalRef.current = setInterval(() => {
+      const timeLeft = animationEnd - Date.now();
+
+      if (timeLeft <= 0) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+        return;
+      }
+
+      const particleCount = 50 * (timeLeft / duration);
+
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: {
+          x: randomInRange(0.1, 0.3),
+          y: Math.random() - 0.2,
+        },
+      });
+
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: {
+          x: randomInRange(0.7, 0.9),
+          y: Math.random() - 0.2,
+        },
+      });
+    }, 250);
+
+    return () => {
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+    };
+  }, [
+    studentForTracNghiem?.maDinhDanh,
+    finalScore,
+    examType,
+  ]);
+
+  // =====================================================
+  // DỌN DẸP KHI COMPONENT BỊ GỠ
+  // =====================================================
+
+  useEffect(() => {
+    return () => {
+      if (confettiIntervalRef.current) {
+        clearInterval(confettiIntervalRef.current);
+        confettiIntervalRef.current = null;
+      }
+    };
+  }, []);
+
+  // =====================================================
+  // KHÔNG CÓ HỌC SINH THÌ KHÔNG HIỂN THỊ DIALOG
+  // ĐẶT SAU TẤT CẢ HOOK ĐỂ TRÁNH LỖI REACT
+  // =====================================================
+
+  if (!studentForTracNghiem) return null;
 
   // =====================================================
   // NÚT XÓA KẾT QUẢ
