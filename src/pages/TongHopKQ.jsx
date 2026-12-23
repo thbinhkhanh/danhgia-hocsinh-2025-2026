@@ -111,6 +111,7 @@ const getNodeByActivityType = (
 
     case "ontap":
       return (
+        d?.[subjectKey]?.[hocKyCode] ||
         d?.[subjectKey]?.ontap?.[hocKyCode] ||
         d?.ontap?.[subjectKey]?.[hocKyCode] ||
         {}
@@ -214,11 +215,11 @@ const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
 
     case "ontap":
       return {
-        [`${subjectKey}.ontap.${hocKyCode}.lyThuyet`]: null,
-        [`${subjectKey}.ontap.${hocKyCode}.ngayLam`]: "",
-        [`${subjectKey}.ontap.${hocKyCode}.phanTram`]: null,
-        [`${subjectKey}.ontap.${hocKyCode}.soLanLam`]: null,
-        [`${subjectKey}.ontap.${hocKyCode}.thoiGianLamBai`]: "",
+        [`${subjectKey}.${hocKyCode}.lyThuyet`]: null,
+        [`${subjectKey}.${hocKyCode}.ngayLam`]: "",
+        [`${subjectKey}.${hocKyCode}.phanTram`]: null,
+        [`${subjectKey}.${hocKyCode}.soLanLam`]: null,
+        [`${subjectKey}.${hocKyCode}.thoiGianLamBai`]: "",
       };
 
     case "ktdk":
