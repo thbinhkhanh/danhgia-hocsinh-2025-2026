@@ -90,7 +90,7 @@ export default function GiaoVien_Kahoot() {
   const [openRandomDialog, setOpenRandomDialog] = useState(false);
   const [openTimerDialog, setOpenTimerDialog] = useState(false);
 
-   const examType = config?.loaiKiemTra || config?.examType || "";
+  const examType = config?.loaiKiemTra || config?.examType || "";
 
   // ================= PAPER COMPONENT =================
 
@@ -423,9 +423,7 @@ useEffect(() => {
         // 5. ÔN TẬP
         else if (currentExamType === "ontap") {
           const data =
-            studentInfo?.[subjectKey]?.ontap?.[hocKyCode] ||
-            studentInfo?.ontap?.[subjectKey]?.[hocKyCode] ||
-            {};
+            studentInfo?.[subjectKey]?.[hocKyCode] || {};
 
           diem = data.lyThuyet ?? data.diem ?? data.TN_diem ?? null;
 

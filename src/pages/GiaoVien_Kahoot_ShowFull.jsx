@@ -27,7 +27,8 @@ export default function GiaoVien_Kahoot_ShowFull({
   // Lấy cả examType và mode để tránh bỏ sót dạng bài mới.
   const getCurrentMode = () => {
     const examType = String(
-      config?.loaiKiemTra || config?.examType || ""
+      //config?.loaiKiemTra || config?.examType || ""
+      config?.examType || config?.loaiKiemTra || ""
     ).trim();
 
     const mode = String(getMode?.(config) || "").trim();
