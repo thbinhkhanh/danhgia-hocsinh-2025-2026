@@ -8,71 +8,199 @@ import {
 } from "@mui/material";
 
 /* =====================================================
+   CHUẨN HÓA EXAM TYPE
+===================================================== */
+
+const normalizeExamType = (type = "") => {
+  const typeMap = {
+    kiemtrabaicu: "kiemtrabaicu",
+    phieuhoc: "phieuhoc",
+    baitaptuan: "baitaptuan",
+    ktdk: "ktdk",
+    ontap: "ontap",
+    khobau: "khobau",
+    dautruong: "dautruong",
+    danhgiatuan: "danhgiatuan",
+    danhgia: "danhgiatuan",
+  };
+
+  return typeMap[String(type).trim()] || "";
+};
+
+/* =====================================================
    THỐNG KÊ KẾT QUẢ KAHOOT
 ===================================================== */
 
 export default function ThongKe_XepHang({
   config,
+  examType,
   students = [],
   studentStatus = {},
   studentScores = {},
 }) {
-  const isDanhGiaTuan =
-    config?.loaiKiemTra === "danhgia";
+  // Ưu tiên examType được truyền từ component cha
+  const currentExamType = normalizeExamType(
+    examType || config?.examType || config?.loaiKiemTra || ""
+  );
 
-  // Học sinh có kết quả
+  const isDanhGiaTuan =
+    currentExamType === "danhgiatuan";
+
+  const isKtdk =
+    currentExamType === "ktdk";
+
+  /* =====================================================
+     LẤY ĐIỂM THEO TỪNG LOẠI HOẠT ĐỘNG
+  ===================================================== */
+
+  const getStudentScore = (student) => {
+    const data =
+      studentScores[student.maDinhDanh] || {};
+
+    switch (currentExamType) {
+      // Điểm thang 10
+      case "kiemtrabaicu":
+      case "phieuhoc":
+      case "baitaptuan":
+        return data.TN_diem ?? data.diem ?? null;
+
+      // KTDK và Ôn tập
+      case "ktdk":
+      case "ontap":
+        return data.lyThuyet ?? data.diem ?? data.TN_diem ?? null;
+
+      // Điểm kho báu thang 10
+      case "khobau":
+        return data.GAME_diem ?? data.diem ?? data.TN_diem ?? null;
+
+      // Điểm đấu trường
+      case "dautruong":
+        return data.DT_diem ?? data.diem ?? data.TN_diem ?? null;
+
+      default:
+        return data.TN_diem ?? data.diem ?? null;
+    }
+  };
+
+  /* =====================================================
+     HỌC SINH CÓ KẾT QUẢ
+  ===================================================== */
+
   const studentsWithScore = students
     .map((student) => ({
       ...student,
+
       score: isDanhGiaTuan
         ? String(
             studentStatus[student.maDinhDanh] || ""
           ).trim()
-        : studentScores[student.maDinhDanh]?.TN_diem ?? null,
+        : getStudentScore(student),
     }))
-    .filter((student) =>
-      isDanhGiaTuan
-        ? [
-            "Hoàn thành tốt",
-            "Hoàn thành",
-            "Chưa hoàn thành",
-          ].includes(student.score)
-        : student.score !== null &&
-          student.score !== undefined &&
-          !Number.isNaN(Number(student.score))
-    );
+    .filter((student) => {
+      if (isDanhGiaTuan) {
+        return [
+          "Hoàn thành tốt",
+          "Hoàn thành",
+          "Chưa hoàn thành",
+        ].includes(student.score);
+      }
+
+      return (
+        student.score !== null &&
+        student.score !== undefined &&
+        student.score !== "" &&
+        Number.isFinite(Number(student.score))
+      );
+    });
 
   const total = studentsWithScore.length;
+
+  /* =====================================================
+     PHÂN LOẠI ĐIỂM
+
+     KTDK thang 5:
+     Tốt       >= 4
+     Đạt       >= 2.5 và < 4
+     Chưa đạt  < 2.5
+
+     Các loại khác thang 10:
+     Tốt       >= 8
+     Đạt       >= 5 và < 8
+     Chưa đạt  < 5
+
+     Đấu trường:
+     Tự nhận diện thang 10 hoặc 100 dựa trên điểm
+  ===================================================== */
+
+  const isDauTruong =
+    currentExamType === "dautruong";
+
+  const maxDauTruongScore = isDauTruong
+    ? Math.max(
+        0,
+        ...studentsWithScore.map((s) =>
+          Number(s.score)
+        )
+      )
+    : 10;
+
+  const dauTruongScale =
+    maxDauTruongScore > 10 ? 100 : 10;
+
+  // Ngưỡng Tốt
+  const totThreshold = isKtdk
+    ? 4
+    : isDauTruong
+      ? dauTruongScale === 100 ? 80 : 8
+      : 8;
+
+  // Ngưỡng Đạt
+  const datThreshold = isKtdk
+    ? 2.5
+    : isDauTruong
+      ? dauTruongScale === 100 ? 50 : 5
+      : 5;
 
   const totCount = studentsWithScore.filter((s) =>
     isDanhGiaTuan
       ? s.score === "Hoàn thành tốt"
-      : Number(s.score) >= 80 &&
-        Number(s.score) <= 100
+      : Number(s.score) >= totThreshold
   ).length;
 
   const datCount = studentsWithScore.filter((s) =>
     isDanhGiaTuan
       ? s.score === "Hoàn thành"
-      : Number(s.score) >= 50 &&
-        Number(s.score) < 80
+      : Number(s.score) >= datThreshold &&
+        Number(s.score) < totThreshold
   ).length;
 
   const chuaDatCount = studentsWithScore.filter((s) =>
     isDanhGiaTuan
       ? s.score === "Chưa hoàn thành"
-      : Number(s.score) < 50
+      : Number(s.score) < datThreshold
   ).length;
+
+  /* =====================================================
+     TÍNH TỶ LỆ
+  ===================================================== */
 
   const getPercent = (count) =>
     total > 0
       ? Math.round((count / total) * 100)
       : 0;
 
+  /* =====================================================
+     DỮ LIỆU BIỂU ĐỒ
+  ===================================================== */
+
   const statistics = [
     {
       label: isDanhGiaTuan ? "Hoàn thành tốt" : "Tốt",
-      range: isDanhGiaTuan ? "" : "8 – 10",
+      range: isDanhGiaTuan
+        ? ""
+        : isKtdk
+          ? "4 – 5"
+          : "8 – 10",
       count: totCount,
       percent: getPercent(totCount),
       background:
@@ -81,7 +209,11 @@ export default function ThongKe_XepHang({
     },
     {
       label: isDanhGiaTuan ? "Hoàn thành" : "Đạt",
-      range: isDanhGiaTuan ? "" : "5 – <8",
+      range: isDanhGiaTuan
+        ? ""
+        : isKtdk
+          ? "2,5 – <4"
+          : "5 – <8",
       count: datCount,
       percent: getPercent(datCount),
       background:
@@ -92,7 +224,11 @@ export default function ThongKe_XepHang({
       label: isDanhGiaTuan
         ? "Chưa hoàn thành"
         : "Chưa đạt",
-      range: isDanhGiaTuan ? "" : "<5",
+      range: isDanhGiaTuan
+        ? ""
+        : isKtdk
+          ? "<2,5"
+          : "<5",
       count: chuaDatCount,
       percent: getPercent(chuaDatCount),
       background:
@@ -323,13 +459,7 @@ export default function ThongKe_XepHang({
                   whiteSpace: "nowrap",
                 }}
               >
-                {isDanhGiaTuan
-                  ? item.label === "Hoàn thành tốt"
-                    ? "Hoàn thành tốt"
-                    : item.label === "Hoàn thành"
-                    ? "Hoàn thành"
-                    : "Chưa hoàn thành"
-                  : item.label}
+                {item.label}
               </Typography>
             </Box>
           ))}
