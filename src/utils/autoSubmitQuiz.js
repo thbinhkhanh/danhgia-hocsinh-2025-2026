@@ -209,7 +209,10 @@ export const autoSubmitQuiz = async ({
     const hocKi = window.currentHocKi || "GKI";
     const monHoc = window.currentMonHoc || "Không rõ";
 
-    if (kiemTraDinhKi && typeof exportQuizPDF === "function") {
+    if (
+      configData?.xuatFileBaiLam === true &&
+      typeof exportQuizPDF === "function"
+    ) {
       const quizTitle =
         `KTĐK ${hocKi.toUpperCase()} - ${monHoc.toUpperCase()}`;
 
