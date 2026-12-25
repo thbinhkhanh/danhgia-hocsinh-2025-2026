@@ -226,7 +226,7 @@ export const autoSubmitQuiz = async ({
         quizTitle
       );
     }
-
+    
     const ngayKiemTra = new Date().toLocaleDateString("vi-VN");
 
     // ================= TÍNH PHẦN TRĂM =================
