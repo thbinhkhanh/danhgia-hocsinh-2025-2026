@@ -91,6 +91,24 @@ export default function GiaoVien_Kahoot() {
     contextSelectedClass || ""
   );
 
+  const [selectedMon, setSelectedMon] = useState(
+    config?.mon || "Tin học"
+  );
+
+  const [selectedTuan, setSelectedTuan] = useState(
+    config?.tuan || 1
+  );
+
+  // Đồng bộ khi hệ thống thay đổi môn trong ConfigContext
+  useEffect(() => {
+    setSelectedMon(config?.mon || "Tin học");
+  }, [config?.mon]);
+
+  // Đồng bộ khi hệ thống thay đổi tuần trong ConfigContext
+  useEffect(() => {
+    setSelectedTuan(config?.tuan || 1);
+  }, [config?.tuan]);
+
   useEffect(() => {
     setSelectedLop(contextSelectedClass || "");
   }, [contextSelectedClass]);
@@ -266,11 +284,9 @@ export default function GiaoVien_Kahoot() {
 
   
 useEffect(() => {
-  const {
-    tuan,
-    mon,
-    hocKy,
-  } = config || {};
+  const mon = selectedMon;
+  const tuan = selectedTuan;
+  const hocKy = config?.hocKy;
 
   const lop = selectedLop;
 
@@ -532,8 +548,8 @@ useEffect(() => {
   return () => unsubscribe();
 }, [
   selectedLop,
-  config?.tuan,
-  config?.mon,
+  selectedMon,
+  selectedTuan,
   config?.hocKy,
   examType,
   namHocKey,
@@ -614,16 +630,17 @@ useEffect(() => {
     setSelectedLop(e.target.value);
   };
 
-  const handleWeekChange = (e) =>
-    updateConfig("tuan", Number(e.target.value));
+  const handleWeekChange = (e) => {
+    setSelectedTuan(Number(e.target.value));
+  };
 
-  const handleMonChange = (e) =>
-    updateConfig(
-      "mon",
+  const handleMonChange = (e) => {
+    setSelectedMon(
       e.target.value === "congnghe"
         ? "Công nghệ"
         : "Tin học"
     );
+  };
 
   // ================= CHIA CỘT =================
 
@@ -1301,7 +1318,7 @@ useEffect(() => {
             <InputLabel id="mon-label">Môn</InputLabel>
             <Select
               labelId="mon-label"
-              value={config.mon === "Công nghệ" ? "congnghe" : "tinhoc"}
+              value={selectedMon === "Công nghệ" ? "congnghe" : "tinhoc"}
               onChange={handleMonChange}
               label="Môn"
             >
@@ -1320,7 +1337,7 @@ useEffect(() => {
             >
               <InputLabel>Tuần</InputLabel>
               <Select
-                value={config.tuan || 1}
+                value={selectedTuan}
                 onChange={handleWeekChange}
                 label="Tuần"
               >
