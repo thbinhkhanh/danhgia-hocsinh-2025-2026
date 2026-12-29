@@ -250,9 +250,18 @@ export default function TongHopKQ() {
 
   const {
     classes: classesList,
-    selectedClass: selectedLop,
-    setSelectedClass: setSelectedLop,
+    selectedClass,
   } = useSelectedClass();
+
+  // Lớp được chọn riêng trong TongHopKQ
+  const [selectedLop, setSelectedLop] = useState(selectedClass || "");
+
+  // Đồng bộ lớp mặc định từ Context khi Context thay đổi
+  useEffect(() => {
+    if (selectedClass) {
+      setSelectedLop(selectedClass);
+    }
+  }, [selectedClass]);
 
   const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 

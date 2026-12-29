@@ -53,7 +53,11 @@ export default function GiaoVien_Kahoot() {
 
   const { studentData, setStudentData } = useContext(StudentContext);
   const { config, setConfig } = useContext(ConfigContext);
-  const { classes } = useSelectedClass();
+  
+  const {
+    classes,
+    selectedClass: contextSelectedClass,
+  } = useSelectedClass();
 
   const namHocKey =
     (config?.namHoc || "2026-2027").replace(/-/g, "_");
@@ -83,7 +87,13 @@ export default function GiaoVien_Kahoot() {
   const [recentStudents, setRecentStudents] = useState([]);
   const [showRanking, setShowRanking] = useState(true);
 
-  const selectedClass = config?.lop;
+  const [selectedLop, setSelectedLop] = useState(
+    contextSelectedClass || ""
+  );
+
+  useEffect(() => {
+    setSelectedLop(contextSelectedClass || "");
+  }, [contextSelectedClass]);
 
   const [doneStudent, setDoneStudent] = useState(null);
   const [openDoneDialog, setOpenDoneDialog] = useState(false);
@@ -159,7 +169,7 @@ export default function GiaoVien_Kahoot() {
   // ================= LẤY DANH SÁCH HỌC SINH =================
 
   useEffect(() => {
-    const selectedClass = config?.lop;
+    const selectedClass = selectedLop;
 
     if (!selectedClass) {
       setStudents([]);
@@ -223,7 +233,7 @@ export default function GiaoVien_Kahoot() {
     };
 
     fetchStudents();
-  }, [config?.lop, namHocKey]);
+  }, [selectedLop, namHocKey]);
 
   // ================= MAP HỌC KỲ =================
 
@@ -257,11 +267,12 @@ export default function GiaoVien_Kahoot() {
   
 useEffect(() => {
   const {
-    lop,
     tuan,
     mon,
     hocKy,
   } = config || {};
+
+  const lop = selectedLop;
 
   const currentExamType = examType;
 
@@ -520,7 +531,7 @@ useEffect(() => {
 
   return () => unsubscribe();
 }, [
-  config?.lop,
+  selectedLop,
   config?.tuan,
   config?.mon,
   config?.hocKy,
@@ -599,8 +610,9 @@ useEffect(() => {
 
   // ================= HANDLER ĐỔI LỚP / TUẦN / MÔN =================
 
-  const handleClassChange = (e) =>
-    updateConfig("lop", e.target.value);
+  const handleClassChange = (e) => {
+    setSelectedLop(e.target.value);
+  };
 
   const handleWeekChange = (e) =>
     updateConfig("tuan", Number(e.target.value));
@@ -1266,7 +1278,7 @@ useEffect(() => {
           >
             <InputLabel>Lớp</InputLabel>
             <Select
-              value={config.lop || ""}
+              value={selectedLop}
               onChange={handleClassChange}
               label="Lớp"
             >
