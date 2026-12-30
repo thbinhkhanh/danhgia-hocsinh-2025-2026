@@ -42,7 +42,10 @@ export const printKTDK = (
     });
   });
 
-  const list = sorted.map((s, i) => ({ ...s, stt: i + 1 }));
+  const list = sorted.map((s, i) => ({
+    ...s,
+    stt: i + 1
+  }));
 
   // Hàm lấy dữ liệu: ưu tiên đúng học kỳ trong ktdk
   const getValue = (s, field) => {
@@ -56,6 +59,51 @@ export const printKTDK = (
     }
 
     return s[field] ?? "";
+  };
+
+  // Xác định mức đạt của từng học sinh
+  const getMucDat = (s) => {
+    const mucDat =
+      termDoc === "GKI" || termDoc === "GKII"
+        ? getValue(s, "dgtx_mucdat")
+        : getValue(s, "mucDat");
+
+    return String(mucDat || "").trim().toLowerCase();
+  };
+
+  // Thống kê mức đạt
+  const mucDatStats = {
+    tot: 0,
+    hoanThanh: 0,
+    chuaHoanThanh: 0
+  };
+
+  list.forEach((s) => {
+    const mucDat = getMucDat(s);
+
+    if (
+      ["t", "tốt", "tot", "hoàn thành tốt", "hoan thanh tot"].includes(
+        mucDat
+      )
+    ) {
+      mucDatStats.tot++;
+    } else if (
+      ["h", "hoàn thành", "hoan thanh"].includes(mucDat)
+    ) {
+      mucDatStats.hoanThanh++;
+    } else if (
+      ["c", "chưa hoàn thành", "chua hoan thanh"].includes(mucDat)
+    ) {
+      mucDatStats.chuaHoanThanh++;
+    }
+  });
+
+  const totalStudents = list.length;
+
+  const getPercent = (value) => {
+    return totalStudents
+      ? `${((value / totalStudents) * 100).toFixed(1)}%`
+      : "0%";
   };
 
   const htmlContent = `
@@ -74,16 +122,19 @@ export const printKTDK = (
           font-family: "Times New Roman", serif;
           font-size: 13px;
           color: #000;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
 
         .school-name {
           font-weight: bold;
           font-size: 14px;
+          color: #0d47a1 !important;
         }
 
         .title {
           text-align: center;
-          color: #0d47a1;
+          color: #0d47a1 !important;
           font-weight: bold;
           font-size: 18px;
           margin-top: 5px;
@@ -93,6 +144,7 @@ export const printKTDK = (
           text-align: center;
           font-size: 16px;
           margin: 10px 0 15px;
+          color: #1565c0 !important;
         }
 
         table {
@@ -102,29 +154,97 @@ export const printKTDK = (
         }
 
         th, td {
-          border: 1px solid #000;
-          padding: 3px 4px;
-          line-height: 1.2;
+          border: 1px solid #7895b8;
+          padding: 4px 4px;
+          line-height: 16px;
+          height: 40px;
+          max-height: 40px;
           word-wrap: break-word;
           white-space: normal;
+          overflow: hidden;
         }
 
         th {
-          color: #0d47a1;
+          color: #ffffff !important;
+          background-color: #1565c0 !important;
           font-weight: bold;
           text-align: center;
           vertical-align: middle;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
 
         td {
           text-align: center;
           vertical-align: middle;
+          color: #000000;
         }
 
         td:nth-child(2),
         td:last-child {
           text-align: left;
           padding-left: 6px;
+        }
+
+        .stats-title,
+        .stats-content,
+        .stats-content * {
+          color: #0d47a1 !important;
+        }
+
+        .stats-title {
+          font-weight: bold;
+          font-size: 17px;
+          margin-top: 30px;
+          margin-bottom: 10px;
+          color: #0d47a1 !important;
+        }
+
+        .stats-content {
+          width: 100%;
+          margin-left: 20px;
+          font-size: 16px;
+          line-height: 30px;
+          color: #1565c0 !important;
+        }
+
+        .stats-row {
+          display: grid;
+          grid-template-columns: 185px 50px 220px;
+          align-items: center;
+          color: #1565c0 !important;
+        }
+
+        .stats-name {
+          font-weight: normal;
+          color: #1565c0 !important;
+        }
+
+        .stats-count {
+          text-align: center;
+          color: #0d47a1 !important;
+        }
+
+        .stats-percent {
+          white-space: nowrap;
+          color: #1565c0 !important;
+        }
+
+        .stats-percent span + span {
+          margin-left: 12px;
+        }
+
+        @media print {
+          body,
+          body * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          .stats-title,
+          .stats-content {
+            break-inside: avoid;
+          }
         }
       </style>
     </head>
@@ -147,12 +267,11 @@ export const printKTDK = (
           <tr>
             <th style="width:5%">STT</th>
             <th style="width:23%">Họ và tên</th>
-            <th style="width:7%">ĐGTX</th>
-            <th style="width:7%">Lí<br>thuyết</th>
-            <th style="width:7%">Thực<br>hành</th>
-            <th style="width:7%">Tổng<br>cộng</th>
-            <th style="width:7%">Mức<br>đạt</th>
-            <th style="width:38%">Nhận xét</th>
+            <th style="width:8%">Lí<br>thuyết</th>
+            <th style="width:8%">Thực<br>hành</th>
+            <th style="width:8%">Tổng<br>cộng</th>
+            <th style="width:8%">Mức<br>đạt</th>
+            <th style="width:40%">Nhận xét</th>
           </tr>
         </thead>
 
@@ -162,7 +281,6 @@ export const printKTDK = (
             let thucHanh = getValue(s, "thucHanh");
             let tongCong = getValue(s, "tongCong");
 
-            const dgtx = getValue(s, "dgtx_mucdat");
             const dgtxNhanXet = getValue(s, "dgtx_nx");
             const mucDat = getValue(s, "mucDat");
 
@@ -172,14 +290,12 @@ export const printKTDK = (
               "";
 
             // Không chuyển T/H/C thành số
-            if (isCongNghe) {
-              if (["NaN", "undefined", "null"].includes(String(thucHanh))) {
-                thucHanh = "";
-              }
-            } else {
-              if (["NaN", "undefined", "null"].includes(String(thucHanh))) {
-                thucHanh = "";
-              }
+            if (
+              ["NaN", "undefined", "null"].includes(
+                String(thucHanh)
+              )
+            ) {
+              thucHanh = "";
             }
 
             // Tổng cộng
@@ -203,14 +319,13 @@ export const printKTDK = (
 
             const mucDatHienThi =
               termDoc === "GKI" || termDoc === "GKII"
-                ? dgtx
+                ? getValue(s, "dgtx_mucdat")
                 : mucDat;
 
             return `
               <tr>
                 <td>${s.stt}</td>
                 <td>${s.hoVaTen || ""}</td>
-                <td>${dgtx}</td>
                 <td>${lyThuyet}</td>
                 <td>${thucHanh}</td>
                 <td>${tongCong}</td>
@@ -221,6 +336,53 @@ export const printKTDK = (
           }).join("")}
         </tbody>
       </table>
+
+      <div class="stats-title">
+        THỐNG KÊ KẾT QUẢ ĐÁNH GIÁ
+      </div>
+
+      <div class="stats-content">
+
+        <div class="stats-row">
+          <span class="stats-name">
+            Hoàn thành tốt (T):
+          </span>
+          <span class="stats-count">
+            ${mucDatStats.tot}
+          </span>
+          <span class="stats-percent">
+            <span>Tỉ lệ:</span>
+            <span>${getPercent(mucDatStats.tot)}</span>
+          </span>
+        </div>
+
+        <div class="stats-row">
+          <span class="stats-name">
+            Hoàn thành (H):
+          </span>
+          <span class="stats-count">
+            ${mucDatStats.hoanThanh}
+          </span>
+          <span class="stats-percent">
+            <span>Tỉ lệ:</span>
+            <span>${getPercent(mucDatStats.hoanThanh)}</span>
+          </span>
+        </div>
+
+        <div class="stats-row">
+          <span class="stats-name">
+            Chưa hoàn thành (C):
+          </span>
+          <span class="stats-count">
+            ${mucDatStats.chuaHoanThanh}
+          </span>
+          <span class="stats-percent">
+            <span>Tỉ lệ:</span>
+            <span>${getPercent(mucDatStats.chuaHoanThanh)}</span>
+          </span>
+        </div>
+
+      </div>
     </body>
     </html>
   `;
@@ -228,7 +390,9 @@ export const printKTDK = (
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    alert("❌ Không thể mở cửa sổ in. Vui lòng cho phép cửa sổ bật lên!");
+    alert(
+      "❌ Không thể mở cửa sổ in. Vui lòng cho phép cửa sổ bật lên!"
+    );
     return;
   }
 
