@@ -1,5 +1,6 @@
-// src/pages/ThongKe.jsx
+
 import React, { useEffect, useState } from "react";
+
 import {
   Box,
   Card,
@@ -16,18 +17,37 @@ import {
   Paper,
   IconButton,
   Tooltip,
-  useMediaQuery,
+  CircularProgress,
 } from "@mui/material";
+
 import DownloadIcon from "@mui/icons-material/Download";
-import { collection, getDocs, doc, getDoc, setDoc, onSnapshot } from "firebase/firestore";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+
+import {
+  collection,
+  getDocs,
+  doc,
+  getDoc,
+  onSnapshot,
+} from "firebase/firestore";
+
 import { db } from "../firebase";
 import { exportThongKeExcel } from "../utils/exportThongKeExcel";
 
 export default function ThongKe() {
-  const [config, setConfig] = useState({ hocKy: "", mon: "" });
-  
+  const [config, setConfig] = useState({
+    hocKy: "Giữa kỳ I",
+    mon: "Tin học",
+    namHoc: "2026-2027",
+  });
+
   const [rowsToRender, setRowsToRender] = useState([]);
-  const isMobile = useMediaQuery("(max-width: 768px)");
+  const [loading, setLoading] = useState(false);
+
+  // MẶC ĐỊNH ẨN TỈ LỆ LÝ THUYẾT VÀ THỰC HÀNH
+  const [showDetailPercent, setShowDetailPercent] = useState(false);
 
   const mapTerm = {
     "Giữa kỳ I": "GKI",
@@ -36,373 +56,953 @@ export default function ThongKe() {
     "Cuối năm": "CN",
   };
 
-  // 🔹 Hàm load CONFIG từ Firestore
-  const fetchConfig = async () => {
-    try {
-      const ref = doc(db, "CONFIG", "config");
-      const snap = await getDoc(ref);
-      if (snap.exists()) {
-        const data = snap.data();
-        setConfig({
-          hocKy: data.hocKy || "Giữa kỳ I",
-          mon: data.mon || "Tin học",
-          namHoc: data.namHoc || "2026-2027"
-        });
-      } else {
-        setConfig({ hocKy: "Giữa kỳ I", mon: "Tin học" });
-      }
-    } catch (err) {
-      console.error("❌ Lỗi đọc CONFIG:", err);
+  // =====================================================
+  // TẠO BỘ THỐNG KÊ
+  // =====================================================
+
+  const createEmptyStats = () => ({
+    lyThuyetT: 0,
+    lyThuyetHT: 0,
+    lyThuyetC: 0,
+
+    thucHanhT: 0,
+    thucHanhHT: 0,
+    thucHanhC: 0,
+
+    tongCongT: 0,
+    tongCongHT: 0,
+    tongCongC: 0,
+  });
+
+  // =====================================================
+  // PHÂN LOẠI ĐIỂM
+  // =====================================================
+
+  const classifyScore = (value, type, mon) => {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ""
+    ) {
+      return null;
     }
+
+    // CÔNG NGHỆ: THỰC HÀNH DÙNG T/H/C
+    if (mon === "Công nghệ" && type === "thucHanh") {
+      const text = String(value).trim().toUpperCase();
+
+      if (text === "T") return "T";
+      if (text === "H" || text === "HT") return "HT";
+      if (text === "C") return "C";
+
+      return null;
+    }
+
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return null;
+
+    // CÔNG NGHỆ
+    if (mon === "Công nghệ") {
+      if (number >= 8.5) return "T";
+      if (number >= 5) return "HT";
+      return "C";
+    }
+
+    // TIN HỌC: LÝ THUYẾT VÀ THỰC HÀNH
+    if (type === "lyThuyet" || type === "thucHanh") {
+      if (number >= 4.5) return "T";
+      if (number >= 2.5) return "HT";
+      return "C";
+    }
+
+    // TIN HỌC: TỔNG CỘNG
+    if (type === "tongCong") {
+      if (number >= 8.5) return "T";
+      if (number >= 5) return "HT";
+      return "C";
+    }
+
+    return null;
   };
 
-  // 🔹 Hàm lấy dữ liệu thống kê
+  // =====================================================
+  // CỘNG KẾT QUẢ MỘT HỌC SINH
+  // =====================================================
+
+  const addStudentData = (stats, ktdk, mon) => {
+    if (!ktdk) return;
+
+    const lyThuyet = classifyScore(
+      ktdk.lyThuyet,
+      "lyThuyet",
+      mon
+    );
+
+    if (lyThuyet === "T") stats.lyThuyetT++;
+    if (lyThuyet === "HT") stats.lyThuyetHT++;
+    if (lyThuyet === "C") stats.lyThuyetC++;
+
+    const thucHanh = classifyScore(
+      ktdk.thucHanh,
+      "thucHanh",
+      mon
+    );
+
+    if (thucHanh === "T") stats.thucHanhT++;
+    if (thucHanh === "HT") stats.thucHanhHT++;
+    if (thucHanh === "C") stats.thucHanhC++;
+
+    const tongCong = classifyScore(
+      ktdk.tongCong,
+      "tongCong",
+      mon
+    );
+
+    if (tongCong === "T") stats.tongCongT++;
+    if (tongCong === "HT") stats.tongCongHT++;
+    if (tongCong === "C") stats.tongCongC++;
+  };
+
+  // =====================================================
+  // KIỂM TRA LỚP CÓ DỮ LIỆU
+  // =====================================================
+
+  const hasStatistics = (stats) =>
+    Object.values(stats).some((value) => value > 0);
+
+  // =====================================================
+  // GỘP THỐNG KÊ
+  // =====================================================
+
+  const mergeStats = (target, source) => {
+    Object.keys(target).forEach((key) => {
+      target[key] += source[key] || 0;
+    });
+  };
+
+  // =====================================================
+  // TẠO DỮ LIỆU HIỂN THỊ
+  // =====================================================
+
+  const getStatsResult = (stats, siSo) => ({
+    siSo,
+
+    lyThuyetT: stats.lyThuyetT,
+    lyThuyetHT: stats.lyThuyetHT,
+    lyThuyetC: stats.lyThuyetC,
+
+    thucHanhT: stats.thucHanhT,
+    thucHanhHT: stats.thucHanhHT,
+    thucHanhC: stats.thucHanhC,
+
+    tongCongT: stats.tongCongT,
+    tongCongHT: stats.tongCongHT,
+    tongCongC: stats.tongCongC,
+  });
+
+  // =====================================================
+  // TÍNH TỈ LỆ %
+  // =====================================================
+
+  const getPercent = (value, siSo) => {
+    if (!siSo || value <= 0) return "";
+
+    return `${((value / siSo) * 100).toFixed(1)}%`;
+  };
+
+  // =====================================================
+  // LOAD THỐNG KÊ
+  // =====================================================
+
   const fetchThongKeData = async (hocKy, mon, namHoc) => {
     if (!hocKy || !mon || !namHoc) return;
 
     const namHocKey = namHoc.replace(/-/g, "_");
-
     const selectedTerm = mapTerm[hocKy];
-    const subjectKey = mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+    if (!selectedTerm) return;
+
+    const subjectKey =
+      mon === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+    setLoading(true);
 
     try {
-      // 1️⃣ Lấy danh sách lớp
-      const classSnap = await getDocs(collection(db, `DANHSACH_${namHocKey}`));
-      const classes = classSnap.docs
-        .map((d) => d.data()?.lop || d.id)
+      // 1. LẤY DANH SÁCH LỚP
+
+      const danhSachLopRef = doc(
+        db,
+        "DANHSACH_LOP",
+        namHocKey
+      );
+
+      const danhSachLopSnap = await getDoc(
+        danhSachLopRef
+      );
+
+      if (!danhSachLopSnap.exists()) {
+        console.error(
+          "Không tìm thấy danh sách lớp:",
+          `DANHSACH_LOP/${namHocKey}`
+        );
+
+        setRowsToRender([]);
+        return;
+      }
+
+      const danhSachLop =
+        danhSachLopSnap.data()?.list || [];
+
+      const classes = danhSachLop
+        .filter(
+          (lop) =>
+            lop !== null &&
+            lop !== undefined
+        )
+        .map((lop) => String(lop).trim())
         .filter(Boolean)
         .sort((a, b) => {
-          const [aMajor, aMinor = "0"] = String(a).split(".");
-          const [bMajor, bMinor = "0"] = String(b).split(".");
-          return parseInt(aMajor) - parseInt(bMajor) ||
-            aMinor.localeCompare(bMinor, undefined, { numeric: true });
+          const [aMajor, aMinor = "0"] = a.split(/[._]/);
+          const [bMajor, bMinor = "0"] = b.split(/[._]/);
+
+          return (
+            Number(aMajor) - Number(bMajor) ||
+            aMinor.localeCompare(bMinor, undefined, {
+              numeric: true,
+            })
+          );
         });
 
-      // 2️⃣ Đọc DATA TẤT CẢ CÁC LỚP SONG SONG
+      console.log("Năm học:", namHocKey);
+      console.log("Môn:", subjectKey);
+      console.log("Học kỳ:", selectedTerm);
+      console.log("Danh sách lớp:", classes);
+
+      if (classes.length === 0) {
+        setRowsToRender([]);
+        return;
+      }
+
+      // 2. ĐỌC HỌC SINH TỪNG LỚP
+
       const classResults = await Promise.all(
         classes.map(async (lop) => {
-          const classKey = lop.replace(".", "_");
-          const hsSnap = await getDocs(
-            collection(db, `DATA_${namHocKey}`, classKey, "HOCSINH")
+          const classKey = lop.replace(/\./g, "_");
+
+          const hsRef = collection(
+            db,
+            `DATA_${namHocKey}`,
+            classKey,
+            "HOCSINH"
           );
 
-          let tot = 0, hoanThanh = 0, chuaHoanThanh = 0;
+          const hsSnap = await getDocs(hsRef);
 
-          hsSnap.forEach((docSnap) => {
-            const hs = docSnap.data();
-            const ktdk = hs?.[subjectKey]?.ktdk?.[selectedTerm];
+          const stats = createEmptyStats();
+
+          console.log(
+            `Lớp ${lop}:`,
+            hsSnap.size,
+            "học sinh"
+          );
+
+          hsSnap.forEach((studentDoc) => {
+            const hs = studentDoc.data();
+
+            const ktdk =
+              hs?.[subjectKey]?.ktdk?.[selectedTerm];
+
             if (!ktdk) return;
 
-            let mucDat = "";
-
-            /*if (selectedTerm === "GKI" || selectedTerm === "GKII") {
-              mucDat = (ktdk.dgtx_mucdat || "").trim();
-            } else {
-              mucDat = (ktdk.mucDat || "").trim();
-            }*/
-
-            mucDat = (ktdk.mucDat || "").trim();
-
-            if (mucDat === "T") tot++;
-            else if (mucDat === "H") hoanThanh++;
-            else if (mucDat) chuaHoanThanh++;
+            addStudentData(stats, ktdk, mon);
           });
 
-          const tong = tot + hoanThanh + chuaHoanThanh;
+          // CÔNG NGHỆ: ẨN LỚP KHÔNG CÓ DỮ LIỆU
+          if (
+            mon === "Công nghệ" &&
+            !hasStatistics(stats)
+          ) {
+            return null;
+          }
 
           return {
-            lop,
-            khoi: lop.split(".")[0],
-            tot,
-            hoanThanh,
-            chuaHoanThanh,
-            totTL: tong ? ((tot / tong) * 100).toFixed(1) : "",
-            hoanThanhTL: tong ? ((hoanThanh / tong) * 100).toFixed(1) : "",
-            chuaHoanThanhTL: tong ? ((chuaHoanThanh / tong) * 100).toFixed(1) : "",
+            type: "class",
+            label: lop.replace(/_/g, "."),
+            khoi: lop.split(/[._]/)[0],
+
+            ...getStatsResult(stats, hsSnap.size),
+
+            stats,
           };
         })
       );
 
-      // 3️⃣ Gom theo khối
+      const filteredClassResults =
+        classResults.filter(Boolean);
+
+      // 3. GOM DỮ LIỆU THEO KHỐI
+
       const grouped = {};
-      classResults.forEach((c) => {
-        if (!grouped[c.khoi]) grouped[c.khoi] = [];
-        grouped[c.khoi].push(c);
+
+      filteredClassResults.forEach((item) => {
+        if (!grouped[item.khoi]) {
+          grouped[item.khoi] = [];
+        }
+
+        grouped[item.khoi].push(item);
       });
 
       const rows = [];
+      const schoolStats = createEmptyStats();
+      let schoolSiSo = 0;
 
       Object.keys(grouped)
-        .sort((a, b) => parseInt(a) - parseInt(b))
+        .sort((a, b) => Number(a) - Number(b))
         .forEach((khoi) => {
-          let kTot = 0, kH = 0, kC = 0, kTong = 0;
+          const khoiStats = createEmptyStats();
+          let khoiSiSo = 0;
 
-          grouped[khoi].forEach((c) => {
-            kTot += c.tot;
-            kH += c.hoanThanh;
-            kC += c.chuaHoanThanh;
-            kTong += c.tot + c.hoanThanh + c.chuaHoanThanh;
+          grouped[khoi].forEach((item) => {
+            mergeStats(khoiStats, item.stats);
+            khoiSiSo += item.siSo;
 
             rows.push({
-              type: "class",
-              label: c.lop,
-              khoi,
-              ...c,
+              ...item,
+              stats: undefined,
             });
           });
+
+          mergeStats(schoolStats, khoiStats);
+          schoolSiSo += khoiSiSo;
 
           rows.push({
             type: "khoi",
             label: `KHỐI ${khoi}`,
             khoi,
-            tot: kTot,
-            hoanThanh: kH,
-            chuaHoanThanh: kC,
-            totTL: kTong ? ((kTot / kTong) * 100).toFixed(1) : "",
-            hoanThanhTL: kTong ? ((kH / kTong) * 100).toFixed(1) : "",
-            chuaHoanThanhTL: kTong ? ((kC / kTong) * 100).toFixed(1) : "",
+
+            ...getStatsResult(khoiStats, khoiSiSo),
           });
         });
 
-      // 4️⃣ Toàn trường
-      const total = rows
-        .filter((r) => r.type === "khoi")
-        .reduce(
-          (acc, r) => {
-            acc.tot += r.tot;
-            acc.hoanThanh += r.hoanThanh;
-            acc.chuaHoanThanh += r.chuaHoanThanh;
-            return acc;
-          },
-          { tot: 0, hoanThanh: 0, chuaHoanThanh: 0 }
-        );
+      // 4. TỔNG HỢP TOÀN TRƯỜNG
 
-      const tongAll =
-        total.tot + total.hoanThanh + total.chuaHoanThanh;
-
-      setRowsToRender([
-        ...rows,
-        {
+      if (
+        mon !== "Công nghệ" ||
+        filteredClassResults.length > 0
+      ) {
+        rows.push({
           type: "truong",
-          label: "TRƯỜNG",
-          ...total,
-          totTL: tongAll ? ((total.tot / tongAll) * 100).toFixed(1) : "",
-          hoanThanhTL: tongAll
-            ? ((total.hoanThanh / tongAll) * 100).toFixed(1)
-            : "",
-          chuaHoanThanhTL: tongAll
-            ? ((total.chuaHoanThanh / tongAll) * 100).toFixed(1)
-            : "",
-        },
-      ]);
+          label: "TOÀN TRƯỜNG",
+
+          ...getStatsResult(schoolStats, schoolSiSo),
+        });
+      }
+
+      console.log("Kết quả thống kê:", rows);
+
+      setRowsToRender(rows);
+
     } catch (err) {
-      console.error("❌ Lỗi khi thống kê:", err);
+      console.error("Lỗi khi thống kê:", err);
       setRowsToRender([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  // 🔹 Khi load lần đầu
+  // =====================================================
+  // THEO DÕI CONFIG
+  // =====================================================
+
   useEffect(() => {
-    // Lắng nghe thay đổi trực tiếp từ Firestore CONFIG/config
     const ref = doc(db, "CONFIG", "config");
-    const unsubscribe = onSnapshot(ref, (snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
-        setConfig({
-          hocKy: data.hocKy || "Giữa kỳ I",
-          mon: data.mon || "Tin học",
-          namHoc: data.namHoc || "2026-2027",
-        });
+
+    const unsubscribe = onSnapshot(
+      ref,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+
+          setConfig({
+            hocKy: data.hocKy || "Giữa kỳ I",
+            mon: data.mon || "Tin học",
+            namHoc: data.namHoc || "2026-2027",
+          });
+        }
+      },
+      (err) => {
+        console.error("Lỗi theo dõi CONFIG:", err);
       }
-    });
+    );
+
     return () => unsubscribe();
   }, []);
 
+  // =====================================================
+  // TỰ ĐỘNG LOAD KHI CONFIG THAY ĐỔI
+  // =====================================================
 
-  // 🔹 Khi config thay đổi, load lại thống kê
   useEffect(() => {
     if (config.hocKy && config.mon && config.namHoc) {
-      fetchThongKeData(config.hocKy, config.mon, config.namHoc);
+      fetchThongKeData(
+        config.hocKy,
+        config.mon,
+        config.namHoc
+      );
     }
   }, [config.hocKy, config.mon, config.namHoc]);
 
-  // 🔹 Render bảng
-  const renderRows = (rows) => {
-    // 🔹 Nhóm các lớp theo khối để biết khối nào có dữ liệu
-    const khoiMap = {};
-    rows.forEach((row) => {
-      if (row.type === "class") {
-        if (!khoiMap[row.khoi]) khoiMap[row.khoi] = 0;
-        const total = (row.tot || 0) + (row.hoanThanh || 0) + (row.chuaHoanThanh || 0);
-        khoiMap[row.khoi] += total;
-      }
-    });
+  // =====================================================
+  // HIỂN THỊ SỐ LƯỢNG
+  // =====================================================
 
-    return rows
-      // 🔹 Lọc bỏ lớp trống và khối trống
-      .filter((row) => {
-        if (row.type === "class") {
-          const total = (row.tot || 0) + (row.hoanThanh || 0) + (row.chuaHoanThanh || 0);
-          return total > 0;
-        }
-        if (row.type === "khoi") {
-          return khoiMap[row.khoi] > 0;
-        }
-        return true; // TRƯỜNG luôn hiện
-      })
-      .map((row, idx) => {
-        const isKhoi = row.type === "khoi";
-        const isTruong = row.type === "truong";
-        const siSo =
-          (row.tot || 0) + (row.hoanThanh || 0) + (row.chuaHoanThanh || 0);
+  const renderCount = (value) =>
+    value > 0 ? value : "";
 
-        // 🔹 Ẩn các giá trị 0 hoặc 0.0
-        const display = (val) => {
-          if (!val || Number(val) === 0) return "";
-          return val;
-        };
+  // =====================================================
+  // STYLE HEADER
+  // =====================================================
 
-        // 🔹 Style riêng cho Khối và Trường
-        const rowStyle = isTruong
-          ? { backgroundColor: "#ffe5e5" } // đỏ nhạt cho Trường
-          : isKhoi
-          ? { backgroundColor: "#e0f0ff" } // xanh nhạt cho Khối
-          : {};
-
-        const textColor = isKhoi ? "#1976d2" : isTruong ? "#d32f2f" : "inherit";
-        const fontWeight = isKhoi || isTruong ? "bold" : 500;
-
-        return (
-          <TableRow key={`${row.label}-${idx}`} sx={rowStyle}>
-            <TableCell align="center" sx={{ fontWeight, color: textColor, borderRight: "1px solid #ccc" }}>
-              {row.label}
-            </TableCell>
-            <TableCell align="center" sx={{ fontWeight }}>{display(siSo)}</TableCell>
-            <TableCell align="center" sx={{ fontWeight }}>{display(row.tot)}</TableCell>
-            <TableCell align="center" sx={{ fontWeight }}>{display(row.totTL)}</TableCell>
-            <TableCell align="center" sx={{ fontWeight }}>{display(row.hoanThanh)}</TableCell>
-            <TableCell align="center" sx={{ fontWeight }}>{display(row.hoanThanhTL)}</TableCell>
-            <TableCell align="center" sx={{ fontWeight }}>{display(row.chuaHoanThanh)}</TableCell>
-            <TableCell align="center" sx={{ fontWeight }}>{display(row.chuaHoanThanhTL)}</TableCell>
-          </TableRow>
-        );
-      });
+  const headerCellSx = {
+    backgroundColor: "#1976d2",
+    color: "#fff",
+    fontWeight: "bold",
+    textAlign: "center",
+    border: "1px solid #fff",
+    whiteSpace: "nowrap",
+    py: 1,
   };
 
-  return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#e3f2fd", pt: 3 }}>
-      <Card
-        elevation={6}
+  // =====================================================
+  // HEADER TẦNG 3: SL / TL
+  // =====================================================
+
+  const renderSubHeader = (showPercent = true) => (
+    <>
+      <TableCell sx={headerCellSx}>SL</TableCell>
+      {showPercent && (
+        <TableCell sx={headerCellSx}>
+          Tỉ lệ (%)
+        </TableCell>
+      )}
+    </>
+  );
+
+  // =====================================================
+  // HEADER TẦNG 2: TỐT / HT / C
+  // =====================================================
+
+  const renderCategoryHeader = (showPercent = true) => (
+    <>
+      <TableCell
+        colSpan={showPercent ? 2 : 1}
+        sx={headerCellSx}
+      >
+        TỐT
+      </TableCell>
+
+      <TableCell
+        colSpan={showPercent ? 2 : 1}
+        sx={headerCellSx}
+      >
+        HT
+      </TableCell>
+
+      <TableCell
+        colSpan={showPercent ? 2 : 1}
+        sx={headerCellSx}
+      >
+        C
+      </TableCell>
+    </>
+  );
+
+  // =====================================================
+  // HIỂN THỊ CẶP SL / TL
+  // =====================================================
+
+  const renderStatCells = (value, siSo, fontWeight) => (
+    <>
+      <TableCell
+        align="center"
         sx={{
-          p: 4,
+          fontWeight,
+          minWidth: 55,
+        }}
+      >
+        {renderCount(value)}
+      </TableCell>
+
+      <TableCell
+        align="center"
+        sx={{
+          fontWeight: "bold",
+          color: "#1976d2",
+          fontSize: "0.85rem",
+          minWidth: 85,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {getPercent(value, siSo)}
+      </TableCell>
+    </>
+  );
+
+  // =====================================================
+  // HIỂN THỊ CÁC DÒNG
+  // =====================================================
+
+  const renderRows = (rows) => {
+    return rows.map((row, idx) => {
+      const isKhoi = row.type === "khoi";
+      const isTruong = row.type === "truong";
+
+      const rowStyle = isTruong
+        ? { backgroundColor: "#ffe5e5" }
+        : isKhoi
+        ? { backgroundColor: "#e0f0ff" }
+        : {};
+
+      const textColor = isTruong
+        ? "#d32f2f"
+        : isKhoi
+        ? "#1976d2"
+        : "inherit";
+
+      const fontWeight =
+        isKhoi || isTruong ? "bold" : 500;
+
+      const renderGroup = (t, ht, c) => (
+        <>
+          {showDetailPercent ? (
+            <>
+              {renderStatCells(t, row.siSo, fontWeight)}
+              {renderStatCells(ht, row.siSo, fontWeight)}
+              {renderStatCells(c, row.siSo, fontWeight)}
+            </>
+          ) : (
+            <>
+              <TableCell align="center" sx={{ fontWeight }}>
+                {renderCount(t)}
+              </TableCell>
+
+              <TableCell align="center" sx={{ fontWeight }}>
+                {renderCount(ht)}
+              </TableCell>
+
+              <TableCell align="center" sx={{ fontWeight }}>
+                {renderCount(c)}
+              </TableCell>
+            </>
+          )}
+        </>
+      );
+
+      return (
+        <TableRow
+          key={`${row.label}-${idx}`}
+          sx={rowStyle}
+        >
+          {/* KHỐI / LỚP */}
+          <TableCell
+            align="center"
+            sx={{
+              fontWeight,
+              color: textColor,
+              borderRight: "1px solid #ccc",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {row.label}
+          </TableCell>
+
+          {/* SĨ SỐ */}
+          <TableCell
+            align="center"
+            sx={{
+              fontWeight,
+              minWidth: 65,
+            }}
+          >
+            {renderCount(row.siSo)}
+          </TableCell>
+
+          {/* LÝ THUYẾT */}
+          {renderGroup(
+            row.lyThuyetT,
+            row.lyThuyetHT,
+            row.lyThuyetC
+          )}
+
+          {/* THỰC HÀNH */}
+          {renderGroup(
+            row.thucHanhT,
+            row.thucHanhHT,
+            row.thucHanhC
+          )}
+
+          {/* TỔNG CỘNG: LUÔN HIỂN THỊ SL VÀ TL */}
+          {renderStatCells(
+            row.tongCongT,
+            row.siSo,
+            fontWeight
+          )}
+
+          {renderStatCells(
+            row.tongCongHT,
+            row.siSo,
+            fontWeight
+          )}
+
+          {renderStatCells(
+            row.tongCongC,
+            row.siSo,
+            fontWeight
+          )}
+        </TableRow>
+      );
+    });
+  };
+
+  // =====================================================
+  // TỔNG SỐ CỘT
+  // =====================================================
+
+  const totalColumns = showDetailPercent ? 20 : 14;
+
+  // =====================================================
+  // GIAO DIỆN
+  // =====================================================
+
+  return (
+    <Box
+      sx={{
+        minHeight: "100vh",
+        backgroundColor: "#e3f2fd",
+        p: { xs: 1, md: 3 },
+      }}
+    >
+      <Card
+        elevation={4}
+        sx={{
+          p: { xs: 1.5, md: 3 },
           borderRadius: 3,
-          maxWidth: 800,
+          width: "100%",
+          maxWidth: 1400,
           mx: "auto",
           position: "relative",
         }}
       >
-        <Box sx={{ position: "absolute", top: 12, left: 12 }}>
+        {/* NHÓM NÚT CÔNG CỤ */}
+        <Box
+          sx={{
+            position: "absolute",
+            top: 12,
+            left: 12,
+            display: "flex",
+            alignItems: "center",
+            gap: 0.5,
+            zIndex: 2,
+          }}
+        >
+          {/* XUẤT EXCEL */}
           <Tooltip title="Tải xuống Excel" arrow>
             <IconButton
-              onClick={() => exportThongKeExcel(rowsToRender, config)}
+              onClick={() =>
+                exportThongKeExcel(rowsToRender, config)
+              }
               sx={{
                 color: "primary.main",
                 bgcolor: "white",
                 boxShadow: 2,
-                "&:hover": { bgcolor: "primary.light", color: "white" },
+                "&:hover": {
+                  bgcolor: "primary.light",
+                  color: "white",
+                },
               }}
             >
               <DownloadIcon fontSize="small" />
             </IconButton>
           </Tooltip>
+
+          {/* LÀM MỚI */}
+          <Tooltip title="Làm mới dữ liệu thống kê" arrow>
+            <span>
+              <IconButton
+                disabled={loading}
+                onClick={() =>
+                  fetchThongKeData(
+                    config.hocKy,
+                    config.mon,
+                    config.namHoc
+                  )
+                }
+                sx={{
+                  color: "success.main",
+                  bgcolor: "white",
+                  boxShadow: 2,
+                  "&:hover": {
+                    bgcolor: "success.light",
+                    color: "white",
+                  },
+                }}
+              >
+                <RefreshIcon
+                  fontSize="small"
+                  sx={{
+                    animation: loading
+                      ? "spin 1s linear infinite"
+                      : "none",
+                    "@keyframes spin": {
+                      "0%": {
+                        transform: "rotate(0deg)",
+                      },
+                      "100%": {
+                        transform: "rotate(360deg)",
+                      },
+                    },
+                  }}
+                />
+              </IconButton>
+            </span>
+          </Tooltip>
         </Box>
 
+        {/* TIÊU ĐỀ */}
         <Typography
           variant="h5"
           fontWeight="bold"
           color="primary"
-          gutterBottom
-          sx={{ textAlign: "center", mb: 2 }}
+          sx={{
+            textAlign: "center",
+            mb: 2,
+            mt: 1,
+          }}
         >
           {`THỐNG KÊ ${config.hocKy?.toUpperCase() || ""}`}
         </Typography>
 
-        {/* 🔹 Chọn môn */}
+        {/* CHỌN MÔN VÀ MỞ RỘNG */}
         <Box
           sx={{
-            textAlign: "center",
-            mb: 2,
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
             gap: 2,
+            mb: 3,
             flexWrap: "wrap",
           }}
         >
-          <Typography variant="body1" sx={{ fontWeight: "bold" }}>
+          <Typography fontWeight="bold">
             Môn:
           </Typography>
-          <FormControl size="small" sx={{ minWidth: 120 }}>
+
+          <FormControl size="small" sx={{ minWidth: 140 }}>
             <Select
               value={config.mon || "Tin học"}
-              onChange={async (e) => {
-                const newMon = e.target.value;
-                try {
-                  await setDoc(doc(db, "CONFIG", "config"), { mon: newMon }, { merge: true });
-                  setConfig((prev) => ({ ...prev, mon: newMon }));
-                } catch (err) {
-                  console.error(err);
-                }
+              onChange={(e) => {
+                setConfig((prev) => ({
+                  ...prev,
+                  mon: e.target.value,
+                }));
               }}
             >
-              <MenuItem value="Tin học">Tin học</MenuItem>
-              <MenuItem value="Công nghệ">Công nghệ</MenuItem>
+              <MenuItem value="Tin học">
+                Tin học
+              </MenuItem>
+
+              <MenuItem value="Công nghệ">
+                Công nghệ
+              </MenuItem>
             </Select>
           </FormControl>
+
+          {/* MỞ RỘNG / THU GỌN */}
+          <Tooltip
+            title={
+              showDetailPercent
+                ? "Thu gọn cột tỉ lệ"
+                : "Mở rộng cột tỉ lệ"
+            }
+            arrow
+          >
+            <IconButton
+              onClick={() =>
+                setShowDetailPercent((prev) => !prev)
+              }
+              sx={{
+                color: "primary.main",
+                border: "1px solid #90caf9",
+                borderRadius: 2,
+                px: 1.5,
+                gap: 0.5,
+                "&:hover": {
+                  bgcolor: "#e3f2fd",
+                },
+              }}
+            >
+              {showDetailPercent ? (
+                <ExpandLessIcon />
+              ) : (
+                <ExpandMoreIcon />
+              )}
+
+              <Typography
+                variant="body2"
+                fontWeight="bold"
+                sx={{ whiteSpace: "nowrap" }}
+              >
+                {showDetailPercent
+                  ? "Thu gọn %"
+                  : "Mở rộng %"}
+              </Typography>
+            </IconButton>
+          </Tooltip>
         </Box>
 
-        {/* Bảng thống kê */}
-        <TableContainer component={Paper}>
-          <Table size="small" sx={{ border: "1px solid #ccc" }}>
+        {/* BẢNG THỐNG KÊ */}
+        <TableContainer
+          component={Paper}
+          sx={{
+            width: "100%",
+            overflowX: "auto",
+          }}
+        >
+          <Table
+            size="small"
+            sx={{
+              minWidth: showDetailPercent ? 1500 : 1050,
+              border: "1px solid #ccc",
+              "& td, & th": {
+                border: "1px solid #ccc",
+              },
+            }}
+          >
             <TableHead>
-              <TableRow
-                sx={{
-                  backgroundColor: "#1976d2",
-                  "& th": {
-                    color: "white",
-                    fontWeight: "bold",
-                    textAlign: "center",
-                    border: "1px solid #fff",
-                  },
-                }}
-              >
-                <TableCell rowSpan={2}>KHỐI / LỚP</TableCell>
-                <TableCell rowSpan={2}>SĨ SỐ</TableCell>
-                <TableCell colSpan={2}>TỐT</TableCell>
-                <TableCell colSpan={2}>HT</TableCell>
-                <TableCell colSpan={2}>CHƯA HT</TableCell>
+              {/* ===================================== */}
+              {/* TẦNG 1: LÝ THUYẾT / THỰC HÀNH / TỔNG CỘNG */}
+              {/* ===================================== */}
+
+              <TableRow>
+                <TableCell
+                  rowSpan={3}
+                  sx={{
+                    ...headerCellSx,
+                    minWidth: 150,
+                  }}
+                >
+                  KHỐI / LỚP
+                </TableCell>
+
+                <TableCell
+                  rowSpan={3}
+                  sx={{
+                    ...headerCellSx,
+                    minWidth: 75,
+                  }}
+                >
+                  SĨ SỐ
+                </TableCell>
+
+                <TableCell
+                  colSpan={showDetailPercent ? 6 : 3}
+                  sx={headerCellSx}
+                >
+                  LÝ THUYẾT
+                </TableCell>
+
+                <TableCell
+                  colSpan={showDetailPercent ? 6 : 3}
+                  sx={headerCellSx}
+                >
+                  THỰC HÀNH
+                </TableCell>
+
+                <TableCell
+                  colSpan={6}
+                  sx={headerCellSx}
+                >
+                  TỔNG CỘNG
+                </TableCell>
               </TableRow>
-              <TableRow
-                sx={{
-                  backgroundColor: "#1976d2",
-                  "& th": {
-                    color: "white",
-                    textAlign: "center",
-                    border: "1px solid #fff",
-                  },
-                }}
-              >
-                <TableCell>SL</TableCell>
-                <TableCell>TL</TableCell>
-                <TableCell>SL</TableCell>
-                <TableCell>TL</TableCell>
-                <TableCell>SL</TableCell>
-                <TableCell>TL</TableCell>
+
+              {/* ===================================== */}
+              {/* TẦNG 2: TỐT / HT / C */}
+              {/* ===================================== */}
+
+              <TableRow>
+                {renderCategoryHeader(showDetailPercent)}
+                {renderCategoryHeader(showDetailPercent)}
+
+                {renderCategoryHeader(true)}
+              </TableRow>
+
+              {/* ===================================== */}
+              {/* TẦNG 3: SL / TỈ LỆ (%) */}
+              {/* ===================================== */}
+
+              <TableRow>
+                {renderSubHeader(showDetailPercent)}
+                {renderSubHeader(showDetailPercent)}
+                {renderSubHeader(showDetailPercent)}
+
+                {renderSubHeader(showDetailPercent)}
+                {renderSubHeader(showDetailPercent)}
+                {renderSubHeader(showDetailPercent)}
+
+                {renderSubHeader(true)}
+                {renderSubHeader(true)}
+                {renderSubHeader(true)}
               </TableRow>
             </TableHead>
-            <TableBody>{renderRows(rowsToRender)}</TableBody>
+
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={totalColumns}
+                    align="center"
+                    sx={{ py: 4 }}
+                  >
+                    <CircularProgress size={28} />
+
+                    <Typography sx={{ mt: 1 }}>
+                      Đang thống kê dữ liệu...
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : rowsToRender.length > 0 ? (
+                renderRows(rowsToRender)
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={totalColumns}
+                    align="center"
+                    sx={{ py: 3 }}
+                  >
+                    Không có dữ liệu thống kê.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
           </Table>
         </TableContainer>
+
+        {/* GHI CHÚ */}
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{
+            display: "block",
+            mt: 2,
+            textAlign: "right",
+          }}
+        >
+          {config.mon === "Công nghệ"
+            ? "Công nghệ: Lý thuyết và tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5. Thực hành phân loại theo T/H/C."
+            : "Tin học: Lý thuyết và thực hành: Tốt ≥ 4,5; HT từ 2,5 đến dưới 4,5. Tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5."}
+        </Typography>
       </Card>
     </Box>
   );

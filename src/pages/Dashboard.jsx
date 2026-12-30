@@ -31,8 +31,8 @@ function DashboardCard({ item, onClick }) {
           sm: 2.5,
         },
         height: {
-          xs: 165,
-          sm: 180,
+          xs: 145,
+          sm: 150,
         },
         cursor: "pointer",
         border: "1px solid #e5e7eb",
@@ -187,6 +187,13 @@ export default function Dashboard({ isLoggedIn }) {
       color: "#9c27b0",
     },
     {
+      label: "Thống kê",
+      description: "Xem thống kê và phân tích dữ liệu học tập của học sinh",
+      path: "/thongke",
+      icon: <AssessmentRoundedIcon sx={{ fontSize: 28, color: "#00897b" }} />,
+      color: "#00897b",
+    },
+    {
       label: "Nhập điểm, đánh giá",
       description: "Nhập điểm KTĐK, đánh giá mức đạt và nhận xét học sinh",
       path: "/nhapdiemktdk",
@@ -268,7 +275,7 @@ export default function Dashboard({ isLoggedIn }) {
     >
       <Box
         sx={{
-          maxWidth: 1400,
+          maxWidth: 1200,
           mx: "auto",
         }}
       >
@@ -293,8 +300,9 @@ export default function Dashboard({ isLoggedIn }) {
             gap: 2,
             gridTemplateColumns: {
               xs: "repeat(2, minmax(0, 1fr))",
-              md: "repeat(3, minmax(0, 1fr))",
-              lg: "repeat(6, minmax(0, 1fr))",
+              sm: "repeat(3, minmax(0, 1fr))",
+              md: "repeat(4, minmax(0, 1fr))",
+              lg: "repeat(5, minmax(0, 1fr))",
             },
           }}
         >
