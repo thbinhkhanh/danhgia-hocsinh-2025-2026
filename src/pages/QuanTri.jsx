@@ -264,8 +264,8 @@ export default function QuanTri() {
     <Box
       sx={{
         minHeight: "100vh",
-        background:
-          "radial-gradient(circle at 8% 4%, rgba(59,130,246,.13), transparent 28%), radial-gradient(circle at 92% 18%, rgba(124,58,237,.10), transparent 25%), linear-gradient(145deg, #eef5ff 0%, #f7f9ff 48%, #edf3fb 100%)",
+        //background:
+        //  "radial-gradient(circle at 8% 4%, rgba(59,130,246,.13), transparent 28%), radial-gradient(circle at 92% 18%, rgba(124,58,237,.10), transparent 25%), linear-gradient(145deg, #eef5ff 0%, #f7f9ff 48%, #edf3fb 100%)",
         px: { xs: 1.2, sm: 2.5, md: 3.5 },
         py: { xs: 1.5, sm: 3, md: 4 },
       }}
@@ -374,7 +374,7 @@ export default function QuanTri() {
                 </Box>
               </Stack>
 
-              <IconButton
+              {/*<IconButton
                 onClick={() => window.close()}
                 aria-label="Đóng tab trình duyệt"
                 title="Đóng tab trình duyệt"
@@ -394,7 +394,8 @@ export default function QuanTri() {
                 }}
               >
                 <CloseIcon />
-              </IconButton>
+              </IconButton>*/}
+
             </Stack>
           </Box>
 
@@ -447,6 +448,4 @@ export default function QuanTri() {
       )}
     </Box>
   );
-
-
 }

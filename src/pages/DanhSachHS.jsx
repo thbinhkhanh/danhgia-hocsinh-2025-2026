@@ -722,8 +722,7 @@ export default function DanhSachHS() {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        background:
-          "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
+        //background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
         pt: 3,
         px: 3,
       }}
@@ -745,7 +744,7 @@ export default function DanhSachHS() {
             NÚT ĐÓNG
         ================================================= */}
 
-        <IconButton
+        {/*<IconButton
           onClick={() => window.close()}
           sx={{
             position: "absolute",
@@ -766,7 +765,7 @@ export default function DanhSachHS() {
           }}
         >
           <CloseIcon />
-        </IconButton>
+        </IconButton>*/}
 
         {/* =================================================
             ICON CÔNG CỤ

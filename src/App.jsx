@@ -51,6 +51,7 @@ import PhieuHocTap from "./pages/PhieuHocTap";
 import TracNghiem_Game from "./pages/TracNghiem_Game";
 import TracNghiem_DauTruong from "./pages/TracNghiem_DauTruong";
 import Tools from "./pages/Tools";
+import { DashboardHome } from "./pages/Dashboard";
 
 // ================= IMPORT CONTEXT =================
 import { StudentProvider } from "./context/StudentContext";
@@ -130,7 +131,7 @@ function AppContent() {
     const pageTitles = {
       "/": "Đánh giá học sinh",
       "/dashboard": "Đánh giá học sinh",
-
+      "/dashboard/hocsinh": "Trắc nghiệm",
       "/hocsinh": "Trắc nghiẹm",
       "/giaovien": "Tiến trình",
       "/tonghopdanhgia": "ĐGTX",
@@ -373,7 +374,7 @@ function AppContent() {
                 fontWeight: 500,
               }}
             >
-              {isLoggedIn ? "DASHBOARD" : "HỌC SINH"}
+              {isLoggedIn ? "TH BÌNH KHÁNH" : "HỌC SINH"}
             </Button>
           </Box>
 
@@ -648,221 +649,171 @@ function AppContent() {
       </Snackbar>
 
       {/* NỘI DUNG CÁC TRANG */}
-      <Box sx={{ paddingTop: "44px" }}>
-        <Routes>
-          {/* ROOT */}
-          <Route
-            path="/"
-            element={
-              <Navigate
-                to="/dashboard"
-                replace
-              />
-            }
-          />
+      
+{/* NỘI DUNG CÁC TRANG */}
+<Box sx={{ paddingTop: "44px" }}>
+  <Routes>
+    {/* ROOT */}
+    <Route
+      path="/"
+      element={<Navigate to="/dashboard" replace />}
+    />
 
-          {/* LOGIN */}
-          <Route
-            path="/login"
-            element={<Login />}
-          />
+    {/* LOGIN */}
+    <Route
+      path="/login"
+      element={<Login />}
+    />
 
-          {/* DASHBOARD */}
-          <Route
-            path="/dashboard"
-            element={
-              isLoggedIn ? (
-                <Dashboard isLoggedIn={isLoggedIn} />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+    {/* TRANG HỌC SINH - GIỮ RIÊNG */}
+    <Route
+      path="/hocsinh"
+      element={<HocSinh />}
+    />
 
-          {/* ================= PUBLIC ================= */}
+    {/* CÁC TRANG TRONG DASHBOARD */}
+    <Route
+      element={
+        isLoggedIn ? (
+          <Dashboard isLoggedIn={isLoggedIn} />
+        ) : (
+          <Navigate to="/login" replace />
+        )
+      }
+    >
+      {/* TRANG CHỦ DASHBOARD */}
+      <Route
+        path="/dashboard"
+        element={<DashboardHome />}
+      />
 
-          <Route
-            path="/hocsinh"
-            element={<HocSinh />}
-          />
+      {/* PHÒNG THI TRỰC TUYẾN */}
+      <Route
+        path="/dashboard/hocsinh"
+        element={<HocSinh />}
+      />
 
-          {/* PHIẾU HỌC TẬP */}
-          <Route
-            path="/phieuhoctap"
-            element={<PhieuHocTap />}
-          />
+      {/* TIẾN TRÌNH KIỂM TRA */}
+      <Route
+        path="/giaovien"
+        element={<GiaoVien_Kahoot />}
+      />
 
-          {/* TRẮC NGHIỆM */}
-          <Route
-            path="/tracnghiem"
-            element={<TracNghiem />}
-          />
+      {/* ĐÁNH GIÁ THƯỜNG XUYÊN */}
+      <Route
+        path="/tonghopdanhgia"
+        element={
+          <TongHopDanhGia isLoggedIn={isLoggedIn} />
+        }
+      />
 
-          {/* ÔN TẬP */}
-          <Route
-            path="/tracnghiem-ontap"
-            element={<TracNghiem_OnTap />}
-          />
+      {/* KẾT QUẢ KIỂM TRA */}
+      <Route
+        path="/ketqua"
+        element={<TongHopKQ />}
+      />
 
-          {/* ĐI TÌM KHO BÁU */}
-          <Route
-            path="/tracnghiem-game"
-            element={<TracNghiem_Game />}
-          />
+      {/* THỐNG KÊ */}
+      <Route
+        path="/thongke"
+        element={<ThongKe />}
+      />
 
-          {/* ĐẤU TRƯỜNG KIẾN THỨC */}
-          <Route
-            path="/tracnghiem-dau-truong"
-            element={<TracNghiem_DauTruong />}
-          />
+      {/* NHẬP ĐIỂM */}
+      <Route
+        path="/nhapdiemktdk"
+        element={<NhapdiemKTDK />}
+      />
 
-          {/* PRIVATE FUNCTIONS */}
-          <Route
-            path="/giaovien"
-            element={
-              isLoggedIn ? (
-                <GiaoVien_Kahoot />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+      {/* XUẤT ĐÁNH GIÁ */}
+      <Route
+        path="/xuatdanhgia"
+        element={<XuatDanhGia />}
+      />
 
-          <Route
-            path="/danhsach"
-            element={
-              isLoggedIn ? (
-                <DanhSachHS />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+      {/* DANH SÁCH HỌC SINH */}
+      <Route
+        path="/danhsach"
+        element={<DanhSachHS />}
+      />
 
-          <Route
-            path="/ppct"
-            element={<PPCT />}
-          />
+      {/* PPCT */}
+      <Route
+        path="/ppct"
+        element={<PPCT />}
+      />
 
-          <Route
-            path="/tonghopdanhgia"
-            element={
-              <TongHopDanhGia
-                isLoggedIn={isLoggedIn}
-              />
-            }
-          />
+      {/* SOẠN ĐỀ */}
+      <Route
+        path="/tracnghiem-gv"
+        element={<SoanDe />}
+      />
 
-          <Route
-            path="/nhapdiemktdk"
-            element={
-              isLoggedIn ? (
-                <NhapdiemKTDK />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+      {/* TEST ĐỀ */}
+      <Route
+        path="/tracnghiem-test"
+        element={<TracNghiemTest />}
+      />
 
-          <Route
-            path="/xuatdanhgia"
-            element={
-              isLoggedIn ? (
-                <XuatDanhGia />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+      {/* ĐỀ THI */}
+      <Route
+        path="/de-thi"
+        element={<DeThi />}
+      />
 
-          <Route
-            path="/in-phieu-danh-gia"
-            element={
-              isLoggedIn ? (
-                <PhieuDanhGiaGiaoDuc />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+      {/* CÀI ĐẶT */}
+      <Route
+        path="/quan-tri"
+        element={<QuanTri />}
+      />
 
-          <Route
-            path="/ketqua"
-            element={
-              isLoggedIn ? (
-                <TongHopKQ />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+      {/* IN PHIẾU ĐÁNH GIÁ */}
+      <Route
+        path="/in-phieu-danh-gia"
+        element={<PhieuDanhGiaGiaoDuc />}
+      />
 
-          <Route
-            path="/thongke"
-            element={
-              isLoggedIn ? (
-                <ThongKe />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+      {/* CÔNG CỤ */}
+      <Route
+        path="/tools"
+        element={<Tools />}
+      />
+    </Route>
 
-          <Route
-            path="/tracnghiem-gv"
-            element={
-              isLoggedIn ? (
-                <SoanDe />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+    {/* ================= PUBLIC ROUTES ================= */}
 
-          <Route
-            path="/tracnghiem-test"
-            element={
-              isLoggedIn ? (
-                <TracNghiemTest />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+    <Route
+      path="/phieuhoctap"
+      element={<PhieuHocTap />}
+    />
 
-          <Route
-            path="/de-thi"
-            element={
-              isLoggedIn ? (
-                <DeThi />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+    <Route
+      path="/tracnghiem"
+      element={<TracNghiem />}
+    />
 
-          <Route
-            path="/quan-tri"
-            element={
-              isLoggedIn ? (
-                <QuanTri />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+    <Route
+      path="/tracnghiem-ontap"
+      element={<TracNghiem_OnTap />}
+    />
 
-          <Route
-            path="/in-bang-tong-hop"
-            element={<BangTongHopGiaoDuc />}
-          />
+    <Route
+      path="/tracnghiem-game"
+      element={<TracNghiem_Game />}
+    />
 
-          <Route
-            path="/tools"
-            element={<Tools />}
-          />
-        </Routes>
-      </Box>
+    <Route
+      path="/tracnghiem-dau-truong"
+      element={<TracNghiem_DauTruong />}
+    />
+
+    <Route
+      path="/in-bang-tong-hop"
+      element={<BangTongHopGiaoDuc />}
+    />
+  </Routes>
+</Box>
+
     </>
   );
 }

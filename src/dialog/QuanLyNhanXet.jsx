@@ -1,10 +1,10 @@
+
 import React, { useEffect, useState, useRef, useContext } from "react";
 
 // ================= MUI CORE =================
 import {
   Dialog,
   DialogContent,
-  DialogActions,
   Button,
   Typography,
   Box,
@@ -19,7 +19,6 @@ import {
   TableBody,
   TableCell,
   TableContainer,
-  TableHead,
   TableRow,
   Snackbar,
   Alert,
@@ -31,10 +30,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 
 // ================= MUI ICONS =================
 import CloseIcon from "@mui/icons-material/Close";
-import UploadFileIcon from "@mui/icons-material/UploadFile";
-import SaveIcon from "@mui/icons-material/Save";
 import AddIcon from "@mui/icons-material/Add";
-import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 
@@ -42,33 +38,33 @@ import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import { ConfigContext } from "../context/ConfigContext";
 
 export default function QuanLyNhanXet({ open, onClose }) {
- // ================= TIME =================
-const currentYear = new Date().getFullYear();
+  // ================= TIME =================
+  const currentYear = new Date().getFullYear();
 
-// ================= CONTEXT =================
-const { config, setConfig } = useContext(ConfigContext);
+  // ================= CONTEXT =================
+  const { config } = useContext(ConfigContext);
 
-// ================= CONFIG DERIVED =================
-const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
+  // ================= CONFIG DERIVED =================
+  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
 
-// ================= STATE: FILTERS =================
-const [namHoc, setNamHoc] = useState(
-  `${currentYear}-${currentYear + 1}`
-);
+  // ================= STATE: FILTERS =================
+  const [namHoc, setNamHoc] = useState(
+    `${currentYear}-${currentYear + 1}`
+  );
 
-const [monHoc, setMonHoc] = useState("Tin học");
-const [loaiKy, setLoaiKy] = useState("Giữa kỳ");
+  const [monHoc, setMonHoc] = useState("Tin học");
+  const [loaiKy, setLoaiKy] = useState("Giữa kỳ");
 
-// ================= STATE: UI CONTROL =================
-const [selectedLevel, setSelectedLevel] = useState("TỐT");
-const [mode, setMode] = useState("lyThuyet");
-const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
+  // ================= STATE: UI CONTROL =================
+  const [selectedLevel, setSelectedLevel] = useState("TỐT");
+  const [mode, setMode] = useState("lyThuyet");
+  const [tab, setTab] = useState(0);
 
   const [data, setData] = useState({
-    TỐT: [],
-    KHÁ: [],
-    ĐẠT: [],
-    "CHƯA ĐẠT": [],
+    TỐT: { lyThuyet: [], thucHanh: [] },
+    KHÁ: { lyThuyet: [], thucHanh: [] },
+    ĐẠT: { lyThuyet: [], thucHanh: [] },
+    YẾU: { lyThuyet: [], thucHanh: [] },
   });
 
   const fileRef = useRef(null);
@@ -79,52 +75,11 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
     return `${mon}_${ky}`;
   };
 
-  const normalizeData = (raw) => {
-    return {
-      TỐT: raw?.tot?.thucHanh || [],
-      KHÁ: raw?.kha?.thucHanh || [],
-      ĐẠT: raw?.trungbinh?.thucHanh || [],
-      "CHƯA ĐẠT": raw?.yeu?.thucHanh || [],
-    };
-  };
-
-  const convertToFirestoreFormat = (data) => {
-    const isTinHoc = monHoc === "Tin học";
-
-    return isTinHoc
-      ? {
-          tinHoc: {
-            giuaKy:
-              loaiKy === "Giữa kỳ"
-                ? {
-                    tot: { thucHanh: data.TỐT || [] },
-                    kha: { thucHanh: data.KHÁ || [] },
-                    trungbinh: { thucHanh: data.ĐẠT || [] },
-                    yeu: { thucHanh: data["CHƯA ĐẠT"] || [] },
-                  }
-                : {},
-          },
-        }
-      : {
-          congNghe: {
-            giuaKy:
-              loaiKy === "Giữa kỳ"
-                ? {
-                    tot: { thucHanh: data.TỐT || [] },
-                    kha: { thucHanh: data.KHÁ || [] },
-                    trungbinh: { thucHanh: data.ĐẠT || [] },
-                    yeu: { thucHanh: data["CHƯA ĐẠT"] || [] },
-                  }
-                : {},
-          },
-        };
-  };
-
+  // ================= LOAD DATA =================
   const loadData = async () => {
     try {
       const col = `NHAN_XET_${namHocKey}`;
-      const docId = getDocId(); 
-      // => TinHoc_GiuaKy hoặc CongNghe_GiuaKy
+      const docId = getDocId();
 
       const snap = await getDoc(doc(db, col, docId));
 
@@ -133,13 +88,12 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
           TỐT: { lyThuyet: [], thucHanh: [] },
           KHÁ: { lyThuyet: [], thucHanh: [] },
           ĐẠT: { lyThuyet: [], thucHanh: [] },
-          "CHƯA ĐẠT": { lyThuyet: [], thucHanh: [] },
+          YẾU: { lyThuyet: [], thucHanh: [] },
         });
         return;
       }
 
       const raw = snap.data();
-
       const safe = (v) => Array.isArray(v) ? v : [];
 
       const normalized = {
@@ -155,14 +109,13 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
           lyThuyet: safe(raw?.trungbinh?.lyThuyet),
           thucHanh: safe(raw?.trungbinh?.thucHanh),
         },
-        "CHƯA ĐẠT": {
+        YẾU: {
           lyThuyet: safe(raw?.yeu?.lyThuyet),
           thucHanh: safe(raw?.yeu?.thucHanh),
         },
       };
 
       setData(normalized);
-
     } catch (err) {
       console.error("loadData error:", err);
     }
@@ -172,6 +125,7 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
     if (open) loadData();
   }, [open, namHoc, monHoc, loaiKy]);
 
+  // ================= EDIT =================
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
 
@@ -185,16 +139,17 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
       ...prev,
       [level]: {
         ...prev[level],
-        [field]: prev[level][field].map((i) =>
+        [field]: (prev[level]?.[field] || []).map((i) =>
           i.id === editingId ? { ...i, text: editText } : i
         ),
       },
     }));
 
-    setEditingId(null);  // 👈 chỉ thoát edit
+    setEditingId(null);
     setEditText("");
   };
 
+  // ================= DELETE =================
   const deleteItem = (level, field, id) => {
     setData((prev) => ({
       ...prev,
@@ -207,19 +162,14 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
     }));
   };
 
-  const addItem = (level) => {
-    setData({
-      ...data,
-      [level]: [
-        ...(data[level] || []),
-        { id: Date.now(), text: "Nhận xét mới" },
-      ],
-    });
-  };
+  // ================= SNACKBAR =================
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success",
+  });
 
-  // =========================
-  // ✅ FIX IMPORT EXCEL
-  // =========================
+  // ================= IMPORT EXCEL =================
   const handleImport = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -227,66 +177,136 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
     const reader = new FileReader();
 
     const norm = (s) =>
-      s?.toString().normalize("NFC").replace(/\s+/g, " ").trim();
+      String(s ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
 
     reader.onload = (ev) => {
       try {
-        const workbook = XLSX.read(ev.target.result, { type: "binary" });
+        const workbook = XLSX.read(ev.target.result, { type: "array" });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json(sheet);
+
+        // Đọc Excel dạng mảng để hỗ trợ cả trường hợp có tiêu đề
+        // nằm ở dòng đầu hoặc có các dòng tiêu đề phía trên.
+        const rows = XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          defval: "",
+        });
 
         const newData = {
           TỐT: { lyThuyet: [], thucHanh: [] },
           KHÁ: { lyThuyet: [], thucHanh: [] },
           ĐẠT: { lyThuyet: [], thucHanh: [] },
-          "CHƯA ĐẠT": { lyThuyet: [], thucHanh: [] },
+          YẾU: { lyThuyet: [], thucHanh: [] },
         };
 
-        json.forEach((row) => {
+        const normalizeText = (value) =>
+          norm(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+        // Tìm dòng tiêu đề có các cột Môn, Học kỳ, Loại...
+        const headerIndex = rows.findIndex((row) =>
+          row.some((cell) => norm(cell) === "Môn") &&
+          row.some((cell) => norm(cell) === "Học kỳ")
+        );
+
+        let dataRows = [];
+
+        if (headerIndex >= 0) {
+          const headers = rows[headerIndex].map(norm);
+
+          dataRows = rows.slice(headerIndex + 1).map((row) => {
+            const obj = {};
+            headers.forEach((header, index) => {
+              obj[header] = row[index] ?? "";
+            });
+            return obj;
+          });
+        } else {
+          // Trường hợp Excel không có dòng tiêu đề:
+          // Môn | Học kỳ | Loại | Mức độ | Nội dung
+          dataRows = rows.map((row) => ({
+            "Môn": row[0],
+            "Học kỳ": row[1],
+            "Loại": row[2],
+            "Mức độ": row[3],
+            "Nội dung": row[4],
+          }));
+        }
+
+        let importedCount = 0;
+
+        dataRows.forEach((row) => {
           const mon = norm(row["Môn"]);
           const ky = norm(row["Học kỳ"]);
-          const loai = norm(row["Loại"])?.toLowerCase();
-          const level = norm(row["Mức độ"])?.toUpperCase();
+          const loai = norm(row["Loại"]);
+          const level = norm(row["Mức độ"]).toUpperCase();
           const text = norm(row["Nội dung"]);
 
           if (!mon || !ky || !loai || !level || !text) return;
 
-          // chỉ lấy đúng view đang chọn
-          if (mon !== monHoc || ky !== loaiKy) return;
+          // Chỉ lấy đúng môn học và học kỳ đang chọn
+          if (mon !== norm(monHoc) || ky !== norm(loaiKy)) return;
 
-          const item = {
+          // Xác định loại nhận xét
+          const loaiNormalized = normalizeText(loai);
+
+          let target;
+
+          if (loaiNormalized.includes("ly thuyet")) {
+            target = "lyThuyet";
+          } else if (loaiNormalized.includes("thuc hanh")) {
+            target = "thucHanh";
+          } else {
+            return;
+          }
+
+          // Chuẩn hóa mức độ
+          let normalizedLevel;
+
+          if (level === "TỐT") {
+            normalizedLevel = "TỐT";
+          } else if (level === "KHÁ") {
+            normalizedLevel = "KHÁ";
+          } else if (level === "ĐẠT") {
+            normalizedLevel = "ĐẠT";
+          } else if (level === "YẾU" || level === "CHƯA ĐẠT") {
+            normalizedLevel = "YẾU";
+          } else {
+            return;
+          }
+
+          newData[normalizedLevel][target].push({
             id: crypto.randomUUID(),
             text,
-          };
+          });
 
-          const isLyThuyet = loai.includes("lý");
-
-          const target = isLyThuyet ? "lyThuyet" : "thucHanh";
-
-          if (level === "TỐT") newData.TỐT[target].push(item);
-          else if (level === "KHÁ") newData.KHÁ[target].push(item);
-          else if (level === "ĐẠT") newData.ĐẠT[target].push(item);
-          else newData["CHƯA ĐẠT"][target].push(item);
+          importedCount++;
         });
 
         setData(newData);
 
+        setSnackbar({
+          open: true,
+          message: `Đã import ${importedCount} nhận xét.`,
+          severity: importedCount > 0 ? "success" : "warning",
+        });
+
         e.target.value = "";
       } catch (err) {
-        console.error(err);
-        alert("File Excel sai định dạng");
+        console.error("Import Excel error:", err);
+
+        setSnackbar({
+          open: true,
+          message: "File Excel sai định dạng hoặc không đọc được dữ liệu!",
+          severity: "error",
+        });
+
+        e.target.value = "";
       }
     };
 
-    reader.readAsBinaryString(file);
+    reader.readAsArrayBuffer(file);
   };
 
-  const [snackbar, setSnackbar] = useState({
-    open: false,
-    message: "",
-    severity: "success",
-  });
-
+  // ================= SAVE FIRESTORE =================
   const saveFirestore = async () => {
     const col = `NHAN_XET_${namHocKey}`;
     const docId = getDocId();
@@ -305,12 +325,11 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
         thucHanh: data.ĐẠT?.thucHanh || [],
       },
       yeu: {
-        lyThuyet: data["CHƯA ĐẠT"]?.lyThuyet || [],
-        thucHanh: data["CHƯA ĐẠT"]?.thucHanh || [],
+        lyThuyet: data.YẾU?.lyThuyet || [],
+        thucHanh: data.YẾU?.thucHanh || [],
       },
     };
 
-    // ⚡ BÁO THÀNH CÔNG NGAY KHI BẤM
     setSnackbar({
       open: true,
       message: "Lưu dữ liệu thành công!",
@@ -330,6 +349,7 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
     }
   };
 
+  // ================= CURRENT LIST =================
   const currentList = data[selectedLevel]?.[mode] || [];
 
   return (
@@ -356,461 +376,436 @@ const [tab, setTab] = useState(0); // 0 = Lý thuyết, 1 = Thực hành
         },
       }}
     >
-    {/* HEADER */}
-    <Box
-      sx={{
-        px: 3,
-        pr: 1.5,
-        py: 1.4,
-        background: "#1976d2",
-        color: "#fff",
-      }}
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
+      {/* HEADER */}
+      <Box
+        sx={{
+          px: 3,
+          pr: 1.5,
+          py: 1.4,
+          background: "#1976d2",
+          color: "#fff",
+        }}
       >
-        <Typography sx={{ fontSize: 17, fontWeight: 700 }}>
-          QUẢN LÍ NHẬN XÉT
-        </Typography>
-
-        <IconButton
-          onClick={onClose}
-          sx={{
-            color: "#fff",
-            bgcolor: "rgba(255,255,255,0.12)",
-            border: "1px solid rgba(255,255,255,0.25)",
-            "&:hover": {
-              bgcolor: "#fff",
-              color: "#ef4444",
-            },
-          }}
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
         >
-          <CloseIcon />
-        </IconButton>
-      </Stack>
-    </Box>
+          <Typography sx={{ fontSize: 17, fontWeight: 700 }}>
+            QUẢN LÍ NHẬN XÉT
+          </Typography>
 
-    {/* CONTENT */}
-    <DialogContent sx={{ flex: 1, overflowY: "auto" }}>
-      {/* FILTER */}
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Stack direction="row" spacing={2} alignItems="center">
-
-          <Box sx={{ flex: 1 }}>
-            <TextField
-              select
-              size="small"
-              value={monHoc}
-              onChange={(e) => setMonHoc(e.target.value)}
-              fullWidth
-            >
-              <MenuItem value="Tin học">Tin học</MenuItem>
-              <MenuItem value="Công nghệ">Công nghệ</MenuItem>
-            </TextField>
-          </Box>
-
-          <Box sx={{ flex: 1 }}>
-            <TextField
-              select
-              size="small"
-              value={loaiKy}
-              onChange={(e) => setLoaiKy(e.target.value)}
-              fullWidth
-            >
-              <MenuItem value="Giữa kỳ">Giữa kỳ</MenuItem>
-              <MenuItem value="Cuối kỳ">Cuối kỳ</MenuItem>
-            </TextField>
-          </Box>
-
-          <Box sx={{ flex: 1 }}>
-            <TextField
-              select
-              size="small"
-              value={selectedLevel}
-              onChange={(e) => setSelectedLevel(e.target.value)}
-              fullWidth
-            >
-              <MenuItem value="TỐT">Tốt</MenuItem>
-              <MenuItem value="KHÁ">Khá</MenuItem>
-              <MenuItem value="ĐẠT">Đạt</MenuItem>
-              <MenuItem value="CHƯA ĐẠT">Chưa đạt</MenuItem>
-            </TextField>
-          </Box>
-
-          {/* ✅ RESTORE UPLOAD EXCEL */}
-          <input
-            hidden
-            ref={fileRef}
-            type="file"
-            accept=".xlsx"
-            onChange={handleImport}
-          />
-
-          <Button
-            startIcon={<CloudUploadIcon />}
-            onClick={() => fileRef.current?.click()}
+          <IconButton
+            onClick={onClose}
             sx={{
-              whiteSpace: "nowrap",
-              minWidth: { xs: 40, sm: "auto" },
+              color: "#fff",
+              bgcolor: "rgba(255,255,255,0.12)",
+              border: "1px solid rgba(255,255,255,0.25)",
+              "&:hover": {
+                bgcolor: "#fff",
+                color: "#ef4444",
+              },
             }}
           >
-            <Box
-              component="span"
-              sx={{
-                display: { xs: "none", sm: "inline" },
-              }}
-            >
-              Upload Excel
-            </Box>
-          </Button>
-
+            <CloseIcon />
+          </IconButton>
         </Stack>
-      </Paper>
+      </Box>
 
-      {/* TABLE */}
-      <Paper>
-        <Box sx={{ borderBottom: 1, borderColor: "divider", px: 2 }}>
-          <Tabs
-            value={tab}
-            onChange={(e, v) => setTab(v)}
-            TabIndicatorProps={{
-              style: {
-                height: 3,
-                borderRadius: 3,
-                backgroundColor: "#1976d2",
-              },
-            }}
-            sx={{
-              minHeight: 40,
-              "& .MuiTabs-flexContainer": {
-                gap: 2,
-              },
-            }}
-          >
-            <Tab
-              label="LÍ THUYẾT"
-              disableRipple
-              sx={{
-                textTransform: "none",
-                fontWeight: 600,
-                fontSize: 14,
-                minHeight: 40,
-                borderRadius: "8px",
-                px: 2,
-                color: "#64748b",
-                transition: "0.2s",
+      {/* CONTENT */}
+      <DialogContent sx={{ flex: 1, overflowY: "auto" }}>
+        {/* FILTER */}
+        <Paper sx={{ p: 2, mb: 2 }}>
+          <Stack direction="row" spacing={2} alignItems="center">
+            <Box sx={{ flex: 1 }}>
+              <TextField
+                select
+                size="small"
+                value={monHoc}
+                onChange={(e) => setMonHoc(e.target.value)}
+                fullWidth
+              >
+                <MenuItem value="Tin học">Tin học</MenuItem>
+                <MenuItem value="Công nghệ">Công nghệ</MenuItem>
+              </TextField>
+            </Box>
 
-                // 👇 highlight nền khi active
-                "&.Mui-selected": {
-                  color: "#1976d2",
-                  fontWeight: 700,
-                  backgroundColor: "rgba(25, 118, 210, 0.08)",
-                },
+            <Box sx={{ flex: 1 }}>
+              <TextField
+                select
+                size="small"
+                value={loaiKy}
+                onChange={(e) => setLoaiKy(e.target.value)}
+                fullWidth
+              >
+                <MenuItem value="Giữa kỳ">Giữa kỳ</MenuItem>
+                <MenuItem value="Cuối kỳ">Cuối kỳ</MenuItem>
+              </TextField>
+            </Box>
 
-                // 👇 hover nhẹ
-                "&:hover": {
-                  backgroundColor: "rgba(25, 118, 210, 0.05)",
-                  color: "#1976d2",
-                },
-              }}
+            <Box sx={{ flex: 1 }}>
+              <TextField
+                select
+                size="small"
+                value={selectedLevel}
+                onChange={(e) => setSelectedLevel(e.target.value)}
+                fullWidth
+              >
+                <MenuItem value="TỐT">Tốt</MenuItem>
+                <MenuItem value="KHÁ">Khá</MenuItem>
+                <MenuItem value="ĐẠT">Trung bình</MenuItem>
+                <MenuItem value="YẾU">Yếu</MenuItem>
+              </TextField>
+            </Box>
+
+            {/* UPLOAD EXCEL */}
+            <input
+              hidden
+              ref={fileRef}
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={handleImport}
             />
 
-            <Tab
-              label="THỰC HÀNH"
-              disableRipple
+            <Button
+              startIcon={<CloudUploadIcon />}
+              onClick={() => fileRef.current?.click()}
               sx={{
-                textTransform: "none",
-                fontWeight: 600,
-                fontSize: 14,
-                minHeight: 40,
-                borderRadius: "8px",
-                px: 2,
-                color: "#64748b",
-                transition: "0.2s",
+                whiteSpace: "nowrap",
+                minWidth: { xs: 40, sm: "auto" },
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  display: { xs: "none", sm: "inline" },
+                }}
+              >
+                Upload Excel
+              </Box>
+            </Button>
+          </Stack>
+        </Paper>
 
-                "&.Mui-selected": {
-                  color: "#1976d2",
-                  fontWeight: 700,
-                  backgroundColor: "rgba(25, 118, 210, 0.08)",
-                },
-
-                "&:hover": {
-                  backgroundColor: "rgba(25, 118, 210, 0.05)",
-                  color: "#1976d2",
+        {/* TABLE */}
+        <Paper>
+          <Box sx={{ borderBottom: 1, borderColor: "divider", px: 2 }}>
+            <Tabs
+              value={tab}
+              onChange={(e, v) => setTab(v)}
+              TabIndicatorProps={{
+                style: {
+                  height: 3,
+                  borderRadius: 3,
+                  backgroundColor: "#1976d2",
                 },
               }}
-            />
-          </Tabs>
-        </Box>
+              sx={{
+                minHeight: 40,
+                "& .MuiTabs-flexContainer": {
+                  gap: 2,
+                },
+              }}
+            >
+              <Tab
+                label="LÍ THUYẾT"
+                disableRipple
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 600,
+                  fontSize: 14,
+                  minHeight: 40,
+                  borderRadius: "8px",
+                  px: 2,
+                  color: "#64748b",
+                  transition: "0.2s",
+                  "&.Mui-selected": {
+                    color: "#1976d2",
+                    fontWeight: 700,
+                    backgroundColor: "rgba(25, 118, 210, 0.08)",
+                  },
+                  "&:hover": {
+                    backgroundColor: "rgba(25, 118, 210, 0.05)",
+                    color: "#1976d2",
+                  },
+                }}
+              />
 
-        <TableContainer>
-          <Table
-            size="medium"
-            sx={{
-              "& td": {
-                borderColor: "#eee",
-                fontSize: 16,
-              },
-            }}
-          >
-            <TableBody>
-              {(() => {
-                const current = data[selectedLevel] || {};
-                const list =
-                  tab === 0 ? current.lyThuyet || [] : current.thucHanh || [];
+              <Tab
+                label="THỰC HÀNH"
+                disableRipple
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 600,
+                  fontSize: 14,
+                  minHeight: 40,
+                  borderRadius: "8px",
+                  px: 2,
+                  color: "#64748b",
+                  transition: "0.2s",
+                  "&.Mui-selected": {
+                    color: "#1976d2",
+                    fontWeight: 700,
+                    backgroundColor: "rgba(25, 118, 210, 0.08)",
+                  },
+                  "&:hover": {
+                    backgroundColor: "rgba(25, 118, 210, 0.05)",
+                    color: "#1976d2",
+                  },
+                }}
+              />
+            </Tabs>
+          </Box>
 
-                return list.map((item) => {
-                  const isEditing = editingId === item.id;
+          <TableContainer>
+            <Table
+              size="medium"
+              sx={{
+                "& td": {
+                  borderColor: "#eee",
+                  fontSize: 16,
+                },
+              }}
+            >
+              <TableBody>
+                {(() => {
+                  const current = data[selectedLevel] || {};
+                  const list =
+                    tab === 0
+                      ? current.lyThuyet || []
+                      : current.thucHanh || [];
 
-                  return (
-                    <TableRow
-                      key={item.id}
-                      hover
-                      onClick={() => {
-                        setEditingId(item.id);
-                        setEditText(item.text || "");
-                      }}
-                      sx={{
-                        height: 44,
-                        cursor: "pointer",
-                        verticalAlign: "middle",
-                      }}
-                    >
-                      {/* TEXT */}
-                      <TableCell
+                  return list.map((item) => {
+                    const isEditing = editingId === item.id;
+
+                    return (
+                      <TableRow
+                        key={item.id}
+                        hover
+                        onClick={() => {
+                          setEditingId(item.id);
+                          setEditText(item.text || "");
+                        }}
                         sx={{
-                          py: 0.4,
-
-                          // 👇 GIẢM PADDING TRÁI / PHẢI
-                          pl: { xs: 1, sm: 1.5 },
-                          pr: 0.5, // 👈 quan trọng: giảm khoảng cách với icon
-
+                          height: 44,
+                          cursor: "pointer",
                           verticalAlign: "middle",
                         }}
                       >
-                        {isEditing ? (
-                          <input
-                            value={editText}
-                            autoFocus
-                            onChange={(e) => setEditText(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
+                        {/* TEXT */}
+                        <TableCell
+                          sx={{
+                            py: 0.4,
+                            pl: { xs: 1, sm: 1.5 },
+                            pr: 0.5,
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          {isEditing ? (
+                            <input
+                              value={editText}
+                              autoFocus
+                              onChange={(e) => setEditText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  saveEdit(
+                                    selectedLevel,
+                                    tab === 0 ? "lyThuyet" : "thucHanh"
+                                  );
+                                  setEditingId(null);
+                                }
+
+                                if (e.key === "Escape") {
+                                  setEditingId(null);
+                                }
+                              }}
+                              onBlur={() => {
                                 saveEdit(
                                   selectedLevel,
                                   tab === 0 ? "lyThuyet" : "thucHanh"
                                 );
                                 setEditingId(null);
-                              }
+                              }}
+                              style={{
+                                width: "100%",
+                                fontSize: "16px",
+                                lineHeight: "1.5",
+                                border: "none",
+                                outline: "none",
+                                background: "transparent",
+                                padding: 0,
+                                wordBreak: "break-word",
+                              }}
+                            />
+                          ) : (
+                            <Typography
+                              sx={{
+                                fontSize: 16,
+                                lineHeight: 1.5,
+                                wordBreak: "break-word",
+                                whiteSpace: "normal",
+                              }}
+                            >
+                              {item.text}
+                            </Typography>
+                          )}
+                        </TableCell>
 
-                              if (e.key === "Escape") {
-                                setEditingId(null);
-                              }
-                            }}
-                            onBlur={() => {
-                              saveEdit(
-                                selectedLevel,
-                                tab === 0 ? "lyThuyet" : "thucHanh"
-                              );
-                              setEditingId(null);
-                            }}
-                            style={{
-                              width: "100%",
-                              fontSize: "16px",
-                              lineHeight: "1.5",
-                              border: "none",
-                              outline: "none",
-                              background: "transparent",
-                              padding: 0,
-                              wordBreak: "break-word",
-                            }}
-                          />
-                        ) : (
-                          <Typography
-                            sx={{
-                              fontSize: 16,
-                              lineHeight: 1.5,
-                              wordBreak: "break-word",
-                              whiteSpace: "normal",
-                            }}
-                          >
-                            {item.text}
-                          </Typography>
-                        )}
-                      </TableCell>
-
-                      {/* DELETE */}
-                      <TableCell
-                        align="right"
-                        sx={{
-                          py: 0.4,
-
-                          // 👇 GIẢM PADDING ICON CELL
-                          pl: 0,
-                          pr: 0.5, // sát mép phải hơn
-
-                          whiteSpace: "nowrap",
-                          width: 40, // 👈 cố định để không bị giãn
-                        }}
-                      >
-                        <IconButton
-                          size="small"
+                        {/* DELETE */}
+                        <TableCell
+                          align="right"
                           sx={{
-                            opacity: 0,
-                            color: "#ef4444",
-                            transition: "0.2s",
-
-                            // hover row mới hiện
-                            ".MuiTableRow-root:hover &": {
-                              opacity: 1,
-                            },
-
-                            // 👇 GIẢM CLICK AREA + padding
-                            padding: 0.3,
-
-                            "&:hover": {
-                              backgroundColor: "rgba(239, 68, 68, 0.08)",
-                            },
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteItem(
-                              selectedLevel,
-                              tab === 0 ? "lyThuyet" : "thucHanh",
-                              item.id
-                            );
+                            py: 0.4,
+                            pl: 0,
+                            pr: 0.5,
+                            whiteSpace: "nowrap",
+                            width: 40,
                           }}
                         >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  );
-                });
-              })()}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                          <IconButton
+                            size="small"
+                            sx={{
+                              opacity: 0,
+                              color: "#ef4444",
+                              transition: "0.2s",
+                              ".MuiTableRow-root:hover &": {
+                                opacity: 1,
+                              },
+                              padding: 0.3,
+                              "&:hover": {
+                                backgroundColor: "rgba(239, 68, 68, 0.08)",
+                              },
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteItem(
+                                selectedLevel,
+                                tab === 0 ? "lyThuyet" : "thucHanh",
+                                item.id
+                              );
+                            }}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  });
+                })()}
+              </TableBody>
+            </Table>
+          </TableContainer>
 
-        {/* ADD BUTTON */}
-        <Box sx={{ p: 1 }}>
-          <Button
-            startIcon={<AddIcon />}
-            onClick={() => {
-              const newItem = {
-                id: crypto.randomUUID(),
-                text: "",
-              };
-
-              setData((prev) => {
-                const arr =
-                  prev[selectedLevel]?.[
-                    tab === 0 ? "lyThuyet" : "thucHanh"
-                  ] || [];
-
-                return {
-                  ...prev,
-                  [selectedLevel]: {
-                    ...prev[selectedLevel],
-                    [tab === 0 ? "lyThuyet" : "thucHanh"]: [
-                      ...arr,
-                      newItem,
-                    ],
-                  },
+          {/* ADD BUTTON */}
+          <Box sx={{ p: 1 }}>
+            <Button
+              startIcon={<AddIcon />}
+              onClick={() => {
+                const newItem = {
+                  id: crypto.randomUUID(),
+                  text: "",
                 };
-              });
 
-              setTimeout(() => {
-                setEditingId(newItem.id);
-                setEditText("");
-              }, 0);
+                setData((prev) => {
+                  const field =
+                    tab === 0 ? "lyThuyet" : "thucHanh";
+
+                  const arr = prev[selectedLevel]?.[field] || [];
+
+                  return {
+                    ...prev,
+                    [selectedLevel]: {
+                      ...prev[selectedLevel],
+                      [field]: [...arr, newItem],
+                    },
+                  };
+                });
+
+                setTimeout(() => {
+                  setEditingId(newItem.id);
+                  setEditText("");
+                }, 0);
+              }}
+            >
+              Thêm nhận xét
+            </Button>
+          </Box>
+        </Paper>
+      </DialogContent>
+
+      {/* FOOTER */}
+      <Box
+        sx={{
+          px: 3,
+          py: 2,
+          borderTop: "1px solid #e2e8f0",
+          bgcolor: "#fff",
+        }}
+      >
+        <Stack direction="row" spacing={1.5} justifyContent="flex-end">
+          <Button
+            onClick={onClose}
+            variant="outlined"
+            sx={{
+              minWidth: 110,
+              height: 42,
+              borderRadius: "12px",
+              textTransform: "none",
+              fontWeight: 600,
+              borderColor: "#cbd5e1",
+              color: "#475569",
+              background: "#fff",
+              "&:hover": {
+                borderColor: "#94a3b8",
+                background: "#f1f5f9",
+              },
             }}
           >
-            Thêm nhận xét
+            Đóng
           </Button>
-        </Box>
-      </Paper>
-    </DialogContent>
 
-    {/* FOOTER */}
-    <Box
-      sx={{
-        px: 3,
-        py: 2,
-        borderTop: "1px solid #e2e8f0",
-        bgcolor: "#fff",
-      }}
-    >
-      <Stack direction="row" spacing={1.5} justifyContent="flex-end">
+          <Button
+            onClick={saveFirestore}
+            variant="contained"
+            sx={{
+              minWidth: 110,
+              height: 42,
+              borderRadius: "12px",
+              textTransform: "none",
+              fontWeight: 700,
+              background: "linear-gradient(135deg, #3b82f6, #2563eb)",
+              boxShadow: "0 10px 20px rgba(59,130,246,0.25)",
+              "&:hover": {
+                background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
+                boxShadow: "0 12px 24px rgba(37,99,235,0.35)",
+              },
+            }}
+          >
+            Lưu
+          </Button>
+        </Stack>
+      </Box>
 
-        <Button
-          onClick={onClose}
-          variant="outlined"
-          sx={{
-            minWidth: 110,
-            height: 42,
-            borderRadius: "12px",
-            textTransform: "none",
-            fontWeight: 600,
-            borderColor: "#cbd5e1",
-            color: "#475569",
-            background: "#fff",
-            "&:hover": {
-              borderColor: "#94a3b8",
-              background: "#f1f5f9",
-            },
-          }}
-        >
-          Đóng
-        </Button>
-
-        <Button
-          onClick={saveFirestore}
-          variant="contained"
-          sx={{
-            minWidth: 110,
-            height: 42,
-            borderRadius: "12px",
-            textTransform: "none",
-            fontWeight: 700,
-
-            background: "linear-gradient(135deg, #3b82f6, #2563eb)",
-            boxShadow: "0 10px 20px rgba(59,130,246,0.25)",
-
-            "&:hover": {
-              background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
-              boxShadow: "0 12px 24px rgba(37,99,235,0.35)",
-            },
-          }}
-        >
-          Lưu
-        </Button>
-
-      </Stack>
-    </Box>
-
-    <Snackbar
-      open={snackbar.open}
-      autoHideDuration={3000}
-      onClose={() =>
-        setSnackbar((prev) => ({ ...prev, open: false }))
-      }
-      anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-    >
-      <Alert
+      {/* SNACKBAR */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
         onClose={() =>
           setSnackbar((prev) => ({ ...prev, open: false }))
         }
-        severity={snackbar.severity}
-        variant="filled"
-        sx={{ width: "100%" }}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       >
-        {snackbar.message}
-      </Alert>
-    </Snackbar>
-
-  </Dialog>
-  
-);
+        <Alert
+          onClose={() =>
+            setSnackbar((prev) => ({ ...prev, open: false }))
+          }
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </Dialog>
+  );
 }

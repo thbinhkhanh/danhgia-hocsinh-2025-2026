@@ -1177,8 +1177,8 @@ useEffect(() => {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
-        pt: 3,
+        //background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
+        pt: -2,
         px: 3,
       }}
     >
@@ -1194,7 +1194,7 @@ useEffect(() => {
           minHeight: 650,
         }}
       >
-        <IconButton
+        {/*<IconButton
           onClick={() => window.close()}
           sx={{
             position: "absolute",
@@ -1211,7 +1211,8 @@ useEffect(() => {
           }}
         >
           <CloseIcon />
-        </IconButton>
+        </IconButton>*/}
+
         {/* Icon Xóa ở góc trên/trái */}
         <IconButton
           size="small"

@@ -14,7 +14,10 @@ import {
   MenuItem,
 } from "@mui/material";
 
-import { useNavigate } from "react-router-dom";
+import {
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 
 import { db } from "../firebase";
 import { collection, getDocs } from "firebase/firestore";
@@ -156,6 +159,7 @@ const pickStudentListFromObject = (obj, keys) => {
 
 export default function Tools() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { config, setConfig } = useConfig();
 
   const currentUser = getCurrentUser();
@@ -376,12 +380,8 @@ export default function Tools() {
   ===================================================== */
 
   const goBackToTools = useCallback(() => {
-    const url = new URL(window.location.href);
-
-    url.searchParams.delete("tool");
-
-    window.location.href = url.pathname + url.search + url.hash;
-  }, []);
+    setSearchParams({}, { replace: true });
+  }, [setSearchParams]);
 
   /* =====================================================
      MỞ TRANG TRÒ CHƠI (LẤY LỚP TỪ CONFIG & HS ĐẦU DANH SÁCH)
@@ -444,7 +444,6 @@ export default function Tools() {
      XÁC ĐỊNH CÔNG CỤ ĐANG MỞ
   ===================================================== */
 
-  const searchParams = new URLSearchParams(window.location.search);
   const activeToolId = searchParams.get("tool");
 
   /* =====================================================
@@ -598,17 +597,14 @@ export default function Tools() {
   ===================================================== */
 
   const openToolInNewTab = (toolId) => {
-
+    // Trò chơi vẫn sử dụng route riêng hiện tại
     if (GAME_PAGE_ROUTES[toolId]) {
       openGamePage(toolId);
       return;
     }
 
-    const url = new URL(window.location.href);
-
-    url.searchParams.set("tool", toolId);
-
-    window.open(url.toString(), "_blank", "noopener,noreferrer");
+    // Mở công cụ ngay trong vùng nội dung Dashboard
+    setSearchParams({ tool: toolId });
   };
 
   /* =====================================================
@@ -616,13 +612,7 @@ export default function Tools() {
   ===================================================== */
 
   const handleToolClose = () => {
-    window.close();
-
-    setTimeout(() => {
-      if (!window.closed) {
-        goBackToTools();
-      }
-    }, 100);
+    goBackToTools();
   };
 
   /* =====================================================
@@ -815,8 +805,8 @@ export default function Tools() {
         boxSizing: "border-box",
         overflowX: "hidden",
         p: { xs: 1, sm: 2.5, md: 3 },
-        background:
-          "radial-gradient(circle at 5% 0%, #dbeafe 0, transparent 28%), radial-gradient(circle at 95% 15%, #ede9fe 0, transparent 25%), #f4f7fc",
+        //background:
+        //  "radial-gradient(circle at 5% 0%, #dbeafe 0, transparent 28%), radial-gradient(circle at 95% 15%, #ede9fe 0, transparent 25%), #f4f7fc",
       }}
     >
       <Box

@@ -53,7 +53,7 @@ export default function VungNhapDiemCard({
       }}
     >
       {/* Nút đóng / quay lại */}
-      <IconButton
+      {/*<IconButton
         onClick={() => navigate("/dashboard")}
         sx={{
           position: "absolute",
@@ -70,7 +70,7 @@ export default function VungNhapDiemCard({
         }}
       >
         <CloseIcon />
-      </IconButton>
+      </IconButton>*/}
 
       {/* 🟩 Nút Lưu, Tải Excel, In, Tổng hợp */}
       <Box

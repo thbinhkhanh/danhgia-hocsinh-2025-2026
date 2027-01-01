@@ -1,4 +1,6 @@
+
 import React, { useState, useEffect } from "react";
+
 import {
   Box,
   Button,
@@ -7,24 +9,38 @@ import {
   Stack,
   LinearProgress,
   Alert,
-  IconButton
+  Chip,
+  Divider,
+  Paper,
 } from "@mui/material";
+
+import {
+  FolderOpenRounded,
+  FileDownloadRounded,
+  CheckCircleRounded,
+  ErrorOutlineRounded,
+  RefreshRounded,
+  DescriptionRounded,
+  SchoolRounded,
+  CloseRounded,
+} from "@mui/icons-material";
 
 import ExcelJS from "exceljs";
 
-import { doc, getDocs, collection } from "firebase/firestore";
-import { getDatabase } from "firebase/database";
+import {
+  getDocs,
+  collection,
+} from "firebase/firestore";
 
 import { db } from "../firebase";
 import { useConfig } from "../context/ConfigContext";
 
-import CloseIcon from "@mui/icons-material/Close";
-import { useNavigate } from "react-router-dom";
-
 export default function XuatDanhGia() {
-  const navigate = useNavigate();
   const { config } = useConfig();
-  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
+
+  const namHocKey = (
+    config?.namHoc || "2026-2027"
+  ).replace(/-/g, "_");
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -34,8 +50,6 @@ export default function XuatDanhGia() {
 
   const [openedFiles, setOpenedFiles] = useState([]);
   const [skipped, setSkipped] = useState([]);
-
-  const rtdb = getDatabase();
 
   const mapTerm = (text) => {
     switch (text) {
@@ -52,29 +66,62 @@ export default function XuatDanhGia() {
     }
   };
 
-  const [termText, setTermText] = useState(config.hocKy || "Giữa kỳ I");
-  const [term, setTerm] = useState(mapTerm(termText));
+  const [termText, setTermText] = useState(
+    config?.hocKy || "Giữa kỳ I"
+  );
+
+  const [term, setTerm] = useState(
+    mapTerm(config?.hocKy || "Giữa kỳ I")
+  );
 
   useEffect(() => {
-    if (config.hocKy && config.hocKy !== termText) {
+    if (config?.hocKy && config.hocKy !== termText) {
       setTermText(config.hocKy);
       setTerm(mapTerm(config.hocKy));
     }
-  }, [config.hocKy]);
+  }, [config?.hocKy]);
+
+  // =====================================================
+  // CHỌN THƯ MỤC
+  // =====================================================
 
   const handleSelectFolder = async () => {
     setMessage("");
+
     try {
-      const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+      if (!window.showDirectoryPicker) {
+        setMessage(
+          "Trình duyệt hiện tại không hỗ trợ chọn thư mục. Vui lòng sử dụng Chrome hoặc Edge."
+        );
+        setSuccess(false);
+        return;
+      }
+
+      const handle = await window.showDirectoryPicker({
+        mode: "readwrite",
+      });
+
       setFolderHandle(handle);
-    } catch {
-      setMessage("❌ Không thể mở thư mục hoặc bạn đã hủy.");
+      setOpenedFiles([]);
+      setSkipped([]);
+      setProgress(0);
+      setSuccess(false);
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        setMessage("Không thể mở thư mục. Vui lòng thử lại.");
+        setSuccess(false);
+      }
     }
   };
 
+  // =====================================================
+  // XUẤT DỮ LIỆU
+  // =====================================================
+
   const handleExportAll = async () => {
     if (!folderHandle) {
-      setMessage("⚠️ Vui lòng chọn thư mục trước khi xuất!");
+      setMessage("Vui lòng chọn thư mục dữ liệu trước khi xuất.");
+      setSuccess(false);
       return;
     }
 
@@ -87,347 +134,825 @@ export default function XuatDanhGia() {
 
     try {
       const files = [];
+
       for await (const entry of folderHandle.values()) {
-        if (entry.kind === "file" && entry.name.endsWith(".xlsx")) {
+        if (
+          entry.kind === "file" &&
+          entry.name.toLowerCase().endsWith(".xlsx")
+        ) {
           files.push(entry);
         }
       }
 
       if (files.length === 0) {
-        setMessage("⚠️ Không tìm thấy file .xlsx nào trong thư mục!");
+        setMessage("Không tìm thấy file Excel (.xlsx) trong thư mục.");
+        setSuccess(false);
         return;
       }
 
       const opened = [];
       const skip = [];
+
       let done = 0;
+      let processed = 0;
 
       for (const fileEntry of files) {
         const className = fileEntry.name.replace(/\.xlsx$/i, "");
-        const lopKey = className.replace(".", "_");
-
-        const hsSnap = await getDocs(collection(db, `DATA_${namHocKey}`, lopKey, "HOCSINH"));
-        if (hsSnap.empty) {
-          skip.push(`Không có dữ liệu DATA lớp ${className}`);
-          continue;
-        }
-
-        const classData = {};
-        hsSnap.forEach(docSnap => {
-          classData[docSnap.id] = docSnap.data();
-        });
-
-        const file = await fileEntry.getFile();
-        const buffer = await file.arrayBuffer();
-        const workbook = new ExcelJS.Workbook();
+        const lopKey = className.replace(/\./g, "_");
 
         try {
-          await workbook.xlsx.load(buffer);
-        } catch {
-          skip.push(`Không thể mở file ${fileEntry.name}`);
-          continue;
-        }
+          const hsSnap = await getDocs(
+            collection(
+              db,
+              `DATA_${namHocKey}`,
+              lopKey,
+              "HOCSINH"
+            )
+          );
 
-        const sheetNames = ["TH-CN (Tin học)", "TH-CN (Công nghệ)"];
-        let matchCount = 0;
-
-        for (const sheetName of sheetNames) {
-          const sheet = workbook.worksheets.find(s => s.name === sheetName);
-          if (!sheet) continue;
-
-          const monKey = sheetName === "TH-CN (Tin học)" ? "TinHoc" : "CongNghe";
-          const headerRow = sheet.getRow(1).values;
-          const colId = headerRow.indexOf("Mã học sinh");
-          const colDgtx = headerRow.indexOf("Mức đạt được");
-          const colNX = headerRow.indexOf("Nội dung nhận xét");
-
-          if (colId === -1) {
-            skip.push(`File ${fileEntry.name} sheet ${sheetName} sai cấu trúc`);
+          if (hsSnap.empty) {
+            skip.push(`Không có dữ liệu DATA lớp ${className}`);
+            processed++;
+            setProgress(Math.round((processed / files.length) * 100));
             continue;
           }
 
-          sheet.eachRow((row, rowNumber) => {
-            if (rowNumber < 2) return;
+          const classData = {};
 
-            const maHS = String(row.getCell(colId).value || "")
-              .trim()
-              .replace(/[\u200B-\u200D\uFEFF]/g, "");
-            const hs = classData[maHS];
-            if (!hs || !hs[monKey]?.ktdk?.[term]) return;
-
-            const ktdk = hs[monKey].ktdk[term];
-            matchCount++;
-
-            if (term === "GKI" || term === "GKII") {
-              // Giữa kỳ: xuất mucDat + nhanXet
-              if (colDgtx > 0) row.getCell(colDgtx).value = ktdk.mucDat || "";
-              if (colNX > 0) row.getCell(colNX).value = ktdk.nhanXet || "";
-              // KHÔNG ghi tongCong
-            } else {
-              // Cuối kỳ / Cuối năm: xuất mucDat + nhanXet + tongCong
-              if (colDgtx > 0) row.getCell(colDgtx).value = ktdk.mucDat || "";
-              if (colNX > 0) row.getCell(colNX).value = ktdk.nhanXet || "";
-              row.getCell(6).value = ktdk.tongCong ?? "";
-            }
+          hsSnap.forEach((docSnap) => {
+            classData[docSnap.id] = docSnap.data();
           });
+
+          const file = await fileEntry.getFile();
+          const buffer = await file.arrayBuffer();
+
+          const workbook = new ExcelJS.Workbook();
+
+          try {
+            await workbook.xlsx.load(buffer);
+          } catch {
+            skip.push(`Không thể mở file ${fileEntry.name}`);
+            processed++;
+            setProgress(Math.round((processed / files.length) * 100));
+            continue;
+          }
+
+          const sheetNames = [
+            "TH-CN (Tin học)",
+            "TH-CN (Công nghệ)",
+          ];
+
+          let matchCount = 0;
+
+          for (const sheetName of sheetNames) {
+            const sheet = workbook.worksheets.find(
+              (s) => s.name === sheetName
+            );
+
+            if (!sheet) continue;
+
+            const monKey =
+              sheetName === "TH-CN (Tin học)"
+                ? "TinHoc"
+                : "CongNghe";
+
+            const headerRow = sheet.getRow(1).values;
+
+            const colId = headerRow.indexOf("Mã học sinh");
+            const colDgtx = headerRow.indexOf("Mức đạt được");
+            const colNX = headerRow.indexOf("Nội dung nhận xét");
+
+            if (colId === -1) {
+              skip.push(
+                `File ${fileEntry.name}, sheet ${sheetName}: không tìm thấy cột Mã học sinh`
+              );
+              continue;
+            }
+
+            sheet.eachRow((row, rowNumber) => {
+              if (rowNumber < 2) return;
+
+              const maHS = String(
+                row.getCell(colId).value || ""
+              )
+                .trim()
+                .replace(/[\u200B-\u200D\uFEFF]/g, "");
+
+              const hs = classData[maHS];
+
+              if (!hs || !hs[monKey]?.ktdk?.[term]) return;
+
+              const ktdk = hs[monKey].ktdk[term];
+
+              matchCount++;
+
+              if (colDgtx > 0) {
+                row.getCell(colDgtx).value =
+                  ktdk.mucDat || "";
+              }
+
+              if (colNX > 0) {
+                row.getCell(colNX).value =
+                  ktdk.nhanXet || "";
+              }
+
+              // Giữa kỳ: không ghi tổng cộng
+              if (term !== "GKI" && term !== "GKII") {
+                row.getCell(6).value =
+                  ktdk.tongCong ?? "";
+              }
+            });
+          }
+
+          if (matchCount === 0) {
+            skip.push(`Lớp ${className}: Không khớp học sinh`);
+            processed++;
+            setProgress(Math.round((processed / files.length) * 100));
+            continue;
+          }
+
+          const bufferOut = await workbook.xlsx.writeBuffer();
+
+          const writable = await fileEntry.createWritable();
+
+          await writable.write(bufferOut);
+          await writable.close();
+
+          opened.push(className);
+          done++;
+        } catch (err) {
+          console.error(`Lỗi xử lý lớp ${className}:`, err);
+          skip.push(`Lớp ${className}: ${err.message || "Lỗi xử lý file"}`);
         }
 
-        if (matchCount === 0) {
-          skip.push(`Lớp ${className}: Không khớp học sinh`);
-          continue;
-        }
+        processed++;
 
-        const writable = await fileEntry.createWritable();
-        const bufferOut = await workbook.xlsx.writeBuffer();
-        await writable.write(bufferOut);
-        await writable.close();
-
-        opened.push(className);
-        done++;
-        setProgress(Math.round((done / files.length) * 100));
+        setProgress(
+          Math.round((processed / files.length) * 100)
+        );
       }
 
       setOpenedFiles(opened);
       setSkipped(skip);
-      setSuccess(true);
-      setMessage(`✅ Hoàn tất xuất dữ liệu ${termText} từ DATA`);
 
-      if (skip.length > 0) console.warn("Các file/sheet bị bỏ qua:", skip);
+      setSuccess(opened.length > 0);
+
+      if (opened.length > 0) {
+        setMessage(
+          `Hoàn tất xuất dữ liệu ${termText}. Đã xử lý thành công ${done}/${files.length} file.`
+        );
+      } else {
+        setMessage(
+          "Không có file nào được xuất dữ liệu thành công."
+        );
+      }
+
+      if (skip.length > 0) {
+        console.warn("Các file/sheet bị bỏ qua:", skip);
+      }
     } catch (err) {
-      console.error("❌ Lỗi:", err);
-      setMessage("❌ Có lỗi xảy ra khi xuất dữ liệu");
+      console.error("Lỗi xuất dữ liệu:", err);
+
+      setMessage(
+        "Có lỗi xảy ra trong quá trình xuất dữ liệu. Vui lòng kiểm tra lại thư mục và dữ liệu."
+      );
+
       setSuccess(false);
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-  <>
-    {/* ===== PAGE WRAPPER ===== */}
-    <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc", py: 4 }}>
+  // =====================================================
+  // NHÓM LỚP THEO KHỐI
+  // =====================================================
 
-      {/* ===== CARD MAIN ===== */}
-      <Card
-        elevation={0}
+  const groupedFiles = ["4", "5"].map((grade) => ({
+    grade,
+    files: openedFiles
+      .filter((name) => name.startsWith(grade + "."))
+      .sort((a, b) => parseFloat(a) - parseFloat(b)),
+  }));
+
+  // =====================================================
+  // RENDER
+  // =====================================================
+
+  return (
+    <Box
+      sx={{
+        minHeight: "calc(100vh - 44px)",
+        bgcolor: "#f3f6fb",
+        p: { xs: 1.5, sm: 3 },
+        fontFamily: '"Segoe UI", Arial, sans-serif',
+      }}
+    >
+      <Box
         sx={{
-          maxWidth: 520,
+          maxWidth: 1000,
           mx: "auto",
-          borderRadius: 3,
-          overflow: "hidden",
-          border: "1px solid #e2e8f0",
-          bgcolor: "#fff",
         }}
       >
+        {/* TIÊU ĐỀ */}
+
         <Box
           sx={{
-            px: 3,
-            pr: 1.5, // 12px bên phải
-            py: 1.5,
-            bgcolor: "#1976d2",
-            color: "#fff",
+            mb: 3,
+            display: "flex",
+            alignItems: "center",
+            gap: 1.5,
           }}
         >
-          <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="space-between"
+          <Box
+            sx={{
+              width: 48,
+              height: 48,
+              borderRadius: 2.5,
+              bgcolor: "#e3f2fd",
+              color: "#1976d2",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
+            <FileDownloadRounded sx={{ fontSize: 28 }} />
+          </Box>
+
+          <Box sx={{ flex: 1 }}>
             <Typography
               sx={{
-                fontSize: 18,
-                fontWeight: 700,
+                fontSize: { xs: 18, sm: 22 },
+                fontWeight: 800,
+                color: "#17365d",
               }}
             >
-              Xuất kết quả đánh giá
+              XUẤT DỮ LIỆU ĐÁNH GIÁ
             </Typography>
 
-            <IconButton
-              onClick={() => window.close()}
+            <Typography
               sx={{
-                color: "#fff",
-                bgcolor: "rgba(255,255,255,0.12)",
-                border: "1px solid rgba(255,255,255,0.25)",
-                transition: "all .2s ease",
+                fontSize: 13,
+                color: "#64748b",
+                mt: 0.3,
+              }}
+            >
+              Cập nhật mức đạt và nội dung nhận xét vào file Excel
+            </Typography>
+          </Box>
+        </Box>
 
+        {/* THÔNG TIN ĐỢT ĐÁNH GIÁ */}
+
+        <Card
+          elevation={0}
+          sx={{
+            mb: 2.5,
+            border: "1px solid #dbeafe",
+            borderRadius: 3,
+            bgcolor: "#fff",
+          }}
+        >
+          <Box
+            sx={{
+              p: 2.2,
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap",
+            }}
+          >
+            <Box
+              sx={{
+                width: 42,
+                height: 42,
+                borderRadius: 2,
+                bgcolor: "#eff6ff",
+                color: "#2563eb",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <SchoolRounded />
+            </Box>
+
+            <Box sx={{ flex: 1, minWidth: 150 }}>
+              <Typography
+                sx={{
+                  fontSize: 12,
+                  color: "#64748b",
+                  mb: 0.4,
+                }}
+              >
+                NĂM HỌC
+              </Typography>
+
+              <Typography fontWeight={700} color="#1e293b">
+                {config?.namHoc || "2026-2027"}
+              </Typography>
+            </Box>
+
+            <Divider
+              orientation="vertical"
+              flexItem
+              sx={{ display: { xs: "none", sm: "block" } }}
+            />
+
+            <Box sx={{ flex: 1, minWidth: 150 }}>
+              <Typography
+                sx={{
+                  fontSize: 12,
+                  color: "#64748b",
+                  mb: 0.4,
+                }}
+              >
+                HỌC KỲ ĐANG CHỌN
+              </Typography>
+
+              <Chip
+                label={termText}
+                color="primary"
+                size="small"
+                sx={{ fontWeight: 700 }}
+              />
+            </Box>
+          </Box>
+        </Card>
+
+        {/* KHU VỰC CHỌN THƯ MỤC */}
+
+        <Card
+          elevation={0}
+          sx={{
+            mb: 2.5,
+            border: "1px solid #e2e8f0",
+            borderRadius: 3,
+            overflow: "hidden",
+          }}
+        >
+          <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={1}
+              sx={{ mb: 2 }}
+            >
+              <FolderOpenRounded color="primary" />
+
+              <Typography
+                sx={{
+                  fontWeight: 800,
+                  color: "#1e293b",
+                  fontSize: 16,
+                }}
+              >
+                1. Chọn thư mục dữ liệu
+              </Typography>
+            </Stack>
+
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 2,
+                borderRadius: 2.5,
+                borderStyle: folderHandle ? "solid" : "dashed",
+                borderColor: folderHandle ? "#93c5fd" : "#cbd5e1",
+                bgcolor: folderHandle ? "#f0f7ff" : "#f8fafc",
+              }}
+            >
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                alignItems={{ xs: "stretch", sm: "center" }}
+                spacing={2}
+              >
+                <Box
+                  sx={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: 2,
+                    bgcolor: "#e0edff",
+                    color: "#2563eb",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <FolderOpenRounded sx={{ fontSize: 27 }} />
+                </Box>
+
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography
+                    fontWeight={700}
+                    color="#334155"
+                  >
+                    {folderHandle
+                      ? folderHandle.name
+                      : "Chưa chọn thư mục"}
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontSize: 12,
+                      color: "#64748b",
+                      mt: 0.4,
+                    }}
+                  >
+                    {folderHandle
+                      ? "Thư mục đã sẵn sàng để xuất dữ liệu"
+                      : "Chọn thư mục chứa các file Excel của từng lớp"}
+                  </Typography>
+                </Box>
+
+                <Button
+                  variant="outlined"
+                  startIcon={<FolderOpenRounded />}
+                  onClick={handleSelectFolder}
+                  disabled={loading}
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: 700,
+                    borderRadius: 2,
+                    minWidth: 145,
+                  }}
+                >
+                  {folderHandle ? "Đổi thư mục" : "Chọn thư mục"}
+                </Button>
+              </Stack>
+            </Paper>
+          </Box>
+        </Card>
+
+        {/* KHU VỰC XUẤT */}
+
+        <Card
+          elevation={0}
+          sx={{
+            mb: 2.5,
+            border: "1px solid #e2e8f0",
+            borderRadius: 3,
+          }}
+        >
+          <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={1}
+              sx={{ mb: 1.5 }}
+            >
+              <FileDownloadRounded color="primary" />
+
+              <Typography
+                sx={{
+                  fontWeight: 800,
+                  color: "#1e293b",
+                  fontSize: 16,
+                }}
+              >
+                2. Xuất dữ liệu đánh giá
+              </Typography>
+            </Stack>
+
+            <Typography
+              sx={{
+                fontSize: 13,
+                color: "#64748b",
+                lineHeight: 1.7,
+                mb: 2,
+              }}
+            >
+              Hệ thống sẽ đối chiếu mã học sinh trong file Excel
+              với dữ liệu trên hệ thống, sau đó cập nhật mức đạt,
+              nội dung nhận xét và tổng cộng theo học kỳ đang chọn.
+            </Typography>
+
+            <Alert
+              severity="info"
+              sx={{
+                mb: 2,
+                borderRadius: 2,
+                fontSize: 13,
+                alignItems: "center",
+              }}
+            >
+              Dữ liệu chỉ được ghi vào các file Excel trong thư mục
+              đã chọn. Firestore không bị thay đổi.
+            </Alert>
+
+            <Button
+              fullWidth
+              variant="contained"
+              startIcon={
+                loading ? null : <FileDownloadRounded />
+              }
+              onClick={handleExportAll}
+              disabled={loading || !folderHandle}
+              sx={{
+                py: 1.35,
+                borderRadius: 2,
+                textTransform: "none",
+                fontWeight: 800,
+                fontSize: 15,
+                boxShadow: "none",
+                background: "linear-gradient(90deg, #1976d2, #2563eb)",
                 "&:hover": {
-                  bgcolor: "#fff",
-                  color: "#ef4444",
-                  transform: "scale(1.05)",
+                  boxShadow: "0 5px 14px rgba(37,99,235,0.22)",
+                  background: "linear-gradient(90deg, #1565c0, #1d4ed8)",
                 },
               }}
             >
-              <CloseIcon />
-            </IconButton>
-          </Stack>
-        </Box>
+              {loading ? "Đang xuất dữ liệu..." : "Bắt đầu xuất dữ liệu"}
+            </Button>
+          </Box>
+        </Card>
 
-        {/* ===== CONTENT ===== */}
-        <Box sx={{ p: 3 }}>
-          <Stack spacing={2.2}>
+        {/* TIẾN TRÌNH */}
 
-            {/* ===== CHỌN THƯ MỤC ===== */}
-            <Box
-              sx={{
-                p: 2,
-                borderRadius: 2,
-                border: "1px solid #e2e8f0",
-                bgcolor: "#fff",
-              }}
-            >
-              <Button
-                fullWidth
-                variant="outlined"
-                onClick={handleSelectFolder}
+        {loading && (
+          <Card
+            elevation={0}
+            sx={{
+              mb: 2.5,
+              border: "1px solid #dbeafe",
+              borderRadius: 3,
+            }}
+          >
+            <Box sx={{ p: 2.5 }}>
+              <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="center"
+                sx={{ mb: 1.5 }}
               >
-                📁 Chọn thư mục dữ liệu
-              </Button>
-
-              {folderHandle && (
-                <Typography
-                  sx={{
-                    mt: 1,
-                    fontSize: 13,
-                    color: "#64748b",
-                  }}
-                >
-                  Thư mục: <b>{folderHandle.name}</b>
+                <Typography fontWeight={700} color="#1e293b">
+                  Đang xử lý các file Excel
                 </Typography>
-              )}
-            </Box>
 
-            {/* ===== ACTION ===== */}
-            <Box
-              sx={{
-                p: 2,
-                borderRadius: 2,
-                border: "1px solid #e2e8f0",
-                bgcolor: "#fff",
-              }}
-            >
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={handleExportAll}
-                disabled={loading || !folderHandle}
+                <Typography
+                  fontWeight={800}
+                  color="primary.main"
+                  sx={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {progress}%
+                </Typography>
+              </Stack>
+
+              <LinearProgress
+                variant="determinate"
+                value={progress}
                 sx={{
-                  textTransform: "none",
-                  fontWeight: 600,
-                  borderRadius: 2,
-                  boxShadow: "none",
+                  height: 10,
+                  borderRadius: 5,
+                  bgcolor: "#e2e8f0",
+                  "& .MuiLinearProgress-bar": {
+                    borderRadius: 5,
+                  },
+                }}
+              />
+
+              <Typography
+                sx={{
+                  mt: 1.2,
+                  fontSize: 12,
+                  color: "#64748b",
+                  textAlign: "center",
                 }}
               >
-                Bắt đầu xuất
-              </Button>
+                Vui lòng không đóng trang trong khi đang xuất dữ liệu.
+              </Typography>
             </Box>
+          </Card>
+        )}
 
-            {/* ===== PROGRESS ===== */}
-            {loading && (
+        {/* THÔNG BÁO */}
+
+        {message && !loading && (
+          <Alert
+            severity={success ? "success" : "warning"}
+            sx={{
+              mb: 2.5,
+              borderRadius: 2.5,
+              alignItems: "center",
+              fontWeight: 600,
+            }}
+          >
+            {message}
+          </Alert>
+        )}
+
+        {/* KẾT QUẢ */}
+
+        {!loading &&
+          (openedFiles.length > 0 || skipped.length > 0) && (
+            <Card
+              elevation={0}
+              sx={{
+                border: "1px solid #e2e8f0",
+                borderRadius: 3,
+                overflow: "hidden",
+              }}
+            >
               <Box
                 sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  border: "1px solid #e2e8f0",
+                  p: 2.2,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
                 }}
               >
-                <LinearProgress
-                  variant="determinate"
-                  value={progress}
-                  sx={{ height: 8, borderRadius: 5 }}
+                <CheckCircleRounded color="success" />
+
+                <Typography
+                  sx={{
+                    fontWeight: 800,
+                    color: "#1e293b",
+                    flex: 1,
+                  }}
+                >
+                  Kết quả xử lý
+                </Typography>
+
+                <Chip
+                  size="small"
+                  color="success"
+                  label={`${openedFiles.length} thành công`}
                 />
 
-                <Typography
-                  sx={{
-                    mt: 1,
-                    textAlign: "center",
-                    fontSize: 13,
-                    color: "#64748b",
-                  }}
-                >
-                  Đang xử lý... {progress}%
-                </Typography>
+                {skipped.length > 0 && (
+                  <Chip
+                    size="small"
+                    color="warning"
+                    label={`${skipped.length} bỏ qua`}
+                  />
+                )}
               </Box>
-            )}
 
-            {/* ===== MESSAGE ===== */}
-            {message && !loading && (
-              <Alert severity={success ? "success" : "error"}>
-                {message}
-              </Alert>
-            )}
+              <Divider />
 
-            {/* ===== RESULT SUMMARY ===== */}
-            {!loading && (openedFiles.length > 0 || skipped.length > 0) && (
-              <Box
-                sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  border: "1px solid #e2e8f0",
-                  bgcolor: "#fff",
-                }}
-              >
+              <Box sx={{ p: 2.2 }}>
+                {/* FILE THÀNH CÔNG */}
 
-                {/* SUCCESS */}
                 {openedFiles.length > 0 && (
-                  <Box sx={{ mb: 2 }}>
-                    <Typography
-                      sx={{
-                        fontWeight: 700,
-                        color: "green",
-                        mb: 1,
-                      }}
+                  <Box sx={{ mb: skipped.length > 0 ? 2.5 : 0 }}>
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      spacing={1}
+                      sx={{ mb: 1.5 }}
                     >
-                      ✅ Xuất thành công
-                    </Typography>
+                      <CheckCircleRounded
+                        sx={{ color: "#16a34a", fontSize: 20 }}
+                      />
 
-                    {["4", "5"].map((grade) => {
-                      const filtered = openedFiles
-                        .filter((l) => l.startsWith(grade + "."))
-                        .sort((a, b) => parseFloat(a) - parseFloat(b));
+                      <Typography
+                        fontWeight={800}
+                        color="#15803d"
+                      >
+                        Các lớp đã xuất thành công
+                      </Typography>
+                    </Stack>
 
-                      if (!filtered.length) return null;
+                    <Stack spacing={1}>
+                      {groupedFiles.map(({ grade, files }) => {
+                        if (!files.length) return null;
 
-                      return (
-                        <Box key={grade} sx={{ ml: 2, mb: 1 }}>
-                          <Typography sx={{ fontWeight: 600 }}>
-                            Lớp {grade}
-                          </Typography>
+                        return (
+                          <Box
+                            key={grade}
+                            sx={{
+                              p: 1.5,
+                              borderRadius: 2,
+                              bgcolor: "#f0fdf4",
+                              border: "1px solid #bbf7d0",
+                            }}
+                          >
+                            <Typography
+                              fontWeight={800}
+                              fontSize={13}
+                              color="#166534"
+                              sx={{ mb: 1 }}
+                            >
+                              KHỐI {grade}
+                            </Typography>
 
-                          <Typography sx={{ ml: 2, fontSize: 13 }}>
-                            {filtered.join(", ")}
+                            <Stack
+                              direction="row"
+                              flexWrap="wrap"
+                              gap={0.8}
+                            >
+                              {files.map((name) => (
+                                <Chip
+                                  key={name}
+                                  icon={<DescriptionRounded />}
+                                  label={name}
+                                  size="small"
+                                  sx={{
+                                    bgcolor: "#fff",
+                                    color: "#166534",
+                                    border: "1px solid #bbf7d0",
+                                    fontWeight: 600,
+                                  }}
+                                />
+                              ))}
+                            </Stack>
+                          </Box>
+                        );
+                      })}
+
+                      {openedFiles.filter(
+                        (name) => !["4", "5"].some(
+                          (grade) => name.startsWith(grade + ".")
+                        )
+                      ).length > 0 && (
+                        <Box
+                          sx={{
+                            p: 1.5,
+                            borderRadius: 2,
+                            bgcolor: "#f0fdf4",
+                            border: "1px solid #bbf7d0",
+                          }}
+                        >
+                          <Typography fontSize={13} color="#166534">
+                            {openedFiles
+                              .filter(
+                                (name) => !["4", "5"].some(
+                                  (grade) => name.startsWith(grade + ".")
+                                )
+                              )
+                              .join(", ")}
                           </Typography>
                         </Box>
-                      );
-                    })}
+                      )}
+                    </Stack>
                   </Box>
                 )}
 
-                {/* SKIPPED */}
+                {/* FILE BỊ BỎ QUA */}
+
                 {skipped.length > 0 && (
                   <Box>
-                    <Typography
-                      sx={{
-                        fontWeight: 700,
-                        color: "#ef4444",
-                        mb: 1,
-                      }}
-                    >
-                      ❌ Bỏ qua / lỗi
-                    </Typography>
+                    {openedFiles.length > 0 && <Divider sx={{ mb: 2 }} />}
 
-                    <Typography sx={{ fontSize: 13, ml: 2 }}>
-                      {skipped.join(", ")}
-                    </Typography>
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      spacing={1}
+                      sx={{ mb: 1.5 }}
+                    >
+                      <ErrorOutlineRounded
+                        sx={{ color: "#d97706", fontSize: 20 }}
+                      />
+
+                      <Typography
+                        fontWeight={800}
+                        color="#b45309"
+                      >
+                        File hoặc sheet bị bỏ qua
+                      </Typography>
+                    </Stack>
+
+                    <Stack spacing={0.8}>
+                      {skipped.map((item, index) => (
+                        <Box
+                          key={`${index}-${item}`}
+                          sx={{
+                            p: 1.2,
+                            borderRadius: 1.5,
+                            bgcolor: "#fffbeb",
+                            border: "1px solid #fde68a",
+                          }}
+                        >
+                          <Typography
+                            sx={{
+                              fontSize: 12.5,
+                              color: "#92400e",
+                              lineHeight: 1.6,
+                              overflowWrap: "anywhere",
+                            }}
+                          >
+                            {item}
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Stack>
                   </Box>
                 )}
               </Box>
-            )}
+            </Card>
+          )}
 
-          </Stack>
-        </Box>
-      </Card>
+        {/* CHÂN TRANG */}
+
+        <Typography
+          sx={{
+            textAlign: "center",
+            mt: 3,
+            fontSize: 11.5,
+            color: "#94a3b8",
+          }}
+        >
+          HỆ THỐNG THÔNG TIN QUẢN LÝ GIÁO DỤC
+        </Typography>
+      </Box>
     </Box>
-  </>
-);
-
+  );
 }

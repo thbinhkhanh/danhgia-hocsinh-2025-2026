@@ -1,324 +1,513 @@
 
-import React from "react";
-import { Box, Typography } from "@mui/material";
-import { Navigate } from "react-router-dom";
+import React, { useState } from "react";
+import {
+  Box,
+  Typography,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Divider,
+  IconButton,
+  Tooltip,
+} from "@mui/material";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
+// ================= ICONS =================
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
-import AnalyticsRoundedIcon from "@mui/icons-material/AnalyticsRounded";
-import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
+import TimelineRoundedIcon from "@mui/icons-material/TimelineRounded";
 import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
-import SummarizeRoundedIcon from "@mui/icons-material/SummarizeRounded";
+import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
+import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
+import EditNoteRoundedIcon from "@mui/icons-material/EditNoteRounded";
+import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import BugReportRoundedIcon from "@mui/icons-material/BugReportRounded";
-import LibraryBooksRoundedIcon from "@mui/icons-material/LibraryBooksRounded";
+import DescriptionRoundedIcon from "@mui/icons-material/DescriptionRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
-import AssessmentRoundedIcon from "@mui/icons-material/AssessmentRounded";
 import PrintRoundedIcon from "@mui/icons-material/PrintRounded";
 import BuildRoundedIcon from "@mui/icons-material/BuildRounded";
 
-function DashboardCard({ item, onClick }) {
+import MenuOpenRoundedIcon from "@mui/icons-material/MenuOpenRounded";
+import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
+
+// ================= MENU ITEMS =================
+const menuItems = [
+  { label: "Phòng thi trực tuyến", path: "/dashboard/hocsinh", icon: <SchoolRoundedIcon /> },
+  { label: "Tiến trình kiểm tra", path: "/giaovien", icon: <TimelineRoundedIcon /> },
+  { label: "Quá trình học tập", path: "/tonghopdanhgia", icon: <FactCheckRoundedIcon /> },
+  { label: "Kết quả kiểm tra", path: "/ketqua", icon: <BarChartRoundedIcon /> },
+  { label: "Nhập điểm KTĐK", path: "/nhapdiemktdk", icon: <EditNoteRoundedIcon /> },
+  { label: "Thống kê KTĐK", path: "/thongke", icon: <InsightsRoundedIcon /> },
+  { label: "Xuất kết quả KTĐK", path: "/xuatdanhgia", icon: <FileDownloadRoundedIcon /> },
+  { label: "Danh sách HS", path: "/danhsach", icon: <GroupsRoundedIcon /> },
+  { label: "Phân phối chương trình", path: "/ppct", icon: <MenuBookRoundedIcon /> },
+  { label: "Soạn đề", path: "/tracnghiem-gv", icon: <AutoAwesomeRoundedIcon /> },
+  //{ label: "Test đề", path: "/tracnghiem-test", icon: <BugReportRoundedIcon /> },
+  { label: "Đề thi học kì", path: "/de-thi", icon: <DescriptionRoundedIcon /> },
+  { label: "In phiếu đánh giá", path: "/in-phieu-danh-gia", icon: <PrintRoundedIcon /> },
+  { label: "Công cụ hỗ trợ", path: "/tools", icon: <BuildRoundedIcon /> },
+  { label: "Cài đặt hệ thống", path: "/quan-tri", icon: <SettingsRoundedIcon /> },
+];
+
+// ================= DASHBOARD HOME =================
+function DashboardHome() {
   return (
     <Box
-      onClick={onClick}
       sx={{
-        position: "relative",
-        overflow: "hidden",
+        minHeight: 230,
+        p: { xs: 3, md: 4 },
+        borderRadius: 3,
         bgcolor: "#fff",
-        borderRadius: "24px",
-        p: {
-          xs: 1.75,
-          sm: 2.5,
-        },
-        height: {
-          xs: 145,
-          sm: 150,
-        },
-        cursor: "pointer",
-        border: "1px solid #e5e7eb",
-        transition: "all .25s ease",
+        border: "1px solid #e2e8f0",
+        boxShadow: "0 3px 12px rgba(15,23,42,0.04)",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-
-        "&:hover": {
-          transform: "translateY(-6px)",
-          boxShadow: "0 15px 35px rgba(0,0,0,0.12)",
-          borderColor: item.color,
-        },
-
-        "&::before": {
-          content: '""',
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: 5,
-          background: item.color,
-        },
+        justifyContent: "center",
+        alignItems: "center",
+        textAlign: "center",
       }}
     >
-      <Box
-        sx={{
-          width: { xs: 46, sm: 54 },
-          height: { xs: 46, sm: 54 },
-          borderRadius: "18px",
-          bgcolor: `${item.color}15`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+      <SchoolRoundedIcon
+        sx={{ fontSize: 58, color: "#1976d2", mb: 1.5 }}
+      />
 
-          "& svg": {
-            fontSize: {
-              xs: 24,
-              sm: 28,
-            },
-          },
-        }}
+      <Typography
+        fontSize={{ xs: 17, sm: 20 }}
+        fontWeight={700}
+        color="#263238"
       >
-        {item.icon}
-      </Box>
+        HỆ THỐNG QUẢN LÝ GIÁO DỤC
+      </Typography>
 
-      <Box sx={{ flexGrow: 1 }}>
-        <Typography
-          sx={{
-            mt: 2,
-            fontWeight: 700,
-            fontSize: {
-              xs: 14,
-              sm: 16,
-            },
-            color: "#0f172a",
-            lineHeight: 1.35,
-            display: "-webkit-box",
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
-          }}
-        >
-          {item.label}
-        </Typography>
+      <Typography fontSize={14} color="#78909c" sx={{ mt: 1 }}>
+        Trường Tiểu học Bình Khánh
+      </Typography>
 
-        <Typography
-          sx={{
-            mt: 1,
-            fontSize: 13,
-            color: "#64748b",
-            lineHeight: 1.5,
-            display: "-webkit-box",
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
-          }}
-        >
-          {item.description}
-        </Typography>
-      </Box>
-
-      <Box
-        sx={{
-          mt: 2,
-          display: "flex",
-          justifyContent: "flex-end",
-        }}
-      >
-        <Box
-          sx={{
-            width: 34,
-            height: 34,
-            borderRadius: "12px",
-            bgcolor: "#f1f5f9",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#64748b",
-            transition: ".2s",
-
-            ".dashboard-card:hover &": {
-              bgcolor: item.color,
-              color: "#fff",
-            },
-          }}
-        >
-          →
-        </Box>
-      </Box>
+      <Typography fontSize={13} color="#94a3b8" sx={{ mt: 2 }}>
+        Vui lòng chọn một chức năng ở menu bên trái.
+      </Typography>
     </Box>
   );
 }
 
+// ================= DASHBOARD =================
 export default function Dashboard({ isLoggedIn }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [collapsed, setCollapsed] = useState(true);
+
   if (!isLoggedIn) {
-    return <Navigate to="/login" replace />;
+    return null;
   }
 
-  // MỞ CHỨC NĂNG TRONG TAB MỚI
-  const openPageInNewTab = (path) => {
-    window.open(path, "_blank", "noopener,noreferrer");
-  };
+  const activePath = location.pathname;
 
-  const cards = [
-    {
-      label: "Phòng thi trực tuyến",
-      description: "Làm bài kiểm tra và thi trực tuyến",
-      path: "/hocsinh",
-      icon: <SchoolRoundedIcon sx={{ fontSize: 28, color: "#1976d2" }} />,
-      color: "#1976d2",
-    },
-    {
-      label: "Tiến trình kiểm tra",
-      description: "Tra cứu kết quả kiểm tra và ôn tập của học sinh theo lớp",
-      path: "/giaovien",
-      icon: <AnalyticsRoundedIcon sx={{ fontSize: 28, color: "#2e7d32" }} />,
-      color: "#2e7d32",
-    },
-    {
-      label: "Đánh giá thường xuyên",
-      description: "Tổng hợp và quản lý kết quả đánh giá thường xuyên của học sinh",
-      path: "/tonghopdanhgia",
-      icon: <AssessmentRoundedIcon sx={{ fontSize: 28, color: "#0288d1" }} />,
-      color: "#0288d1",
-    },
-    {
-      label: "Kết quả kiểm tra",
-      description: "Tra cứu và tổng hợp kết quả kiểm tra định kỳ, ôn tập",
-      path: "/ketqua",
-      icon: <LeaderboardRoundedIcon sx={{ fontSize: 28, color: "#9c27b0" }} />,
-      color: "#9c27b0",
-    },
-    {
-      label: "Thống kê",
-      description: "Xem thống kê và phân tích dữ liệu học tập của học sinh",
-      path: "/thongke",
-      icon: <AssessmentRoundedIcon sx={{ fontSize: 28, color: "#00897b" }} />,
-      color: "#00897b",
-    },
-    {
-      label: "Nhập điểm, đánh giá",
-      description: "Nhập điểm KTĐK, đánh giá mức đạt và nhận xét học sinh",
-      path: "/nhapdiemktdk",
-      icon: <FactCheckRoundedIcon sx={{ fontSize: 28, color: "#ed6c02" }} />,
-      color: "#ed6c02",
-    },
-    {
-      label: "Xuất đánh giá ra C1",
-      description: "Xuất dữ liệu đánh giá sang biểu mẫu C1",
-      path: "/xuatdanhgia",
-      icon: <SummarizeRoundedIcon sx={{ fontSize: 28, color: "#0288d1" }} />,
-      color: "#0288d1",
-    },
-    {
-      label: "Danh sách HS",
-      description: "Thêm, sửa, xóa học sinh và quản lý dữ liệu lớp học",
-      path: "/danhsach",
-      icon: <GroupsRoundedIcon sx={{ fontSize: 28, color: "#00796b" }} />,
-      color: "#00796b",
-    },
-    {
-      label: "PPCT",
-      description: "Quản lý và cập nhật phân phối chương trình theo khối, năm học",
-      path: "/ppct",
-      icon: <LibraryBooksRoundedIcon sx={{ fontSize: 28, color: "#1565c0" }} />,
-      color: "#1565c0",
-    },
-    {
-      label: "Soạn đề",
-      description: "Tạo đề thi và quản lý ngân hàng câu hỏi",
-      path: "/tracnghiem-gv",
-      icon: <AutoAwesomeRoundedIcon sx={{ fontSize: 28, color: "#c2185b" }} />,
-      color: "#c2185b",
-    },
-    {
-      label: "Test đề",
-      description: "Kiểm tra thử đề thi trước khi sử dụng",
-      path: "/tracnghiem-test",
-      icon: <BugReportRoundedIcon sx={{ fontSize: 28, color: "#6a1b9a" }} />,
-      color: "#6a1b9a",
-    },
-    {
-      label: "Đề thi",
-      description: "Chọn đề thi và đề ôn tập từ ngân hàng đề",
-      path: "/de-thi",
-      icon: <LibraryBooksRoundedIcon sx={{ fontSize: 28, color: "#ef6c00" }} />,
-      color: "#ef6c00",
-    },
-    {
-      label: "Cài đặt hệ thống",
-      description: "Quản trị và cấu hình hệ thống",
-      path: "/quan-tri",
-      icon: <SettingsRoundedIcon sx={{ fontSize: 28, color: "#455a64" }} />,
-      color: "#455a64",
-    },
-    {
-      label: "In phiếu đánh giá",
-      description: "In phiếu đánh giá giữa kỳ/cuối kỳ chuẩn khổ A4 nằm ngang",
-      path: "/in-phieu-danh-gia",
-      icon: <PrintRoundedIcon sx={{ fontSize: 28, color: "#00897b" }} />,
-      color: "#00897b",
-    },
-    {
-      label: "Công cụ hỗ trợ",
-      description: "Đồng hồ đếm ngược và bốc thăm chọn học sinh ngẫu nhiên",
-      path: "/tools",
-      icon: <BuildRoundedIcon sx={{ fontSize: 28, color: "#7b1fa2" }} />,
-      color: "#7b1fa2",
-    },
-  ];
+  const handleMenuClick = (path) => {
+    navigate(path);
+  };
 
   return (
     <Box
       sx={{
-        minHeight: "100vh",
-        bgcolor: "#f4f6f8",
-        p: { xs: 2, md: 3 },
+        height: "calc(100vh - 44px)",
+        minHeight: 0,
+        display: "flex",
+        bgcolor: "#f3f6fa",
+        fontFamily: '"Segoe UI", Arial, sans-serif',
+        overflow: "hidden",
       }}
     >
+      {/* ================= SIDEBAR ================= */}
       <Box
         sx={{
-          maxWidth: 1200,
-          mx: "auto",
+          width: collapsed ? 76 : { xs: 210, sm: 250, md: 285 },
+          flexShrink: 0,
+          color: "#fff",
+          background:
+            "linear-gradient(160deg, #102b57 0%, #1555a5 52%, #287de0 100%)",
+          borderRight: "1px solid #102b57",
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          minHeight: 0,
+          transition: "width .25s ease",
+          overflow: "hidden",
         }}
       >
-        {/* TITLE */}
-        <Typography
-          variant="h6"
-          fontWeight={700}
-          mb={3}
-          sx={{
-            color: "#0f172a",
-            fontFamily:
-              '"Segoe UI","Arial","Helvetica","Noto Sans","sans-serif"',
-          }}
-        >
-          CHỨC NĂNG CHÍNH
-        </Typography>
-
-        {/* GRID */}
+        {/* SIDEBAR HEADER */}
         <Box
           sx={{
-            display: "grid",
-            gap: 2,
-            gridTemplateColumns: {
-              xs: "repeat(2, minmax(0, 1fr))",
-              sm: "repeat(3, minmax(0, 1fr))",
-              md: "repeat(4, minmax(0, 1fr))",
-              lg: "repeat(5, minmax(0, 1fr))",
+            minHeight: 58,
+            flexShrink: 0,
+            px: collapsed ? 1 : 2.5,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: collapsed ? "center" : "space-between",
+            gap: 1,
+          }}
+        >
+          {!collapsed && (
+            <Typography
+              sx={{
+                fontSize: 14,
+                fontWeight: 700,
+                letterSpacing: 0.5,
+                color: "#fff",
+                whiteSpace: "nowrap",
+                mt: 1,
+              }}
+            >
+              DANH MỤC CHỨC NĂNG
+            </Typography>
+          )}
+
+          <Tooltip
+            title={collapsed ? "Mở rộng menu" : "Thu hẹp menu"}
+            placement="right"
+          >
+            <IconButton
+              onClick={() => setCollapsed((prev) => !prev)}
+              size="small"
+              sx={{
+                color: "#fff",
+                bgcolor: "rgba(255,255,255,0.13)",
+                borderRadius: 2,
+                "&:hover": {
+                  bgcolor: "rgba(255,255,255,0.25)",
+                },
+              }}
+            >
+              {collapsed ? <MenuRoundedIcon /> : <MenuOpenRoundedIcon />}
+            </IconButton>
+          </Tooltip>
+        </Box>
+
+        <Divider
+          sx={{
+            borderColor: "rgba(255,255,255,0.22)",
+            mx: 1.5,
+            flexShrink: 0,
+          }}
+        />
+
+        {/* ================= MENU - CUỘN ĐỘC LẬP ================= */}
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
+            overscrollBehavior: "contain",
+            py: 1.5,
+
+            "&::-webkit-scrollbar": {
+              width: 5,
+            },
+
+            "&::-webkit-scrollbar-thumb": {
+              bgcolor: "rgba(255,255,255,0.35)",
+              borderRadius: 5,
+            },
+
+            "&::-webkit-scrollbar-thumb:hover": {
+              bgcolor: "rgba(255,255,255,0.6)",
             },
           }}
         >
-          {cards.map((item) => (
-            <Box
-              key={item.path}
-              className="dashboard-card"
-            >
-              <DashboardCard
-                item={item}
-                onClick={() => openPageInNewTab(item.path)}
-              />
-            </Box>
-          ))}
+          <List disablePadding>
+            {menuItems.map((item) => {
+              const selected =
+                activePath === item.path ||
+                (item.path !== "/dashboard/hocsinh" &&
+                  activePath.startsWith(`${item.path}/`));
+
+              return (
+                <Tooltip
+                  key={item.path}
+                  title={collapsed ? item.label : ""}
+                  placement="right"
+                  arrow
+                >
+                  <ListItemButton
+                    onClick={() => handleMenuClick(item.path)}
+                    selected={selected}
+                    sx={{
+                      mx: 1,
+                      my: 0.35,
+                      px: collapsed ? 0 : 2,
+                      py: 1.25,
+                      minHeight: 47,
+                      borderRadius: "9px",
+                      color: "#fff",
+                      justifyContent: collapsed ? "center" : "flex-start",
+                      transition: "all .2s ease",
+
+                      "& .MuiListItemIcon-root": {
+                        minWidth: collapsed ? 0 : 38,
+                        color: "#fff",
+                        justifyContent: "center",
+                      },
+
+                      "& .MuiListItemIcon-root svg": {
+                        fontSize: 21,
+                      },
+
+                      "& .MuiListItemText-primary": {
+                        fontSize: 14,
+                        fontWeight: selected ? 700 : 500,
+                        whiteSpace: "nowrap",
+                        color: "#fff",
+                      },
+
+                      "&:hover": {
+                        bgcolor: "rgba(255,255,255,0.14)",
+                        transform: collapsed ? "none" : "translateX(3px)",
+                      },
+
+                      "&.Mui-selected": {
+                        bgcolor: "#fff",
+                        color: "#1565c0",
+                        boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+
+                        "& .MuiListItemIcon-root": {
+                          color: "#1565c0",
+                        },
+
+                        "& .MuiListItemText-primary": {
+                          color: "#1565c0",
+                          fontWeight: 700,
+                        },
+                      },
+
+                      "&.Mui-selected:hover": {
+                        bgcolor: "#eaf3ff",
+                      },
+                    }}
+                  >
+                    <ListItemIcon>{item.icon}</ListItemIcon>
+
+                    {!collapsed && (
+                      <ListItemText primary={item.label} />
+                    )}
+                  </ListItemButton>
+                </Tooltip>
+              );
+            })}
+          </List>
         </Box>
+
+        {/* ================= FOOTER ================= */}
+        {!collapsed && (
+          <Box
+            sx={{
+              p: 2,
+              flexShrink: 0,
+              borderTop: "1px solid rgba(255,255,255,0.22)",
+              textAlign: "center",
+              bgcolor: "#0d47a1",
+            }}
+          >
+            <Typography fontSize={11} color="rgba(255,255,255,0.8)">
+              © Trường Tiểu học Bình Khánh
+            </Typography>
+          </Box>
+        )}
+      </Box>
+
+      {/* ================= CONTENT AREA ================= */}
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: 0,
+          height: "100%",
+          p: { xs: 2, sm: 3, md: 4 },
+          overflowY: "auto",
+          overflowX: "hidden",
+          overscrollBehavior: "contain",
+          bgcolor: "#f3f6fa",
+        }}
+      >
+        {activePath === "/dashboard" ? (
+          /* ================= TRANG CHỦ ================= */
+          <Box
+            sx={{
+              width: "100%",
+              minHeight: { xs: 350, md: 390 },
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "42% 58%",
+              },
+              bgcolor: "#fff",
+              borderRadius: "10px",
+              overflow: "hidden",
+              border: "1px solid #e1e8f0",
+              boxShadow: "0 8px 30px rgba(25,60,100,0.07)",
+            }}
+          >
+            {/* BÊN TRÁI: ẢNH NỀN */}
+            <Box
+              sx={{
+                position: "relative",
+                minHeight: { xs: 220, md: 390 },
+                backgroundImage: `
+                  linear-gradient(
+                    180deg,
+                    rgba(13,71,161,0.08) 0%,
+                    rgba(13,71,161,0.18) 100%
+                  ),
+                  url("/images/background.webp")
+                `,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "flex-end",
+                p: { xs: 3, md: 4 },
+                color: "#fff",
+              }}
+            >
+            </Box>
+
+            {/* BÊN PHẢI: NỘI DUNG */}
+            <Box
+              sx={{
+                minWidth: 0,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                alignItems: { xs: "center", md: "flex-start" },
+                textAlign: { xs: "center", md: "left" },
+                px: { xs: 3, sm: 4, md: 5 },
+                py: { xs: 4, md: 5 },
+              }}
+            >
+              <Box
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 1,
+                  mb: 2.5,
+                  px: 1.5,
+                  py: 0.7,
+                  borderRadius: "20px",
+                  bgcolor: "#edf5ff",
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: "50%",
+                    bgcolor: "#1976d2",
+                  }}
+                />
+
+                <Typography
+                  sx={{
+                    color: "#1976d2",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    letterSpacing: 1.2,
+                  }}
+                >
+                  EDUCATION MANAGEMENT
+                </Typography>
+              </Box>
+
+              <Typography
+                sx={{
+                  color: "#17365d",
+                  fontSize: { xs: 22, sm: 25, md: 29 },
+                  fontWeight: 800,
+                  lineHeight: 1.4,
+                  maxWidth: 500,
+                }}
+              >
+                HỆ THỐNG QUẢN LÝ GIÁO DỤC
+              </Typography>
+
+              <Typography
+                sx={{
+                  color: "#1976d2",
+                  fontSize: { xs: 16, md: 19 },
+                  fontWeight: 600,
+                  mt: 1.5,
+                }}
+              >
+                Trường Tiểu học Bình Khánh
+              </Typography>
+
+              <Box
+                sx={{
+                  width: 55,
+                  height: 3,
+                  bgcolor: "#42a5f5",
+                  borderRadius: 5,
+                  my: 2.5,
+                }}
+              />
+
+              <Typography
+                sx={{
+                  color: "#64748b",
+                  fontSize: 14,
+                  lineHeight: 1.9,
+                  maxWidth: 440,
+                }}
+              >
+                Chào mừng bạn đến với hệ thống quản lý và hỗ trợ hoạt động
+                giáo dục. Hãy lựa chọn chức năng phù hợp tại danh mục bên
+                trái để bắt đầu làm việc.
+              </Typography>
+
+              {/*<Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.2,
+                  mt: 3,
+                  px: 2,
+                  py: 1.3,
+                  bgcolor: "#f3f8ff",
+                  borderRadius: "10px",
+                  borderLeft: "3px solid #1976d2",
+                  width: "fit-content",
+                  maxWidth: "100%",
+                }}
+              >
+                <MenuRoundedIcon
+                  sx={{
+                    color: "#1976d2",
+                    fontSize: 21,
+                    flexShrink: 0,
+                  }}
+                />
+
+                <Typography
+                  sx={{
+                    color: "#245b91",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  Vui lòng chọn chức năng ở menu bên trái
+                </Typography>
+              </Box>*/}
+            </Box>
+          </Box>
+        ) : (
+          <Outlet />
+        )}
       </Box>
     </Box>
   );
 }
+
+export { DashboardHome };

@@ -1,20 +1,35 @@
-export const generateNhanXet = (student, subject, tongCong = null, mucDat = null, nhanXetData = null) => {
+
+export const generateNhanXet = (
+  student,
+  subject,
+  tongCong = null,
+  mucDat = null,
+  nhanXetData = null
+) => {
   if (!nhanXetData) return student?.nhanXet || "";
 
-  // ===== 1. xác định mức đạt =====
+  // ===== 1. XÁC ĐỊNH MỨC ĐẠT =====
   let computedMucDat = mucDat;
 
   if (!computedMucDat && subject === "Tin học" && tongCong != null) {
-    computedMucDat = tongCong >= 9 ? "T" : tongCong >= 5 ? "H" : "C";
-  } 
-  else if (!computedMucDat && subject === "Công nghệ" && student?.thucHanh) {
+    computedMucDat =
+      tongCong >= 9 ? "T" :
+      tongCong >= 5 ? "H" : "C";
+  } else if (
+    !computedMucDat &&
+    subject === "Công nghệ" &&
+    student?.thucHanh
+  ) {
     const lt = parseFloat(student.lyThuyet);
-    computedMucDat = !isNaN(lt) ? (lt >= 9 ? "T" : lt >= 5 ? "H" : "C") : "C";
+
+    computedMucDat = !isNaN(lt)
+      ? lt >= 9 ? "T" : lt >= 5 ? "H" : "C"
+      : "C";
   }
 
   if (!computedMucDat) return student?.nhanXet || "";
 
-  // ===== 2. map mức đạt =====
+  // ===== 2. CHUẨN HÓA MỨC NHẬN XÉT =====
   const map = {
     T: "TỐT",
     H: "KHÁ",
@@ -23,68 +38,105 @@ export const generateNhanXet = (student, subject, tongCong = null, mucDat = null
 
   const loai = map[computedMucDat] || "ĐẠT";
 
-  const pickRandom = (arr) =>
-    Array.isArray(arr) && arr.length
-      ? arr[Math.floor(Math.random() * arr.length)]
-      : "";
+  // ===== 3. LẤY DANH SÁCH THEO MỨC =====
+  // Hỗ trợ cả dữ liệu đã chuẩn hóa và dữ liệu đọc trực tiếp từ Firestore.
+  const getLevelData = (level) => {
+    const keys = {
+      "TỐT": ["TỐT", "tot"],
+      "KHÁ": ["KHÁ", "kha"],
+      "ĐẠT": ["ĐẠT", "trungbinh"],
+      "YẾU": ["YẾU", "yeu", "CHƯA ĐẠT"],
+    };
+
+    const possibleKeys = keys[level] || [level];
+
+    for (const key of possibleKeys) {
+      if (nhanXetData?.[key]) {
+        return nhanXetData[key];
+      }
+    }
+
+    return {};
+  };
+
+  // ===== 4. LẤY NGẪU NHIÊN NỘI DUNG =====
+  const pickRandom = (arr) => {
+    if (!Array.isArray(arr) || arr.length === 0) return "";
+
+    const item = arr[Math.floor(Math.random() * arr.length)];
+
+    // Firestore lưu dạng { id, text }
+    if (typeof item === "string") return item;
+
+    return item?.text || "";
+  };
+
+  const getComment = (level, field) => {
+    const levelData = getLevelData(level);
+    return pickRandom(levelData?.[field]);
+  };
 
   const isCuoiKy = tongCong > 0;
 
-  // ===== 3. CÔNG NGHỆ =====
+  // ===== 5. CÔNG NGHỆ =====
   if (subject === "Công nghệ") {
-    const source = nhanXetData;
-
     if (isCuoiKy) {
       const lt = parseFloat(student?.lyThuyet);
       const th = student?.thucHanh;
 
-      const loaiLT =
-        !isNaN(lt)
-          ? (lt >= 9 ? "TỐT" : lt >= 7 ? "KHÁ" : lt >= 5 ? "ĐẠT" : "CHƯA ĐẠT")
-          : loai;
-
-      const loaiTH =
-        th === "T" ? "TỐT"
-        : th === "H" ? "KHÁ"
-        : th === "C" ? "CHƯA ĐẠT"
+      const loaiLT = !isNaN(lt)
+        ? lt >= 9
+          ? "TỐT"
+          : lt >= 7
+            ? "KHÁ"
+            : lt >= 5
+              ? "ĐẠT"
+              : "YẾU"
         : loai;
 
-      const arrLT = source?.[loaiLT]?.lyThuyet || [];
-      const arrTH = source?.[loaiTH]?.thucHanh || [];
+      const loaiTH =
+        th === "T" ? "TỐT" :
+        th === "H" ? "KHÁ" :
+        th === "C" ? "YẾU" :
+        loai;
 
-      const nxLT = pickRandom(arrLT);
-      const nxTH = pickRandom(arrTH);
+      const nxLT = getComment(loaiLT, "lyThuyet");
+      const nxTH = getComment(loaiTH, "thucHanh");
 
-      return nxLT && nxTH ? `${nxLT}; ${nxTH}` : nxLT || nxTH || "";
+      return nxLT && nxTH
+        ? `${nxLT}; ${nxTH}`
+        : nxLT || nxTH || student?.nhanXet || "";
     }
 
-    return pickRandom(source?.[loai]?.lyThuyet || []);
+    return getComment(loai, "lyThuyet") || student?.nhanXet || "";
   }
 
-  // ===== 4. TIN HỌC =====
-  const source = nhanXetData;
-
+  // ===== 6. TIN HỌC =====
   const xepLoaiLT = (diem) => {
     const s = Number(diem);
+
     if (s >= 4.5) return "TỐT";
     if (s >= 3.5) return "KHÁ";
     if (s >= 2.5) return "ĐẠT";
-    return "CHƯA ĐẠT";
+
+    return "YẾU";
   };
 
   const xepLoaiTH = (diem) => {
     const s = Number(diem);
+
     if (s >= 4.5) return "TỐT";
     if (s >= 3.5) return "KHÁ";
     if (s >= 2.5) return "ĐẠT";
-    return "CHƯA ĐẠT";
+
+    return "YẾU";
   };
 
+  // ===== CUỐI KỲ: LÝ THUYẾT + THỰC HÀNH =====
   if (isCuoiKy) {
     const lt = student?.lyThuyet;
     const th = student?.thucHanh;
 
-    // ❗ nếu thiếu điểm → fallback
     if (
       lt === "" || lt == null ||
       th === "" || th == null
@@ -95,15 +147,15 @@ export const generateNhanXet = (student, subject, tongCong = null, mucDat = null
     const loaiLT = xepLoaiLT(lt);
     const loaiTH = xepLoaiTH(th);
 
-    const nxLT = pickRandom(source?.[loaiLT]?.lyThuyet || []);
-    const nxTH = pickRandom(source?.[loaiTH]?.thucHanh || []);
+    const nxLT = getComment(loaiLT, "lyThuyet");
+    const nxTH = getComment(loaiTH, "thucHanh");
 
     return nxLT && nxTH
       ? `${nxLT}; ${nxTH}`
-      : nxLT || nxTH || "";
+      : nxLT || nxTH || student?.nhanXet || "";
   }
 
-  // ===== học kỳ / giữa kỳ: chỉ lấy lý thuyết =====
+  // ===== GIỮA KỲ: CHỈ LẤY LÝ THUYẾT =====
   const lt = student?.lyThuyet;
 
   if (lt === "" || lt == null) {
@@ -111,5 +163,6 @@ export const generateNhanXet = (student, subject, tongCong = null, mucDat = null
   }
 
   const loaiLT = xepLoaiLT(lt);
-  return pickRandom(source?.[loaiLT]?.lyThuyet || []);
+
+  return getComment(loaiLT, "lyThuyet") || student?.nhanXet || "";
 };

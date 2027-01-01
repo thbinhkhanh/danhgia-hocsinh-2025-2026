@@ -1,5 +1,9 @@
 
-import React, { useEffect, useState } from "react";
+import React, {
+  useEffect,
+  useState,
+  useContext,
+} from "react";
 
 import {
   Box,
@@ -18,12 +22,17 @@ import {
   IconButton,
   Tooltip,
   CircularProgress,
+  Button,
+  ButtonGroup,
+  Divider,
 } from "@mui/material";
 
 import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import TableChartIcon from "@mui/icons-material/TableChart";
+import BarChartIcon from "@mui/icons-material/BarChart";
 
 import {
   collection,
@@ -35,8 +44,652 @@ import {
 
 import { db } from "../firebase";
 import { exportThongKeExcel } from "../utils/exportThongKeExcel";
+import { StudentDataContext } from "../context/StudentDataContext";
+
+// =====================================================
+// CẤU HÌNH BIỂU ĐỒ
+// =====================================================
+
+const CHART_COLORS = {
+  T: "#2e7d32",
+  HT: "#ed9b18",
+  C: "#d32f2f",
+  blue: "#1976d2",
+};
+
+const METRICS = {
+  lyThuyet: {
+    label: "Lý thuyết",
+    prefix: "lyThuyet",
+  },
+  thucHanh: {
+    label: "Thực hành",
+    prefix: "thucHanh",
+  },
+  tongCong: {
+    label: "Tổng cộng",
+    prefix: "tongCong",
+  },
+};
+
+const getMetricValues = (row, metric) => {
+  const prefix = METRICS[metric]?.prefix || "tongCong";
+
+  return {
+    T: Number(row?.[`${prefix}T`] || 0),
+    HT: Number(row?.[`${prefix}HT`] || 0),
+    C: Number(row?.[`${prefix}C`] || 0),
+  };
+};
+
+const getTotal = (values) =>
+  values.T + values.HT + values.C;
+
+const getPercentValue = (value, total) =>
+  total > 0 ? (value / total) * 100 : 0;
+
+// =====================================================
+// CHÚ GIẢI BIỂU ĐỒ
+// =====================================================
+
+function ChartLegend() {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        justifyContent: "center",
+        flexWrap: "wrap",
+        gap: { xs: 1.5, sm: 3 },
+        mt: 1,
+        mb: 2,
+      }}
+    >
+      {[
+        ["T", "Tốt"],
+        ["HT", "Hoàn thành"],
+        ["C", "Chưa hoàn thành"],
+      ].map(([key, label]) => (
+        <Box
+          key={key}
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 0.7,
+          }}
+        >
+          <Box
+            sx={{
+              width: 12,
+              height: 12,
+              borderRadius: 0.5,
+              bgcolor: CHART_COLORS[key],
+            }}
+          />
+
+          <Typography variant="caption" fontWeight={600}>
+            {label}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+// =====================================================
+// BIỂU ĐỒ THANH NGANG NHÓM THEO LỚP
+// =====================================================
+
+function GroupedBarChart({ rows, metric, title }) {
+  const values = rows.map((row) => ({
+    label: row.label,
+    ...getMetricValues(row, metric),
+  }));
+
+  const maxValue = Math.max(
+    1,
+    ...values.flatMap((item) => [
+      item.T,
+      item.HT,
+      item.C,
+    ])
+  );
+
+  const series = [
+    { key: "T", label: "Tốt", color: CHART_COLORS.T },
+    { key: "HT", label: "HT", color: CHART_COLORS.HT },
+    { key: "C", label: "Chưa HT", color: CHART_COLORS.C },
+  ];
+
+  return (
+    <Box sx={{ width: "100%" }}>
+      {values.length === 0 ? (
+        <Typography
+          color="text.secondary"
+          textAlign="center"
+          py={4}
+        >
+          Không có dữ liệu biểu đồ.
+        </Typography>
+      ) : (
+        <Box>
+          {/* THANG GIÁ TRỊ */}
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              ml: { xs: "65px", sm: "75px" },
+              mr: 0.5,
+              mb: 1,
+            }}
+          >
+            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
+              <Typography
+                key={ratio}
+                variant="caption"
+                color="text.secondary"
+              >
+                {Math.round(maxValue * ratio)}
+              </Typography>
+            ))}
+          </Box>
+
+          {/* DANH SÁCH LỚP */}
+          <Box
+            sx={{
+              maxHeight: 540,
+              overflowY: "auto",
+              pr: 0.5,
+            }}
+          >
+            {values.map((item, index) => (
+              <Box
+                key={`${item.label}-${index}`}
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "58px minmax(0, 1fr)",
+                    sm: "68px minmax(0, 1fr)",
+                  },
+                  gap: 1,
+                  alignItems: "center",
+                  py: 1.1,
+                  px: 0.5,
+                  borderBottom: "1px solid #eeeeee",
+                  "&:hover": {
+                    bgcolor: "#f5f9ff",
+                  },
+                }}
+              >
+                {/* TÊN LỚP */}
+                <Typography
+                  variant="body2"
+                  fontWeight="bold"
+                  color="text.primary"
+                  sx={{
+                    whiteSpace: "nowrap",
+                    textAlign: "center",
+                  }}
+                >
+                  {item.label}
+                </Typography>
+
+                {/* BA THANH T / HT / C */}
+                <Box sx={{ minWidth: 0 }}>
+                  {series.map((serie) => {
+                    const value = item[serie.key];
+                    const percent = (value / maxValue) * 100;
+
+                    return (
+                      <Box
+                        key={serie.key}
+                        sx={{
+                          display: "grid",
+                          gridTemplateColumns: {
+                            xs: "38px minmax(0, 1fr) 27px",
+                            sm: "45px minmax(0, 1fr) 32px",
+                          },
+                          alignItems: "center",
+                          gap: 0.7,
+                          mb: 0.55,
+                          "&:last-child": {
+                            mb: 0,
+                          },
+                        }}
+                      >
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{
+                            fontWeight: 600,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {serie.label}
+                        </Typography>
+
+                        <Box
+                          sx={{
+                            height: 12,
+                            bgcolor: "#edf0f4",
+                            borderRadius: 5,
+                            overflow: "hidden",
+                            position: "relative",
+                          }}
+                        >
+                          <Box
+                            sx={{
+                              width: `${percent}%`,
+                              height: "100%",
+                              bgcolor: serie.color,
+                              borderRadius: 5,
+                              transition: "width 0.35s ease",
+                              minWidth:
+                                value > 0 ? 3 : 0,
+                            }}
+                          />
+                        </Box>
+
+                        <Typography
+                          variant="caption"
+                          fontWeight="bold"
+                          textAlign="right"
+                          color="text.primary"
+                        >
+                          {value}
+                        </Typography>
+                      </Box>
+                    );
+                  })}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+// =====================================================
+// BIỂU ĐỒ TRÒN
+// =====================================================
+
+function PieChart({ row, metric }) {
+  const values = getMetricValues(row, metric);
+  const total = getTotal(values);
+
+  const tPercent = getPercentValue(values.T, total);
+  const htPercent = getPercentValue(values.HT, total);
+
+  const chartStyle =
+    total > 0
+      ? {
+          background: `conic-gradient(
+            ${CHART_COLORS.T} 0% ${tPercent}%,
+            ${CHART_COLORS.HT} ${tPercent}% ${tPercent + htPercent}%,
+            ${CHART_COLORS.C} ${tPercent + htPercent}% 100%
+          )`,
+        }
+      : {
+          background: "#e0e0e0",
+        };
+
+  return (
+    <Card
+      variant="outlined"
+      sx={{
+        p: 2,
+        borderRadius: 2,
+        height: "100%",
+      }}
+    >
+      <Typography
+        fontWeight="bold"
+        textAlign="center"
+        color="primary"
+        sx={{ mb: 2 }}
+      >
+        {row.label}
+      </Typography>
+
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "center",
+          mb: 2,
+        }}
+      >
+        <Box
+          sx={{
+            width: 145,
+            height: 145,
+            borderRadius: "50%",
+            position: "relative",
+            ...chartStyle,
+          }}
+        >
+          <Box
+            sx={{
+              position: "absolute",
+              inset: 28,
+              borderRadius: "50%",
+              bgcolor: "white",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Typography
+              variant="h5"
+              fontWeight="bold"
+              color="primary"
+            >
+              {total}
+            </Typography>
+
+            <Typography variant="caption" color="text.secondary">
+              Kết quả
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+
+      {[
+        ["T", "Tốt"],
+        ["HT", "HT"],
+        ["C", "Chưa HT"],
+      ].map(([key, label]) => {
+        const value = values[key];
+
+        return (
+          <Box
+            key={key}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              mb: 0.7,
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.8,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: "50%",
+                  bgcolor: CHART_COLORS[key],
+                }}
+              />
+
+              <Typography variant="body2">
+                {label}
+              </Typography>
+            </Box>
+
+            <Typography
+              variant="body2"
+              fontWeight="bold"
+            >
+              {value} ({getPercentValue(value, total).toFixed(1)}%)
+            </Typography>
+          </Box>
+        );
+      })}
+
+      {total === 0 && (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          textAlign="center"
+          display="block"
+        >
+          Chưa có kết quả phân loại
+        </Typography>
+      )}
+    </Card>
+  );
+}
+
+// =====================================================
+// BIỂU ĐỒ XẾP HẠNG LỚP
+// =====================================================
+
+function RankingChart({ rows, metric }) {
+  const ranking = rows
+    .map((row) => {
+      const values = getMetricValues(row, metric);
+
+      return {
+        label: row.label,
+        total: row.siSo || 0,
+        T: values.T,
+        percent: getPercentValue(
+          values.T,
+          row.siSo || 0
+        ),
+      };
+    })
+    .sort((a, b) => b.percent - a.percent);
+
+  return (
+    <Box sx={{ width: "100%" }}>
+      {ranking.length === 0 ? (
+        <Typography
+          textAlign="center"
+          color="text.secondary"
+          py={3}
+        >
+          Không có dữ liệu xếp hạng.
+        </Typography>
+      ) : (
+        ranking.map((item, index) => (
+          <Box
+            key={item.label}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "38px 75px 1fr 55px",
+                sm: "45px 90px 1fr 65px",
+              },
+              alignItems: "center",
+              gap: 1,
+              mb: 1.5,
+            }}
+          >
+            <Typography
+              fontWeight="bold"
+              color={index < 3 ? "primary" : "text.secondary"}
+              textAlign="center"
+            >
+              {index + 1}
+            </Typography>
+
+            <Typography
+              variant="body2"
+              fontWeight="bold"
+            >
+              {item.label}
+            </Typography>
+
+            <Box
+              sx={{
+                height: 17,
+                bgcolor: "#eeeeee",
+                borderRadius: 5,
+                overflow: "hidden",
+              }}
+            >
+              <Box
+                sx={{
+                  width: `${Math.min(100, item.percent)}%`,
+                  height: "100%",
+                  bgcolor: CHART_COLORS.T,
+                  borderRadius: 5,
+                  transition: "width 0.3s",
+                }}
+              />
+            </Box>
+
+            <Typography
+              variant="body2"
+              fontWeight="bold"
+              textAlign="right"
+              color="success.dark"
+            >
+              {item.percent.toFixed(1)}%
+            </Typography>
+          </Box>
+        ))
+      )}
+    </Box>
+  );
+}
+
+// =====================================================
+// BIỂU ĐỒ CƠ CẤU 100%
+// =====================================================
+
+function StackedBarChart({ rows, metric }) {
+  return (
+    <Box sx={{ width: "100%" }}>
+      {rows.length === 0 ? (
+        <Typography
+          textAlign="center"
+          color="text.secondary"
+          py={3}
+        >
+          Không có dữ liệu.
+        </Typography>
+      ) : (
+        rows.map((row) => {
+          const values = getMetricValues(row, metric);
+          const total = getTotal(values);
+
+          const t = getPercentValue(values.T, total);
+          const ht = getPercentValue(values.HT, total);
+          const c = getPercentValue(values.C, total);
+
+          return (
+            <Box key={row.label} sx={{ mb: 2 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  mb: 0.5,
+                }}
+              >
+                <Typography
+                  variant="body2"
+                  fontWeight="bold"
+                >
+                  {row.label}
+                </Typography>
+
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                >
+                  {total} kết quả
+                </Typography>
+              </Box>
+
+              <Box
+                sx={{
+                  display: "flex",
+                  width: "100%",
+                  height: 25,
+                  borderRadius: 1,
+                  overflow: "hidden",
+                  bgcolor: "#eeeeee",
+                }}
+              >
+                {total > 0 ? (
+                  <>
+                    {t > 0 && (
+                      <Box
+                        sx={{
+                          width: `${t}%`,
+                          bgcolor: CHART_COLORS.T,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "white",
+                          fontSize: 11,
+                          fontWeight: "bold",
+                        }}
+                      >
+                        {t >= 12 ? `${t.toFixed(0)}%` : ""}
+                      </Box>
+                    )}
+
+                    {ht > 0 && (
+                      <Box
+                        sx={{
+                          width: `${ht}%`,
+                          bgcolor: CHART_COLORS.HT,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "white",
+                          fontSize: 11,
+                          fontWeight: "bold",
+                        }}
+                      >
+                        {ht >= 12 ? `${ht.toFixed(0)}%` : ""}
+                      </Box>
+                    )}
+
+                    {c > 0 && (
+                      <Box
+                        sx={{
+                          width: `${c}%`,
+                          bgcolor: CHART_COLORS.C,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "white",
+                          fontSize: 11,
+                          fontWeight: "bold",
+                        }}
+                      >
+                        {c >= 12 ? `${c.toFixed(0)}%` : ""}
+                      </Box>
+                    )}
+                  </>
+                ) : null}
+              </Box>
+
+              <Typography
+                variant="caption"
+                color="text.secondary"
+              >
+                Tốt: {values.T} ({t.toFixed(1)}%) · HT: {values.HT} ({ht.toFixed(1)}%) · C: {values.C} ({c.toFixed(1)}%)
+              </Typography>
+            </Box>
+          );
+        })
+      )}
+    </Box>
+  );
+}
+
+// =====================================================
+// THÀNH PHẦN CHÍNH
+// =====================================================
 
 export default function ThongKe() {
+  const {
+    getThongKeForKey,
+    setThongKeForKey,
+  } = useContext(StudentDataContext);
+
   const [config, setConfig] = useState({
     hocKy: "Giữa kỳ I",
     mon: "Tin học",
@@ -46,8 +699,13 @@ export default function ThongKe() {
   const [rowsToRender, setRowsToRender] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // MẶC ĐỊNH ẨN TỈ LỆ LÝ THUYẾT VÀ THỰC HÀNH
-  const [showDetailPercent, setShowDetailPercent] = useState(false);
+  const [showDetailPercent, setShowDetailPercent] =
+    useState(false);
+
+  const [viewMode, setViewMode] = useState("table");
+
+  const [chartMetric, setChartMetric] =
+    useState("tongCong");
 
   const mapTerm = {
     "Giữa kỳ I": "GKI",
@@ -215,7 +873,12 @@ export default function ThongKe() {
   // LOAD THỐNG KÊ
   // =====================================================
 
-  const fetchThongKeData = async (hocKy, mon, namHoc) => {
+  const fetchThongKeData = async (
+    hocKy,
+    mon,
+    namHoc,
+    forceRefresh = false
+  ) => {
     if (!hocKy || !mon || !namHoc) return;
 
     const namHocKey = namHoc.replace(/-/g, "_");
@@ -226,10 +889,44 @@ export default function ThongKe() {
     const subjectKey =
       mon === "Công nghệ" ? "CongNghe" : "TinHoc";
 
+    const cacheKey =
+      `${namHocKey}_${subjectKey}_${selectedTerm}`;
+
+    // =================================================
+    // 1. KIỂM TRA CACHE
+    // =================================================
+
+    if (!forceRefresh) {
+      const cachedRows = getThongKeForKey(cacheKey);
+
+      if (
+        cachedRows !== null &&
+        cachedRows !== undefined
+      ) {
+        console.log("Sử dụng cache thống kê:", cacheKey);
+
+        setRowsToRender(cachedRows);
+        setLoading(false);
+
+        return;
+      }
+    }
+
+    // =================================================
+    // 2. KHÔNG CÓ CACHE HOẶC ÉP LÀM MỚI
+    // =================================================
+
+    console.log(
+      forceRefresh
+        ? "Làm mới thống kê từ Firestore:"
+        : "Chưa có cache, tải thống kê từ Firestore:",
+      cacheKey
+    );
+
     setLoading(true);
 
     try {
-      // 1. LẤY DANH SÁCH LỚP
+      // 2.1. LẤY DANH SÁCH LỚP
 
       const danhSachLopRef = doc(
         db,
@@ -248,6 +945,8 @@ export default function ThongKe() {
         );
 
         setRowsToRender([]);
+        setThongKeForKey(cacheKey, []);
+
         return;
       }
 
@@ -281,10 +980,14 @@ export default function ThongKe() {
 
       if (classes.length === 0) {
         setRowsToRender([]);
+        setThongKeForKey(cacheKey, []);
+
         return;
       }
 
-      // 2. ĐỌC HỌC SINH TỪNG LỚP
+      // =================================================
+      // 2.2. ĐỌC HỌC SINH TỪNG LỚP
+      // =================================================
 
       const classResults = await Promise.all(
         classes.map(async (lop) => {
@@ -300,12 +1003,6 @@ export default function ThongKe() {
           const hsSnap = await getDocs(hsRef);
 
           const stats = createEmptyStats();
-
-          console.log(
-            `Lớp ${lop}:`,
-            hsSnap.size,
-            "học sinh"
-          );
 
           hsSnap.forEach((studentDoc) => {
             const hs = studentDoc.data();
@@ -341,7 +1038,9 @@ export default function ThongKe() {
       const filteredClassResults =
         classResults.filter(Boolean);
 
-      // 3. GOM DỮ LIỆU THEO KHỐI
+      // =================================================
+      // 2.3. GOM DỮ LIỆU THEO KHỐI
+      // =================================================
 
       const grouped = {};
 
@@ -385,7 +1084,9 @@ export default function ThongKe() {
           });
         });
 
-      // 4. TỔNG HỢP TOÀN TRƯỜNG
+      // =================================================
+      // 2.4. TỔNG HỢP TOÀN TRƯỜNG
+      // =================================================
 
       if (
         mon !== "Công nghệ" ||
@@ -399,9 +1100,14 @@ export default function ThongKe() {
         });
       }
 
+      // =================================================
+      // 2.5. CẬP NHẬT STATE VÀ CACHE
+      // =================================================
+
       console.log("Kết quả thống kê:", rows);
 
       setRowsToRender(rows);
+      setThongKeForKey(cacheKey, rows);
 
     } catch (err) {
       console.error("Lỗi khi thống kê:", err);
@@ -451,7 +1157,32 @@ export default function ThongKe() {
         config.namHoc
       );
     }
-  }, [config.hocKy, config.mon, config.namHoc]);
+  }, [
+    config.hocKy,
+    config.mon,
+    config.namHoc,
+  ]);
+
+  // =====================================================
+  // DỮ LIỆU BIỂU ĐỒ
+  // =====================================================
+
+  const classRows = rowsToRender.filter(
+    (row) => row.type === "class"
+  );
+
+  const gradeRows = rowsToRender.filter(
+    (row) => row.type === "khoi"
+  );
+
+  const schoolRow = rowsToRender.find(
+    (row) => row.type === "truong"
+  );
+
+  const pieRows = [
+    ...gradeRows,
+    ...(schoolRow ? [schoolRow] : []),
+  ];
 
   // =====================================================
   // HIỂN THỊ SỐ LƯỢNG
@@ -481,6 +1212,7 @@ export default function ThongKe() {
   const renderSubHeader = (showPercent = true) => (
     <>
       <TableCell sx={headerCellSx}>SL</TableCell>
+
       {showPercent && (
         <TableCell sx={headerCellSx}>
           Tỉ lệ (%)
@@ -604,7 +1336,6 @@ export default function ThongKe() {
           key={`${row.label}-${idx}`}
           sx={rowStyle}
         >
-          {/* KHỐI / LỚP */}
           <TableCell
             align="center"
             sx={{
@@ -617,7 +1348,6 @@ export default function ThongKe() {
             {row.label}
           </TableCell>
 
-          {/* SĨ SỐ */}
           <TableCell
             align="center"
             sx={{
@@ -628,21 +1358,18 @@ export default function ThongKe() {
             {renderCount(row.siSo)}
           </TableCell>
 
-          {/* LÝ THUYẾT */}
           {renderGroup(
             row.lyThuyetT,
             row.lyThuyetHT,
             row.lyThuyetC
           )}
 
-          {/* THỰC HÀNH */}
           {renderGroup(
             row.thucHanhT,
             row.thucHanhHT,
             row.thucHanhC
           )}
 
-          {/* TỔNG CỘNG: LUÔN HIỂN THỊ SL VÀ TL */}
           {renderStatCells(
             row.tongCongT,
             row.siSo,
@@ -666,12 +1393,6 @@ export default function ThongKe() {
   };
 
   // =====================================================
-  // TỔNG SỐ CỘT
-  // =====================================================
-
-  const totalColumns = showDetailPercent ? 20 : 14;
-
-  // =====================================================
   // GIAO DIỆN
   // =====================================================
 
@@ -679,7 +1400,6 @@ export default function ThongKe() {
     <Box
       sx={{
         minHeight: "100vh",
-        backgroundColor: "#e3f2fd",
         p: { xs: 1, md: 3 },
       }}
     >
@@ -691,6 +1411,8 @@ export default function ThongKe() {
           width: "100%",
           maxWidth: 1400,
           mx: "auto",
+          ml: { xs: 1, md: -3 },
+          mt: -3,
           position: "relative",
         }}
       >
@@ -706,7 +1428,6 @@ export default function ThongKe() {
             zIndex: 2,
           }}
         >
-          {/* XUẤT EXCEL */}
           <Tooltip title="Tải xuống Excel" arrow>
             <IconButton
               onClick={() =>
@@ -726,7 +1447,6 @@ export default function ThongKe() {
             </IconButton>
           </Tooltip>
 
-          {/* LÀM MỚI */}
           <Tooltip title="Làm mới dữ liệu thống kê" arrow>
             <span>
               <IconButton
@@ -735,7 +1455,8 @@ export default function ThongKe() {
                   fetchThongKeData(
                     config.hocKy,
                     config.mon,
-                    config.namHoc
+                    config.namHoc,
+                    true
                   )
                 }
                 sx={{
@@ -783,7 +1504,7 @@ export default function ThongKe() {
           {`THỐNG KÊ ${config.hocKy?.toUpperCase() || ""}`}
         </Typography>
 
-        {/* CHỌN MÔN VÀ MỞ RỘNG */}
+        {/* BỘ ĐIỀU KHIỂN */}
         <Box
           sx={{
             display: "flex",
@@ -818,191 +1539,509 @@ export default function ThongKe() {
             </Select>
           </FormControl>
 
-          {/* MỞ RỘNG / THU GỌN */}
-          <Tooltip
-            title={
-              showDetailPercent
-                ? "Thu gọn cột tỉ lệ"
-                : "Mở rộng cột tỉ lệ"
-            }
-            arrow
-          >
-            <IconButton
-              onClick={() =>
-                setShowDetailPercent((prev) => !prev)
-              }
-              sx={{
-                color: "primary.main",
-                border: "1px solid #90caf9",
-                borderRadius: 2,
-                px: 1.5,
-                gap: 0.5,
-                "&:hover": {
-                  bgcolor: "#e3f2fd",
-                },
-              }}
-            >
-              {showDetailPercent ? (
-                <ExpandLessIcon />
-              ) : (
-                <ExpandMoreIcon />
-              )}
-
-              <Typography
-                variant="body2"
-                fontWeight="bold"
-                sx={{ whiteSpace: "nowrap" }}
-              >
-                {showDetailPercent
-                  ? "Thu gọn %"
-                  : "Mở rộng %"}
-              </Typography>
-            </IconButton>
-          </Tooltip>
-        </Box>
-
-        {/* BẢNG THỐNG KÊ */}
-        <TableContainer
-          component={Paper}
-          sx={{
-            width: "100%",
-            overflowX: "auto",
-          }}
-        >
-          <Table
+          {/* CHUYỂN ĐỔI BẢNG / BIỂU ĐỒ */}
+          <ButtonGroup
+            variant="outlined"
             size="small"
             sx={{
-              minWidth: showDetailPercent ? 1500 : 1050,
-              border: "1px solid #ccc",
-              "& td, & th": {
-                border: "1px solid #ccc",
+              "& .MuiButton-root": {
+                fontWeight: "bold",
+                px: 1.5,
               },
             }}
           >
-            <TableHead>
-              {/* ===================================== */}
-              {/* TẦNG 1: LÝ THUYẾT / THỰC HÀNH / TỔNG CỘNG */}
-              {/* ===================================== */}
+            <Button
+              startIcon={<TableChartIcon />}
+              variant={
+                viewMode === "table"
+                  ? "contained"
+                  : "outlined"
+              }
+              onClick={() => setViewMode("table")}
+            >
+              Dạng bảng
+            </Button>
 
-              <TableRow>
-                <TableCell
-                  rowSpan={3}
+            <Button
+              startIcon={<BarChartIcon />}
+              variant={
+                viewMode === "chart"
+                  ? "contained"
+                  : "outlined"
+              }
+              onClick={() => setViewMode("chart")}
+            >
+              Dạng biểu đồ
+            </Button>
+          </ButtonGroup>
+
+          {/* MỞ RỘNG TỈ LỆ - CHỈ HIỆN Ở DẠNG BẢNG */}
+          {viewMode === "table" && (
+            <Tooltip
+              title={
+                showDetailPercent
+                  ? "Thu gọn cột tỉ lệ"
+                  : "Mở rộng cột tỉ lệ"
+              }
+              arrow
+            >
+              <IconButton
+                onClick={() =>
+                  setShowDetailPercent((prev) => !prev)
+                }
+                sx={{
+                  color: "primary.main",
+                  border: "1px solid #90caf9",
+                  borderRadius: 2,
+                  px: 1.5,
+                  gap: 0.5,
+                  "&:hover": {
+                    bgcolor: "#e3f2fd",
+                  },
+                }}
+              >
+                {showDetailPercent ? (
+                  <ExpandLessIcon />
+                ) : (
+                  <ExpandMoreIcon />
+                )}
+
+                <Typography
+                  variant="body2"
+                  fontWeight="bold"
+                  sx={{ whiteSpace: "nowrap" }}
+                >
+                  {showDetailPercent
+                    ? "Thu gọn %"
+                    : "Mở rộng %"}
+                </Typography>
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
+
+        {/* TRẠNG THÁI ĐANG TẢI */}
+        {loading ? (
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              flexDirection: "column",
+              py: 6,
+            }}
+          >
+            <CircularProgress size={32} />
+
+            <Typography sx={{ mt: 1 }}>
+              Đang thống kê dữ liệu...
+            </Typography>
+          </Box>
+        ) : rowsToRender.length === 0 ? (
+          <Typography
+            textAlign="center"
+            color="text.secondary"
+            py={5}
+          >
+            Không có dữ liệu thống kê.
+          </Typography>
+        ) : (
+          <>
+            {/* =================================================
+                CHẾ ĐỘ BẢNG
+            ================================================= */}
+            {viewMode === "table" && (
+              <>
+                <TableContainer
+                  component={Paper}
                   sx={{
-                    ...headerCellSx,
-                    minWidth: 150,
+                    width: "100%",
+                    overflowX: "auto",
                   }}
                 >
-                  KHỐI / LỚP
-                </TableCell>
-
-                <TableCell
-                  rowSpan={3}
-                  sx={{
-                    ...headerCellSx,
-                    minWidth: 75,
-                  }}
-                >
-                  SĨ SỐ
-                </TableCell>
-
-                <TableCell
-                  colSpan={showDetailPercent ? 6 : 3}
-                  sx={headerCellSx}
-                >
-                  LÝ THUYẾT
-                </TableCell>
-
-                <TableCell
-                  colSpan={showDetailPercent ? 6 : 3}
-                  sx={headerCellSx}
-                >
-                  THỰC HÀNH
-                </TableCell>
-
-                <TableCell
-                  colSpan={6}
-                  sx={headerCellSx}
-                >
-                  TỔNG CỘNG
-                </TableCell>
-              </TableRow>
-
-              {/* ===================================== */}
-              {/* TẦNG 2: TỐT / HT / C */}
-              {/* ===================================== */}
-
-              <TableRow>
-                {renderCategoryHeader(showDetailPercent)}
-                {renderCategoryHeader(showDetailPercent)}
-
-                {renderCategoryHeader(true)}
-              </TableRow>
-
-              {/* ===================================== */}
-              {/* TẦNG 3: SL / TỈ LỆ (%) */}
-              {/* ===================================== */}
-
-              <TableRow>
-                {renderSubHeader(showDetailPercent)}
-                {renderSubHeader(showDetailPercent)}
-                {renderSubHeader(showDetailPercent)}
-
-                {renderSubHeader(showDetailPercent)}
-                {renderSubHeader(showDetailPercent)}
-                {renderSubHeader(showDetailPercent)}
-
-                {renderSubHeader(true)}
-                {renderSubHeader(true)}
-                {renderSubHeader(true)}
-              </TableRow>
-            </TableHead>
-
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={totalColumns}
-                    align="center"
-                    sx={{ py: 4 }}
+                  <Table
+                    size="small"
+                    sx={{
+                      minWidth: showDetailPercent
+                        ? 1500
+                        : 1050,
+                      border: "1px solid #ccc",
+                      "& td, & th": {
+                        border: "1px solid #ccc",
+                      },
+                    }}
                   >
-                    <CircularProgress size={28} />
+                    <TableHead>
+                      <TableRow>
+                        <TableCell
+                          rowSpan={3}
+                          sx={{
+                            ...headerCellSx,
+                            minWidth: 150,
+                          }}
+                        >
+                          KHỐI / LỚP
+                        </TableCell>
 
-                    <Typography sx={{ mt: 1 }}>
-                      Đang thống kê dữ liệu...
+                        <TableCell
+                          rowSpan={3}
+                          sx={{
+                            ...headerCellSx,
+                            minWidth: 75,
+                          }}
+                        >
+                          SĨ SỐ
+                        </TableCell>
+
+                        <TableCell
+                          colSpan={showDetailPercent ? 6 : 3}
+                          sx={headerCellSx}
+                        >
+                          LÝ THUYẾT
+                        </TableCell>
+
+                        <TableCell
+                          colSpan={showDetailPercent ? 6 : 3}
+                          sx={headerCellSx}
+                        >
+                          THỰC HÀNH
+                        </TableCell>
+
+                        <TableCell
+                          colSpan={6}
+                          sx={headerCellSx}
+                        >
+                          TỔNG CỘNG
+                        </TableCell>
+                      </TableRow>
+
+                      <TableRow>
+                        {renderCategoryHeader(showDetailPercent)}
+                        {renderCategoryHeader(showDetailPercent)}
+                        {renderCategoryHeader(true)}
+                      </TableRow>
+
+                      <TableRow>
+                        {renderSubHeader(showDetailPercent)}
+                        {renderSubHeader(showDetailPercent)}
+                        {renderSubHeader(showDetailPercent)}
+
+                        {renderSubHeader(showDetailPercent)}
+                        {renderSubHeader(showDetailPercent)}
+                        {renderSubHeader(showDetailPercent)}
+
+                        {renderSubHeader(true)}
+                        {renderSubHeader(true)}
+                        {renderSubHeader(true)}
+                      </TableRow>
+                    </TableHead>
+
+                    <TableBody>
+                      {renderRows(rowsToRender)}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{
+                    display: "block",
+                    mt: 2,
+                    textAlign: "right",
+                  }}
+                >
+                  {config.mon === "Công nghệ"
+                    ? "Công nghệ: Lý thuyết và tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5. Thực hành phân loại theo T/H/C."
+                    : "Tin học: Lý thuyết và thực hành: Tốt ≥ 4,5; HT từ 2,5 đến dưới 4,5. Tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5."}
+                </Typography>
+              </>
+            )}
+
+            {/* =================================================
+                CHẾ ĐỘ BIỂU ĐỒ
+            ================================================= */}
+            {viewMode === "chart" && (
+              <Box>
+                {/* CHỌN CHỈ TIÊU */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 1.5,
+                    flexWrap: "wrap",
+                    mb: 2,
+                    p: 2,
+                    bgcolor: "#f4f8fc",
+                    borderRadius: 2,
+                  }}
+                >
+                  <Typography fontWeight="bold">
+                    Chỉ tiêu thống kê cho các biểu đồ bên dưới:
+                  </Typography>
+
+                  <FormControl
+                    size="small"
+                    sx={{ minWidth: 170 }}
+                  >
+                    <Select
+                      value={chartMetric}
+                      onChange={(e) =>
+                        setChartMetric(e.target.value)
+                      }
+                    >
+                      <MenuItem value="lyThuyet">
+                        Lý thuyết
+                      </MenuItem>
+
+                      <MenuItem value="thucHanh">
+                        Thực hành
+                      </MenuItem>
+
+                      <MenuItem value="tongCong">
+                        Tổng cộng
+                      </MenuItem>
+                    </Select>
+                  </FormControl>
+                </Box>
+
+                {/* =================================================
+                    1. THỐNG KÊ KẾT QUẢ THEO LỚP
+                ================================================= */}
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  color="primary"
+                  sx={{ mt: 3, mb: 1 }}
+                >
+                  1. Thống kê kết quả theo lớp
+                </Typography>
+
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 1 }}
+                >
+                  So sánh số lượng học sinh Tốt, Hoàn thành và Chưa hoàn thành ở từng lớp.
+                </Typography>
+
+                <ChartLegend />
+
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: {
+                      xs: "1fr",
+                      md: "repeat(3, minmax(0, 1fr))",
+                    },
+                    gap: 2,
+                    alignItems: "stretch",
+                  }}
+                >
+                  {/* LÝ THUYẾT */}
+                  <Card
+                    variant="outlined"
+                    sx={{
+                      p: { xs: 1.5, sm: 2 },
+                      borderRadius: 2,
+                      minWidth: 0,
+                      borderTop: `4px solid ${CHART_COLORS.blue}`,
+                    }}
+                  >
+                    <Typography
+                      fontWeight="bold"
+                      color="primary"
+                      textAlign="center"
+                      sx={{ mb: 2 }}
+                    >
+                      LÝ THUYẾT
                     </Typography>
-                  </TableCell>
-                </TableRow>
-              ) : rowsToRender.length > 0 ? (
-                renderRows(rowsToRender)
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={totalColumns}
-                    align="center"
-                    sx={{ py: 3 }}
-                  >
-                    Không có dữ liệu thống kê.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
 
-        {/* GHI CHÚ */}
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{
-            display: "block",
-            mt: 2,
-            textAlign: "right",
-          }}
-        >
-          {config.mon === "Công nghệ"
-            ? "Công nghệ: Lý thuyết và tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5. Thực hành phân loại theo T/H/C."
-            : "Tin học: Lý thuyết và thực hành: Tốt ≥ 4,5; HT từ 2,5 đến dưới 4,5. Tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5."}
-        </Typography>
+                    <GroupedBarChart
+                      rows={classRows}
+                      metric="lyThuyet"
+                    />
+                  </Card>
+
+                  {/* THỰC HÀNH */}
+                  <Card
+                    variant="outlined"
+                    sx={{
+                      p: { xs: 1.5, sm: 2 },
+                      borderRadius: 2,
+                      minWidth: 0,
+                      borderTop: `4px solid ${CHART_COLORS.HT}`,
+                    }}
+                  >
+                    <Typography
+                      fontWeight="bold"
+                      color="warning.dark"
+                      textAlign="center"
+                      sx={{ mb: 2 }}
+                    >
+                      THỰC HÀNH
+                    </Typography>
+
+                    <GroupedBarChart
+                      rows={classRows}
+                      metric="thucHanh"
+                    />
+                  </Card>
+
+                  {/* TỔNG CỘNG */}
+                  <Card
+                    variant="outlined"
+                    sx={{
+                      p: { xs: 1.5, sm: 2 },
+                      borderRadius: 2,
+                      minWidth: 0,
+                      borderTop: `4px solid ${CHART_COLORS.T}`,
+                    }}
+                  >
+                    <Typography
+                      fontWeight="bold"
+                      color="success.dark"
+                      textAlign="center"
+                      sx={{ mb: 2 }}
+                    >
+                      TỔNG CỘNG
+                    </Typography>
+
+                    <GroupedBarChart
+                      rows={classRows}
+                      metric="tongCong"
+                    />
+                  </Card>
+                </Box>
+
+                <Divider sx={{ my: 3 }} />
+
+                {/* =================================================
+                    2. BIỂU ĐỒ TRÒN
+                ================================================= */}
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  color="primary"
+                  sx={{ mb: 2 }}
+                >
+                  2. Cơ cấu kết quả theo khối và toàn trường
+                </Typography>
+
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 2 }}
+                >
+                  Chỉ tiêu đang xem:{" "}
+                  <b>{METRICS[chartMetric].label}</b>
+                </Typography>
+
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: {
+                      xs: "1fr",
+                      sm: "repeat(2, minmax(0, 1fr))",
+                      lg: "repeat(3, minmax(0, 1fr))",
+                    },
+                    gap: 2,
+                  }}
+                >
+                  {pieRows.map((row) => (
+                    <PieChart
+                      key={row.label}
+                      row={row}
+                      metric={chartMetric}
+                    />
+                  ))}
+                </Box>
+
+                <Divider sx={{ my: 3 }} />
+
+                {/* =================================================
+                    3. XẾP HẠNG
+                ================================================= */}
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  color="primary"
+                  sx={{ mb: 2 }}
+                >
+                  3. Xếp hạng lớp theo tỷ lệ Tốt
+                </Typography>
+
+                <Card
+                  variant="outlined"
+                  sx={{ p: 2, borderRadius: 2 }}
+                >
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mb: 2 }}
+                  >
+                    Xếp hạng theo tỷ lệ số học sinh Tốt trên sĩ số lớp.
+                    Chỉ tiêu: <b>{METRICS[chartMetric].label}</b>.
+                  </Typography>
+
+                  <RankingChart
+                    rows={classRows}
+                    metric={chartMetric}
+                  />
+                </Card>
+
+                <Divider sx={{ my: 3 }} />
+
+                {/* =================================================
+                    4. CƠ CẤU 100%
+                ================================================= */}
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  color="primary"
+                  sx={{ mb: 2 }}
+                >
+                  4. Tỷ lệ Tốt – HT – Chưa HT theo lớp
+                </Typography>
+
+                <Card
+                  variant="outlined"
+                  sx={{ p: 2, borderRadius: 2 }}
+                >
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mb: 2 }}
+                  >
+                    Tỷ lệ được tính trên tổng số kết quả đã phân loại
+                    của từng lớp.
+                    Chỉ tiêu: <b>{METRICS[chartMetric].label}</b>.
+                  </Typography>
+
+                  <StackedBarChart
+                    rows={classRows}
+                    metric={chartMetric}
+                  />
+                </Card>
+
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{
+                    display: "block",
+                    mt: 2,
+                    textAlign: "right",
+                  }}
+                >
+                  {config.mon === "Công nghệ"
+                    ? "Công nghệ: Lý thuyết và tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5. Thực hành phân loại theo T/H/C."
+                    : "Tin học: Lý thuyết và thực hành: Tốt ≥ 4,5; HT từ 2,5 đến dưới 4,5. Tổng cộng: Tốt ≥ 8,5; HT từ 5 đến dưới 8,5."}
+                </Typography>
+              </Box>
+            )}
+          </>
+        )}
       </Card>
     </Box>
   );

@@ -20,7 +20,7 @@ export default function ThanhCongCuDauTrang({
   return (
     <>
       {/* Nút đóng / quay lại dashboard */}
-      <IconButton
+      {/*<IconButton
         onClick={() => window.close()}
         sx={{
           position: "absolute",
@@ -37,7 +37,7 @@ export default function ThanhCongCuDauTrang({
         }}
       >
         <CloseIcon />
-      </IconButton>
+      </IconButton>*/}
 
       {/* 🟩 Nút Lưu, Tải Excel, In, Làm mới,... */}
       <Box

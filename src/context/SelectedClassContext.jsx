@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useState,
+  useRef,
 } from "react";
 
 import {
@@ -29,6 +30,9 @@ export const SelectedClassProvider = ({ children }) => {
 
   const [classes, setClasses] = useState([]);
   const [selectedClass, setSelectedClassState] = useState("");
+
+  // Đánh dấu người dùng đã chủ động chọn lớp
+  const userSelectedRef = useRef(false);
 
   // =====================================================
   // LẮNG NGHE DANH SÁCH LỚP TỪ FIRESTORE
@@ -59,12 +63,13 @@ export const SelectedClassProvider = ({ children }) => {
           JSON.stringify(list)
         );
 
-        // Nếu lớp đang chọn không còn trong danh sách
-        if (selectedClass && !list.includes(selectedClass)) {
+        // Chỉ đổi lớp nếu lớp hiện tại không còn trong danh sách
+        if (
+          selectedClass &&
+          !list.includes(selectedClass)
+        ) {
           const nextClass =
-            config?.lop && list.includes(config.lop)
-              ? config.lop
-              : list[0] || "";
+            list[0] || "";
 
           setSelectedClassState(nextClass);
 
@@ -87,6 +92,7 @@ export const SelectedClassProvider = ({ children }) => {
 
   // =====================================================
   // LẮNG NGHE LỚP ĐƯỢC QUANTRI CẤU HÌNH
+  // Chỉ sử dụng làm lớp mặc định khi chưa có lựa chọn riêng
   // =====================================================
   useEffect(() => {
     const configRef = doc(db, "CONFIG", "config");
@@ -96,8 +102,16 @@ export const SelectedClassProvider = ({ children }) => {
       (snap) => {
         if (!snap.exists()) return;
 
-        const data = snap.data();
+        // Không ghi đè nếu người dùng đã chủ động chọn lớp
+        if (userSelectedRef.current) return;
 
+        // Nếu đã có lớp lưu trong localStorage thì ưu tiên lớp đó
+        const savedClass =
+          localStorage.getItem(selectedKey);
+
+        if (savedClass) return;
+
+        const data = snap.data();
         const lop = String(data.lop || "").trim();
 
         if (!lop) return;
@@ -124,6 +138,8 @@ export const SelectedClassProvider = ({ children }) => {
   // KHỞI TẠO LỚP BAN ĐẦU
   // =====================================================
   useEffect(() => {
+    let cancelled = false;
+
     const initialize = async () => {
       try {
         const cached = localStorage.getItem(classesKey);
@@ -149,31 +165,55 @@ export const SelectedClassProvider = ({ children }) => {
 
           if (snap.exists()) {
             list = [...(snap.data().list || [])].sort();
-            setClasses(list);
 
-            localStorage.setItem(
-              classesKey,
-              JSON.stringify(list)
-            );
+            if (!cancelled) {
+              setClasses(list);
+
+              localStorage.setItem(
+                classesKey,
+                JSON.stringify(list)
+              );
+            }
           }
         }
 
         if (list.length > 0) {
-          const configRef = doc(db, "CONFIG", "config");
-          const configSnap = await getDoc(configRef);
-
-          const configLop = configSnap.exists()
-            ? String(configSnap.data().lop || "").trim()
-            : "";
-
+          // Đọc lớp đã lưu trước
           const savedClass =
             localStorage.getItem(selectedKey);
 
+          // Chỉ đọc CONFIG khi chưa có lớp được lưu
+          let configLop = "";
+
+          if (!savedClass) {
+            const configRef = doc(
+              db,
+              "CONFIG",
+              "config"
+            );
+
+            const configSnap = await getDoc(configRef);
+
+            configLop = configSnap.exists()
+              ? String(
+                  configSnap.data().lop || ""
+                ).trim()
+              : "";
+          }
+
+          // Không ghi đè lựa chọn mới của người dùng
+          if (
+            cancelled ||
+            userSelectedRef.current
+          ) {
+            return;
+          }
+
           const nextClass =
-            configLop && list.includes(configLop)
-              ? configLop
-              : savedClass && list.includes(savedClass)
-                ? savedClass
+            savedClass && list.includes(savedClass)
+              ? savedClass
+              : configLop && list.includes(configLop)
+                ? configLop
                 : list[0];
 
           setSelectedClassState(nextClass);
@@ -192,6 +232,10 @@ export const SelectedClassProvider = ({ children }) => {
     };
 
     initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, [namHocKey]);
 
   // =====================================================
@@ -199,6 +243,12 @@ export const SelectedClassProvider = ({ children }) => {
   // Context + localStorage + CONFIG
   // =====================================================
   const setSelectedClass = async (value) => {
+    if (!value) return;
+
+    // Đánh dấu lựa chọn chủ động trước khi cập nhật
+    userSelectedRef.current = true;
+
+    // Cập nhật giao diện ngay lập tức
     setSelectedClassState(value);
 
     localStorage.setItem(
@@ -237,8 +287,7 @@ export const SelectedClassProvider = ({ children }) => {
 
     try {
       await setDoc(
-        doc(db, "DANHSACH_LOP",
-        namHocKey),
+        doc(db, "DANHSACH_LOP", namHocKey),
         {
           list: updated,
         },
@@ -292,7 +341,13 @@ export const SelectedClassProvider = ({ children }) => {
 
     const nextClass = updated[0] || "";
 
-    await setSelectedClass(nextClass);
+    if (nextClass) {
+      await setSelectedClass(nextClass);
+    } else {
+      userSelectedRef.current = true;
+      setSelectedClassState("");
+      localStorage.setItem(selectedKey, "");
+    }
   };
 
   return (

@@ -14,11 +14,16 @@ import {
   Checkbox,
   FormControl,
   Select,
+  Chip,
 } from "@mui/material";
 
 import {
   ChevronRight,
   ChevronLeft,
+} from "@mui/icons-material";
+import {
+  DescriptionRounded,
+  SchoolRounded,
 } from "@mui/icons-material";
 
 import {
@@ -35,6 +40,7 @@ import { ConfigContext } from "../context/ConfigContext";
 import DeleteExamDialog from "../dialog/DeleteExamDialog";
 import OverwriteConfirmDialog from "../dialog/OverwriteConfirmDialog";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+
 import { createOnTapExam, normalizeOnTapId, checkDuplicateOnTap } from "../utils/createOnTapExam";
 import CloseIcon from "@mui/icons-material/Close";
 import { useNavigate } from "react-router-dom";
@@ -475,179 +481,268 @@ const confirmDeleteOnTap = async () => {
     });
   };
 
+  
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        bgcolor: "#f1f5f9",
-        px: { xs: 1.5, sm: 3 },
-        py: 3,
-        display: "flex",
-        justifyContent: "center",
-      }}
-    >
-      <Card
-        sx={{
-          width: "100%",
-          maxWidth: 800,
-          borderRadius: "10px",
-          overflow: "hidden",
-          boxShadow: "0 10px 35px rgba(0,0,0,0.08)",
-          background: "#fff",
-        }}
-      >
+  <Box
+    sx={{
+      minHeight: "calc(100vh - 44px)",
+      bgcolor: "#f3f6fb",
+      p: { xs: 1.5, sm: 3 },
+      fontFamily: '"Segoe UI", Arial, sans-serif',
+    }}
+  >
+    <Box sx={{ maxWidth: 1600, mx: "auto" }}>
 
       {/* HEADER */}
+
       <Box
         sx={{
-          px: 3,
-          pr: 1.5, // 12px bên phải
-          py: 1.5,
-          bgcolor: "#1976d2",
-          color: "#fff",
+          mb: 3,
+          display: "flex",
+          alignItems: "center",
+          gap: 1.5,
         }}
       >
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
+        <Box
+          sx={{
+            width: 48,
+            height: 48,
+            borderRadius: 2.5,
+            bgcolor: "#e3f2fd",
+            color: "#1976d2",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
         >
+          <DescriptionRounded sx={{ fontSize: 28 }} />
+        </Box>
+
+        <Box sx={{ flex: 1 }}>
           <Typography
             sx={{
-              fontSize: 17,
-              fontWeight: 700,
-              textTransform: "uppercase",
+              fontSize: { xs: 18, sm: 22 },
+              fontWeight: 800,
+              color: "#17365d",
             }}
           >
             QUẢN LÝ ĐỀ KIỂM TRA
           </Typography>
 
-          <IconButton
-            onClick={() => window.close()}
-            sx={{
-              color: "#fff",
-              bgcolor: "rgba(255,255,255,0.12)",
-              border: "1px solid rgba(255,255,255,0.25)",
-              transition: "all .2s ease",
-
-              "&:hover": {
-                bgcolor: "#fff",
-                color: "#ef4444",
-                transform: "scale(1.05)",
-              },
-            }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </Stack>
+          <Typography sx={{ fontSize: 13, color: "#64748b", mt: 0.3 }}>
+            Quản lý ngân hàng đề, đề thi học kỳ và đề ôn tập
+          </Typography>
+        </Box>
       </Box>
 
-      {/* FILTER */}
-      <Box sx={{ px: 3, py: 2.5, borderBottom: "1px solid #e2e8f0" }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
+      {/* THÔNG TIN VÀ BỘ LỌC */}
 
-          <FormControl size="small" sx={{ width: 180 }}>
-            <InputLabel>Năm học</InputLabel>
-            <Select
-              value={selectedYear}
-              label="Năm học"
-              onChange={(e) => setSelectedYear(e.target.value)}
+      <Card
+        elevation={0}
+        sx={{
+          mb: 2.5,
+          border: "1px solid #dbeafe",
+          borderRadius: 3,
+        }}
+      >
+        <Box
+          sx={{
+            p: 2.2,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 2,
+            flexWrap: "wrap",
+          }}
+        >
+          <Box sx={{ minWidth: 170 }}>
+            <Typography
               sx={{
-                bgcolor: "#fff", borderRadius: "5px",
-                "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dbe2ea" },
-                "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#1976d2", borderWidth: 2 },
-              }}
-            >
-              {["2025-2026","2026-2027","2027-2028","2028-2029","2029-2030"].map((y) => (
-                <MenuItem key={y} value={y}>{y}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <Stack direction="row" spacing={1.5}>
-            <Box
-              sx={{
-                px: 2,
-                py: 0.8,
-                borderRadius: "999px",
-                bgcolor: "#e3f2fd",
-                color: "#1976d2",
+                fontSize: 12,
                 fontWeight: 700,
-                fontSize: 14,
+                color: "#64748b",
+                mb: 0.8,
               }}
             >
-              {examList.length} đề ngân hàng
-            </Box>
-
-            <Box
-              sx={{
-                px: 2,
-                py: 0.8,
-                borderRadius: "999px",
-                bgcolor: "#fef3c7",
-                color: "#92400e",
-                fontWeight: 700,
-                fontSize: 14,
-              }}
-            >
-              {filteredSelectedExam.length} đề thi
-            </Box>
-
-            <Box
-              sx={{
-                px: 2,
-                py: 0.8,
-                borderRadius: "999px",
-                bgcolor: "#dcfce7",
-                color: "#166534",
-                fontWeight: 700,
-                fontSize: 14,
-              }}
-            >
-              {onTapList.length} đề ôn tập
-            </Box>
-          </Stack>
-
-        </Stack>
-      </Box>
-
-      {/* CONTENT */}
-      <Box sx={{ p: 3 }}>
-        <Stack direction={{ xs: "column", lg: "row" }} spacing={3}>
-
-          {/* LEFT */}
-          <Box sx={{ flex: 1 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 16, mb: 1.5, color: "#1e293b" }}>
-              Ngân hàng đề
+              NĂM HỌC
             </Typography>
 
-            <Box sx={{
-              height: 350,
-              maxHeight: "45vh",
-              overflowY: "auto",
-              borderRadius: "5px",
-              border: "1px solid #e2e8f0",
-              bgcolor: "#f8fafc",
-              p: 1.2,
-              "&::-webkit-scrollbar": { width: 6 },
-              "&::-webkit-scrollbar-thumb": {
-                background: "#cbd5e1",
-                borderRadius: 999,
-              },
-            }}>
+            <FormControl size="small" sx={{ width: 180 }}>
+              <Select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                sx={{
+                  bgcolor: "#fff",
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  "& .MuiOutlinedInput-notchedOutline": {
+                    borderColor: "#cbd5e1",
+                  },
+                  "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                    borderColor: "#1976d2",
+                    borderWidth: 2,
+                  },
+                }}
+              >
+                {[
+                  "2025-2026",
+                  "2026-2027",
+                  "2027-2028",
+                  "2028-2029",
+                  "2029-2030",
+                ].map((y) => (
+                  <MenuItem key={y} value={y}>
+                    {y}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
 
+          <Stack
+            direction="row"
+            spacing={1}
+            flexWrap="wrap"
+            useFlexGap
+          >
+            <Chip
+              label={`${examList.length} đề ngân hàng`}
+              sx={{
+                bgcolor: "#e3f2fd",
+                color: "#1565c0",
+                fontWeight: 700,
+              }}
+            />
+
+            <Chip
+              label={`${filteredSelectedExam.length} đề thi`}
+              sx={{
+                bgcolor: "#fff7ed",
+                color: "#c2410c",
+                fontWeight: 700,
+              }}
+            />
+
+            <Chip
+              label={`${onTapList.length} đề ôn tập`}
+              sx={{
+                bgcolor: "#dcfce7",
+                color: "#15803d",
+                fontWeight: 700,
+              }}
+            />
+          </Stack>
+        </Box>
+      </Card>
+
+      {/* NỘI DUNG CHÍNH - 3 CỘT */}
+
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "1fr",
+            md: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(3, minmax(0, 1fr))",
+          },
+          gap: 2,
+          alignItems: "start",
+        }}
+      >
+
+        {/* ================================================= */}
+        {/* CỘT 1 - NGÂN HÀNG ĐỀ */}
+        {/* ================================================= */}
+
+        <Card
+          elevation={0}
+          sx={{
+            border: "1px solid #e2e8f0",
+            borderRadius: 3,
+            overflow: "hidden",
+            minWidth: 0,
+          }}
+        >
+          <Box
+            sx={{
+              p: 2,
+              display: "flex",
+              alignItems: "center",
+              gap: 1.2,
+              borderBottom: "1px solid #e2e8f0",
+            }}
+          >
+            <Box
+              sx={{
+                width: 38,
+                height: 38,
+                borderRadius: 2,
+                bgcolor: "#eff6ff",
+                color: "#2563eb",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <DescriptionRounded />
+            </Box>
+
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography fontWeight={800} color="#1e293b">
+                Ngân hàng đề
+              </Typography>
+
+              <Typography fontSize={12} color="#64748b">
+                Chọn đề để tạo đề ôn tập hoặc chuyển sang đề thi
+              </Typography>
+            </Box>
+
+            <Chip
+              size="small"
+              label={examList.length}
+              color="primary"
+              sx={{ fontWeight: 800 }}
+            />
+          </Box>
+
+          <Box sx={{ p: 1.5 }}>
+            <Box
+              sx={{
+                height: 430,
+                maxHeight: "55vh",
+                minHeight: 220,
+                overflowY: "auto",
+                borderRadius: 2,
+                border: "1px solid #e2e8f0",
+                bgcolor: "#f8fafc",
+                p: 1.2,
+                "&::-webkit-scrollbar": { width: 6 },
+                "&::-webkit-scrollbar-thumb": {
+                  bgcolor: "#cbd5e1",
+                  borderRadius: 999,
+                },
+              }}
+            >
               {examList.length === 0 ? (
                 <Box
                   sx={{
                     height: "100%",
+                    minHeight: 180,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    flexDirection: "column",
+                    gap: 1,
                     color: "#94a3b8",
-                    fontWeight: 600,
                   }}
                 >
-                  Chưa có đề
+                  <DescriptionRounded sx={{ fontSize: 36 }} />
+
+                  <Typography fontWeight={600} fontSize={13}>
+                    Chưa có đề trong ngân hàng
+                  </Typography>
                 </Box>
               ) : (
                 <Stack spacing={1}>
@@ -660,308 +755,559 @@ const confirmDeleteOnTap = async () => {
                         onMouseEnter={() => setHoveredExamId(ex.id)}
                         onMouseLeave={() => setHoveredExamId(null)}
                         onClick={() => {
-                          setSelectedExamIds(prev =>
-                            prev.includes(ex.id) ? prev.filter(id => id !== ex.id) : [...prev, ex.id]
+                          setSelectedExamIds((prev) =>
+                            prev.includes(ex.id)
+                              ? prev.filter((id) => id !== ex.id)
+                              : [...prev, ex.id]
                           );
-                          setSelectedExamsToCombine(prev => {
-                            const has = prev.some(e => e.id === ex.id);
-                            return has ? prev.filter(e => e.id !== ex.id) : [...prev, ex];
+
+                          setSelectedExamsToCombine((prev) => {
+                            const has = prev.some((e) => e.id === ex.id);
+
+                            return has
+                              ? prev.filter((e) => e.id !== ex.id)
+                              : [...prev, ex];
                           });
                         }}
                         sx={{
-                          py: 0.7, px: 1.2, borderRadius: "5px", cursor: "pointer",
-                          transition: ".18s",
-                          border: checked ? "2px solid #1976d2" : "1px solid #e2e8f0",
-                          bgcolor: checked ? "#f0f7ff" : "#fff",
-                          "&:hover": { bgcolor: "#f8fbff", borderColor: "#90caf9" },
+                          p: 1.2,
+                          borderRadius: 2,
+                          cursor: "pointer",
+                          transition: "all .18s",
+                          border: checked
+                            ? "1.5px solid #1976d2"
+                            : "1px solid #e2e8f0",
+                          bgcolor: checked ? "#eff6ff" : "#fff",
+                          "&:hover": {
+                            borderColor: "#90caf9",
+                            bgcolor: checked ? "#eff6ff" : "#f8fbff",
+                          },
                         }}
                       >
-                        <Stack direction="row" alignItems="center" spacing={1.5}>
-
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          spacing={1}
+                        >
                           <Checkbox
+                            size="small"
                             checked={checked}
                             onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               const willCheck = e.target.checked;
 
-                              setSelectedExamIds(prev =>
-                                willCheck ? [...prev, ex.id] : prev.filter(id => id !== ex.id)
+                              setSelectedExamIds((prev) =>
+                                willCheck
+                                  ? [...prev, ex.id]
+                                  : prev.filter((id) => id !== ex.id)
                               );
 
-                              setSelectedExamsToCombine(prev => {
-                                const has = prev.some(item => item.id === ex.id);
-                                if (willCheck) return has ? prev : [...prev, ex];
-                                return prev.filter(item => item.id !== ex.id);
+                              setSelectedExamsToCombine((prev) => {
+                                const has = prev.some(
+                                  (item) => item.id === ex.id
+                                );
+
+                                if (willCheck) {
+                                  return has ? prev : [...prev, ex];
+                                }
+
+                                return prev.filter(
+                                  (item) => item.id !== ex.id
+                                );
                               });
                             }}
+                            sx={{ p: 0.5 }}
                           />
 
-                          <Typography sx={{ flex: 1, fontSize: 15, fontWeight: 500, color: "#1e293b", lineHeight: 1.5 }}>
-                            {formatExamTitle(ex.tenDe || ex.id)}
-                          </Typography>
-
-                          <Stack direction="row" spacing={1} alignItems="center"
-                            sx={{ opacity: hoveredExamId === ex.id ? 1 : 0, transition: ".18s" }}
-                          >
-                            <IconButton size="small" color="error" onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedExamToDelete(ex);
-                              setOpenDeleteDialog(true);
-                            }} sx={{ bgcolor: "#fee2e2", "&:hover": { bgcolor: "#fecaca" } }}>
-                              <DeleteOutlineIcon fontSize="small" />
-                            </IconButton>
-
-                            <IconButton size="small" color="primary" onClick={async (e) => {
-                              e.stopPropagation();
-                              setSelectedExam(prev => prev.some(i => i.id === ex.id) ? prev : [...prev, ex]);
-                              await addExamToFirestore(ex);
-                            }} sx={{ bgcolor: "#e3f2fd", "&:hover": { bgcolor: "#bbdefb" } }}>
-                              <ChevronRight />
-                            </IconButton>
-                          </Stack>
-
-                        </Stack>
-                      </Box>
-                    );
-                  })}
-                </Stack>
-              )}
-
-            </Box>
-
-            <Stack direction="row" spacing={2} sx={{ mt: 2, flexWrap: "wrap" }}>
-              <Button
-                variant="contained"
-                color="success"
-                onClick={handleCreateOnTap}
-                sx={{
-                  borderRadius: "12px",
-                  px: 3,
-                  py: 1.2,
-                  textTransform: "none",
-                  fontWeight: 700,
-                  boxShadow: "none",
-                }}
-              >
-                Tạo đề ôn tập
-              </Button>
-            </Stack>
-          </Box>
-
-          {/* RIGHT */}
-          <Stack sx={{ flex: 1 }} spacing={3}>
-
-            {/* ĐỀ THI */}
-            <Box>
-              <Typography
-                sx={{
-                  fontWeight: 700,
-                  fontSize: 16,
-                  mb: 1.5,
-                  color: "#1e293b",
-                }}
-              >
-                Đề thi học kì
-              </Typography>
-
-              <Box
-                sx={{
-                  maxHeight: 350,
-                  minHeight: 70,
-                  overflowY: "auto",
-                  borderRadius: "5px",
-                  border: "1px solid #e2e8f0",
-                  bgcolor: "#f8fafc",
-                  p: 1.2,
-                  "&::-webkit-scrollbar": { width: 6 },
-                  "&::-webkit-scrollbar-thumb": {
-                    background: "#cbd5e1",
-                    borderRadius: 999,
-                  },
-                }}
-              >
-                {filteredSelectedExam.length === 0 ? (
-                  <Box
-                    sx={{
-                      height: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "#94a3b8",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Chưa chọn đề
-                  </Box>
-                ) : (
-                  <Stack spacing={1}>
-                    {filteredSelectedExam.map((ex) => (
-                      <Box
-                        key={ex.id}
-                        onMouseEnter={() => {
-                          setPendingSelectedExam(ex);
-                          setHoveredSelectedId(ex.id);
-                        }}
-                        onMouseLeave={() => {
-                          setPendingSelectedExam(null);
-                          setHoveredSelectedId(null);
-                        }}
-                        sx={{
-                          p: 1.5,
-                          borderRadius: "5px",
-                          transition: ".18s",
-                          border:
-                            pendingSelectedExam?.id === ex.id
-                              ? "2px solid #1976d2"
-                              : "1px solid #e2e8f0",
-                          bgcolor:
-                            pendingSelectedExam?.id === ex.id
-                              ? "#f0f7ff"
-                              : "#fff",
-                          "&:hover": {
-                            bgcolor: "#f8fbff",
-                            borderColor: "#90caf9",
-                          },
-                        }}
-                      >
-                        <Stack direction="row" alignItems="center" spacing={1.5}>
                           <Typography
                             sx={{
                               flex: 1,
-                              fontSize: 15,
-                              fontWeight: 500,
+                              minWidth: 0,
+                              fontSize: 14,
+                              fontWeight: checked ? 700 : 500,
                               color: "#1e293b",
+                              lineHeight: 1.5,
+                              overflowWrap: "anywhere",
                             }}
                           >
                             {formatExamTitle(ex.tenDe || ex.id)}
                           </Typography>
 
-                          <Box
+                          <Stack
+                            direction="row"
+                            spacing={0.5}
+                            alignItems="center"
                             sx={{
-                              opacity: hoveredSelectedId === ex.id ? 1 : 0,
+                              flexShrink: 0,
+                              opacity: {
+                                xs: 1,
+                                sm: hoveredExamId === ex.id ? 1 : 0.5,
+                              },
                               transition: ".18s",
                             }}
                           >
                             <IconButton
                               size="small"
                               color="error"
-                              onClick={async () => {
-                                setSelectedExam((prev) =>
-                                  prev.filter((e) => e.id !== ex.id)
-                                );
-                                await removeExamFromFirestore(ex);
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedExamToDelete(ex);
+                                setOpenDeleteDialog(true);
                               }}
                               sx={{
-                                bgcolor: "#fee2e2",
-                                "&:hover": { bgcolor: "#fecaca" },
-                              }}
-                            >
-                              <ChevronLeft />
-                            </IconButton>
-                          </Box>
-                        </Stack>
-                      </Box>
-                    ))}
-                  </Stack>
-                )}
-              </Box>
-            </Box>
-
-            {/* ÔN TẬP */}
-            <Box>
-              <Typography sx={{ fontSize: 16, mb: 1.5, color: "#1e293b", fontWeight: 700 }}>
-                Đề ôn tập
-              </Typography>
-
-              <Box
-                sx={{
-                  maxHeight: 350,
-                  minHeight: 70,
-                  overflowY: "auto",
-                  borderRadius: "5px",
-                  border: "1px solid #e2e8f0",
-                  bgcolor: "#f8fafc",
-                  p: 1.2,
-                  "&::-webkit-scrollbar": { width: 6 },
-                  "&::-webkit-scrollbar-thumb": { background: "#cbd5e1", borderRadius: 999 },
-                }}
-              >
-                {onTapList.length === 0 ? (
-                  <Box
-                    sx={{
-                      height: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "#94a3b8",
-                    }}
-                  >
-                    Chưa có đề ôn tập
-                  </Box>
-                ) : (
-                  <Stack spacing={1}>
-                    {onTapList.map((ex) => (
-                      <Box
-                        key={ex.id}
-                        onMouseEnter={() => setHoveredOnTapId(ex.id)}
-                        onMouseLeave={() => setHoveredOnTapId(null)}
-                        sx={{
-                          p: 1.5,
-                          borderRadius: "5px",
-                          border: "1px solid #e2e8f0",
-                          bgcolor: "#fff",
-                          transition: ".18s",
-                          "&:hover": { borderColor: "#90caf9", bgcolor: "#f8fbff" },
-                        }}
-                      >
-                        <Stack direction="row" alignItems="center" spacing={1.5}>
-                          <Box sx={{ flex: 1 }}>
-                            <Typography sx={{ fontSize: 15, color: "#1e293b" }}>
-                              {formatOnTapTitle(ex.id)}
-                            </Typography>
-
-                            <Typography sx={{ fontSize: 13, color: "#64748b", mt: 0.5 }}>
-                              {ex.questions?.length || 0} câu hỏi
-                            </Typography>
-                          </Box>
-
-                          <Box sx={{ opacity: hoveredOnTapId === ex.id ? 1 : 0, transition: ".18s" }}>
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={() => handleDeleteOnTap(ex)}
-                              sx={{
-                                bgcolor: "#fee2e2",
-                                "&:hover": { bgcolor: "#fecaca" },
+                                bgcolor: "#fef2f2",
+                                "&:hover": { bgcolor: "#fee2e2" },
                               }}
                             >
                               <DeleteOutlineIcon fontSize="small" />
                             </IconButton>
-                          </Box>
+
+                            <IconButton
+                              size="small"
+                              color="primary"
+                              onClick={async (e) => {
+                                e.stopPropagation();
+
+                                setSelectedExam((prev) =>
+                                  prev.some((i) => i.id === ex.id)
+                                    ? prev
+                                    : [...prev, ex]
+                                );
+
+                                await addExamToFirestore(ex);
+                              }}
+                              sx={{
+                                bgcolor: "#eff6ff",
+                                "&:hover": { bgcolor: "#dbeafe" },
+                              }}
+                            >
+                              <ChevronRight />
+                            </IconButton>
+                          </Stack>
                         </Stack>
                       </Box>
-                    ))}
-                  </Stack>
-                )}
-              </Box>
+                    );
+                  })}
+                </Stack>
+              )}
             </Box>
 
-          </Stack>
-        </Stack>
+            {/* TẠO ĐỀ ÔN TẬP */}
+
+            <Button
+              fullWidth
+              variant="contained"
+              color="success"
+              onClick={handleCreateOnTap}
+              disabled={selectedExamsToCombine.length === 0}
+              sx={{
+                mt: 1.5,
+                py: 1.2,
+                borderRadius: 2,
+                textTransform: "none",
+                fontWeight: 800,
+                boxShadow: "none",
+                "&:hover": { boxShadow: "none" },
+              }}
+            >
+              Tạo đề ôn tập
+              {selectedExamsToCombine.length > 0
+                ? ` (${selectedExamsToCombine.length} đề đã chọn)`
+                : ""}
+            </Button>
+          </Box>
+        </Card>
+
+        {/* ================================================= */}
+        {/* CỘT 2 - ĐỀ THI HỌC KỲ */}
+        {/* ================================================= */}
+
+        <Card
+          elevation={0}
+          sx={{
+            border: "1px solid #e2e8f0",
+            borderRadius: 3,
+            overflow: "hidden",
+            minWidth: 0,
+          }}
+        >
+          <Box
+            sx={{
+              p: 2,
+              display: "flex",
+              alignItems: "center",
+              gap: 1.2,
+              borderBottom: "1px solid #e2e8f0",
+            }}
+          >
+            <Box
+              sx={{
+                width: 38,
+                height: 38,
+                borderRadius: 2,
+                bgcolor: "#fff7ed",
+                color: "#ea580c",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <SchoolRounded />
+            </Box>
+
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography fontWeight={800} color="#1e293b">
+                Đề thi học kỳ
+              </Typography>
+
+              <Typography fontSize={12} color="#64748b">
+                Danh sách đề đã được lựa chọn
+              </Typography>
+            </Box>
+
+            <Chip
+              size="small"
+              label={filteredSelectedExam.length}
+              sx={{
+                bgcolor: "#fff7ed",
+                color: "#c2410c",
+                fontWeight: 800,
+              }}
+            />
+          </Box>
+
+          <Box sx={{ p: 1.5 }}>
+            <Box
+              sx={{
+                height: 430,
+                maxHeight: "55vh",
+                minHeight: 220,
+                overflowY: "auto",
+                borderRadius: 2,
+                border: "1px solid #e2e8f0",
+                bgcolor: "#f8fafc",
+                p: 1.2,
+                "&::-webkit-scrollbar": { width: 6 },
+                "&::-webkit-scrollbar-thumb": {
+                  bgcolor: "#cbd5e1",
+                  borderRadius: 999,
+                },
+              }}
+            >
+              {filteredSelectedExam.length === 0 ? (
+                <Box
+                  sx={{
+                    minHeight: 180,
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#94a3b8",
+                    flexDirection: "column",
+                    gap: 0.5,
+                  }}
+                >
+                  <SchoolRounded sx={{ fontSize: 28 }} />
+
+                  <Typography fontSize={13} fontWeight={600}>
+                    Chưa có đề thi
+                  </Typography>
+                </Box>
+              ) : (
+                <Stack spacing={1}>
+                  {filteredSelectedExam.map((ex) => (
+                    <Box
+                      key={ex.id}
+                      onMouseEnter={() => {
+                        setPendingSelectedExam(ex);
+                        setHoveredSelectedId(ex.id);
+                      }}
+                      onMouseLeave={() => {
+                        setPendingSelectedExam(null);
+                        setHoveredSelectedId(null);
+                      }}
+                      sx={{
+                        p: 1.2,
+                        borderRadius: 2,
+                        border:
+                          pendingSelectedExam?.id === ex.id
+                            ? "1.5px solid #1976d2"
+                            : "1px solid #e2e8f0",
+                        bgcolor:
+                          pendingSelectedExam?.id === ex.id
+                            ? "#eff6ff"
+                            : "#fff",
+                        transition: ".18s",
+                        "&:hover": {
+                          borderColor: "#90caf9",
+                          bgcolor: "#f8fbff",
+                        },
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        alignItems="center"
+                        spacing={1}
+                      >
+                        <Box
+                          sx={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 1.5,
+                            bgcolor: "#eff6ff",
+                            color: "#2563eb",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <DescriptionRounded fontSize="small" />
+                        </Box>
+
+                        <Typography
+                          sx={{
+                            flex: 1,
+                            minWidth: 0,
+                            fontSize: 14,
+                            fontWeight: 600,
+                            color: "#1e293b",
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          {formatExamTitle(ex.tenDe || ex.id)}
+                        </Typography>
+
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={async () => {
+                            setSelectedExam((prev) =>
+                              prev.filter((e) => e.id !== ex.id)
+                            );
+
+                            await removeExamFromFirestore(ex);
+                          }}
+                          sx={{
+                            flexShrink: 0,
+                            bgcolor: "#fef2f2",
+                            "&:hover": { bgcolor: "#fee2e2" },
+                          }}
+                        >
+                          <ChevronLeft />
+                        </IconButton>
+                      </Stack>
+                    </Box>
+                  ))}
+                </Stack>
+              )}
+            </Box>
+          </Box>
+        </Card>
+
+        {/* ================================================= */}
+        {/* CỘT 3 - ĐỀ ÔN TẬP */}
+        {/* ================================================= */}
+
+        <Card
+          elevation={0}
+          sx={{
+            border: "1px solid #e2e8f0",
+            borderRadius: 3,
+            overflow: "hidden",
+            minWidth: 0,
+          }}
+        >
+          <Box
+            sx={{
+              p: 2,
+              display: "flex",
+              alignItems: "center",
+              gap: 1.2,
+              borderBottom: "1px solid #e2e8f0",
+            }}
+          >
+            <Box
+              sx={{
+                width: 38,
+                height: 38,
+                borderRadius: 2,
+                bgcolor: "#f0fdf4",
+                color: "#16a34a",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <DescriptionRounded />
+            </Box>
+
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography fontWeight={800} color="#1e293b">
+                Đề ôn tập
+              </Typography>
+
+              <Typography fontSize={12} color="#64748b">
+                Các đề ôn tập đã được tạo
+              </Typography>
+            </Box>
+
+            <Chip
+              size="small"
+              label={onTapList.length}
+              sx={{
+                bgcolor: "#dcfce7",
+                color: "#15803d",
+                fontWeight: 800,
+              }}
+            />
+          </Box>
+
+          <Box sx={{ p: 1.5 }}>
+            <Box
+              sx={{
+                height: 430,
+                maxHeight: "55vh",
+                minHeight: 220,
+                overflowY: "auto",
+                borderRadius: 2,
+                border: "1px solid #e2e8f0",
+                bgcolor: "#f8fafc",
+                p: 1.2,
+                "&::-webkit-scrollbar": { width: 6 },
+                "&::-webkit-scrollbar-thumb": {
+                  bgcolor: "#cbd5e1",
+                  borderRadius: 999,
+                },
+              }}
+            >
+              {onTapList.length === 0 ? (
+                <Box
+                  sx={{
+                    minHeight: 180,
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#94a3b8",
+                    flexDirection: "column",
+                    gap: 0.5,
+                  }}
+                >
+                  <DescriptionRounded sx={{ fontSize: 28 }} />
+
+                  <Typography fontSize={13} fontWeight={600}>
+                    Chưa có đề ôn tập
+                  </Typography>
+                </Box>
+              ) : (
+                <Stack spacing={1}>
+                  {onTapList.map((ex) => (
+                    <Box
+                      key={ex.id}
+                      onMouseEnter={() => setHoveredOnTapId(ex.id)}
+                      onMouseLeave={() => setHoveredOnTapId(null)}
+                      sx={{
+                        p: 1.2,
+                        borderRadius: 2,
+                        border: "1px solid #e2e8f0",
+                        bgcolor: "#fff",
+                        transition: ".18s",
+                        "&:hover": {
+                          borderColor: "#86efac",
+                          bgcolor: "#f0fdf4",
+                        },
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        alignItems="center"
+                        spacing={1}
+                      >
+                        <Box
+                          sx={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 1.5,
+                            bgcolor: "#f0fdf4",
+                            color: "#16a34a",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <DescriptionRounded fontSize="small" />
+                        </Box>
+
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography
+                            sx={{
+                              fontSize: 14,
+                              fontWeight: 600,
+                              color: "#1e293b",
+                              overflowWrap: "anywhere",
+                            }}
+                          >
+                            {formatOnTapTitle(ex.id)}
+                          </Typography>
+
+                          <Typography
+                            sx={{
+                              fontSize: 12,
+                              color: "#64748b",
+                              mt: 0.3,
+                            }}
+                          >
+                            {ex.questions?.length || 0} câu hỏi
+                          </Typography>
+                        </Box>
+
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => handleDeleteOnTap(ex)}
+                          sx={{
+                            flexShrink: 0,
+                            bgcolor: "#fef2f2",
+                            "&:hover": { bgcolor: "#fee2e2" },
+                          }}
+                        >
+                          <DeleteOutlineIcon fontSize="small" />
+                        </IconButton>
+                      </Stack>
+                    </Box>
+                  ))}
+                </Stack>
+              )}
+            </Box>
+          </Box>
+        </Card>
       </Box>
 
-    </Card>
+      {/* FOOTER */}
 
-    {/* ===== SNACKBAR ===== */}
+      <Typography
+        sx={{
+          textAlign: "center",
+          mt: 3,
+          fontSize: 11.5,
+          color: "#94a3b8",
+        }}
+      >
+        HỆ THỐNG THÔNG TIN QUẢN LÝ GIÁO DỤC
+      </Typography>
+    </Box>
+
+    {/* SNACKBAR */}
 
     <Snackbar
       open={snackbar.open}
       autoHideDuration={3000}
       onClose={() =>
-        setSnackbar((s) => ({
-          ...s,
-          open: false,
-        }))
+        setSnackbar((s) => ({ ...s, open: false }))
       }
       anchorOrigin={{
         vertical: "bottom",
@@ -972,13 +1318,10 @@ const confirmDeleteOnTap = async () => {
         severity={snackbar.severity}
         variant="filled"
         onClose={() =>
-          setSnackbar((s) => ({
-            ...s,
-            open: false,
-          }))
+          setSnackbar((s) => ({ ...s, open: false }))
         }
         sx={{
-          borderRadius: "12px",
+          borderRadius: 2,
           fontWeight: 600,
         }}
       >
@@ -986,15 +1329,13 @@ const confirmDeleteOnTap = async () => {
       </Alert>
     </Snackbar>
 
-    {/* ===== DELETE DIALOG ===== */}
+    {/* DELETE DIALOG */}
 
     <DeleteExamDialog
       open={openDeleteDialog}
       onClose={() => {
         setOpenDeleteDialog(false);
-        setSelectedExamToDelete(
-          null
-        );
+        setSelectedExamToDelete(null);
         setOnTapToDelete(null);
       }}
       onConfirm={() => {
@@ -1006,6 +1347,8 @@ const confirmDeleteOnTap = async () => {
       }}
     />
 
+    {/* OVERWRITE DIALOG */}
+
     <OverwriteConfirmDialog
       open={openOverwriteDialog}
       onClose={() => {
@@ -1016,4 +1359,5 @@ const confirmDeleteOnTap = async () => {
     />
   </Box>
 );
+
 }

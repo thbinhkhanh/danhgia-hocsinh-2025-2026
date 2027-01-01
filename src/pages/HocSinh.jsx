@@ -598,8 +598,8 @@ export default function HocSinh() {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
-        pt: 3,
+        //background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
+        pt: -2,
         px: 3,
       }}
     >
@@ -615,7 +615,7 @@ export default function HocSinh() {
           position: "relative",
         }}
       >
-        <IconButton
+        {/*<IconButton
           onClick={() => window.close()}
           sx={{
             position: "absolute",
@@ -632,7 +632,7 @@ export default function HocSinh() {
           }}
         >
           <CloseIcon />
-        </IconButton>
+        </IconButton>*/}
 
         {/* TIÊU ĐỀ */}
         <Box sx={{ textAlign: "center", mb: -1 }}>

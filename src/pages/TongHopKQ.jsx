@@ -1,4 +1,9 @@
-import React, { useState, useEffect, useContext, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useContext,
+  useCallback,
+} from "react";
 
 // ================= MUI =================
 import {
@@ -21,12 +26,15 @@ import {
   Alert,
 } from "@mui/material";
 
-import { useNavigate } from "react-router-dom";
-
 // ================= ICONS =================
-import { Delete, FileDownload } from "@mui/icons-material";
-import CloseIcon from "@mui/icons-material/Close";
-import RefreshIcon from "@mui/icons-material/Refresh";
+import {
+  Delete,
+  FileDownload,
+  AssessmentRounded,
+  RefreshRounded,
+  PeopleAltRounded,
+  FactCheckRounded,
+} from "@mui/icons-material";
 
 import DeleteDataClassesDialog from "../dialog/DeleteDataClassesDialog";
 import DeleteStudentConfirmDialog from "../dialog/DeleteStudentConfirmDialog";
@@ -49,6 +57,7 @@ import { useSelectedClass } from "../context/SelectedClassContext";
 // ================= UTILS =================
 import { exportKetQuaExcel } from "../utils/exportKetQuaExcel";
 
+// ================= CONSTANTS =================
 const ACTIVITY_TYPES = [
   { value: "kiemtrabaicu", label: "Kiểm tra bài cũ" },
   { value: "phieuhoc", label: "Phiếu học tập" },
@@ -75,16 +84,15 @@ const HOC_KY_MAP = {
 
 const WEEK_OPTIONS = Array.from({ length: 35 }, (_, idx) => idx + 1);
 
+// ================= QUY ĐỔI ĐIỂM =================
 const toScale10 = (val) => {
   if (val === "" || val === null || val === undefined) return "";
 
   const num = Number(val);
   if (!Number.isFinite(num)) return val;
 
-  // Quy đổi về thang 10
   const score = num > 10 ? num / 10 : num;
 
-  // Làm tròn theo bước 0.5
   return Math.round(score * 2) / 2;
 };
 
@@ -109,7 +117,6 @@ const getNodeByActivityType = (
     case "ktdk":
       return d?.[subjectKey]?.ktdk?.[hocKyCode] || {};
 
-    // ÔN TẬP: TinHoc.ontap.CKI hoặc CongNghe.ontap.CKI
     case "ontap":
       return d?.[subjectKey]?.ontap?.[hocKyCode] || {};
 
@@ -133,34 +140,34 @@ const getNodeByActivityType = (
   }
 };
 
-// Chuẩn hóa các trường hiển thị cho từng loại (bài tập tuần quy đổi thang điểm 10)
+// ================= CHUYỂN DỮ LIỆU THÀNH DÒNG =================
 const mapNodeToRow = (docSnap, subjectKey, hocKyCode, week, type) => {
   const d = docSnap.data() || {};
-  const node = getNodeByActivityType(d, subjectKey, hocKyCode, week, type);
+
+  const node = getNodeByActivityType(
+    d,
+    subjectKey,
+    hocKyCode,
+    week,
+    type
+  );
 
   let diem = "";
 
   if (type === "baitaptuan") {
     diem = toScale10(node.TN_diem ?? node.diem ?? "");
-
   } else if (type === "kiemtrabaicu") {
     diem = toScale10(node.TN_diem ?? node.diem ?? "");
-
   } else if (type === "phieuhoc") {
     diem = toScale10(node.diem ?? node.TN_diem ?? "");
-
   } else if (type === "ktdk" || type === "ontap") {
     diem = node.lyThuyet ?? node.diem ?? "";
-
   } else if (type === "khobau") {
     diem = toScale10(
       node.GAME_diem ?? node.diem ?? node.TN_diem ?? ""
     );
-
   } else if (type === "dautruong") {
-    // Hiển thị điểm thực tế đã lưu, không quy đổi thang 10
     diem = node.DT_diem ?? node.diem ?? node.TN_diem ?? "";
-
   } else {
     diem = node.diem ?? node.TN_diem ?? node.lyThuyet ?? "";
   }
@@ -189,9 +196,13 @@ const mapNodeToRow = (docSnap, subjectKey, hocKyCode, week, type) => {
   };
 };
 
-// Tạo object cập nhật xóa dữ liệu theo từng loại
-// Tạo object cập nhật xóa dữ liệu theo từng loại
-const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
+// ================= TẠO DỮ LIỆU RESET =================
+const buildClearUpdatesByType = (
+  subjectKey,
+  hocKyCode,
+  week,
+  type
+) => {
   switch (type) {
     case "kiemtrabaicu":
       return {
@@ -210,7 +221,6 @@ const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
         [`${subjectKey}.dgtx.tuan_${week}.thoiGianLamBai`]: null,
       };
 
-    // ÔN TẬP: xóa đúng node ontap của học kỳ
     case "ontap":
       return {
         [`${subjectKey}.ontap.${hocKyCode}`]: deleteField(),
@@ -242,9 +252,8 @@ const buildClearUpdatesByType = (subjectKey, hocKyCode, week, type) => {
   }
 };
 
+// ================= COMPONENT =================
 export default function TongHopKQ() {
-  const navigate = useNavigate();
-
   // ================= CONTEXT =================
   const { config } = useContext(ConfigContext);
 
@@ -253,28 +262,35 @@ export default function TongHopKQ() {
     selectedClass,
   } = useSelectedClass();
 
-  // Lớp được chọn riêng trong TongHopKQ
-  const [selectedLop, setSelectedLop] = useState(selectedClass || "");
+  const namHocKey = (
+    config?.namHoc || "2026-2027"
+  ).replace(/-/g, "_");
 
-  // Đồng bộ lớp mặc định từ Context khi Context thay đổi
+  // ================= FILTER STATE =================
+  const [selectedLop, setSelectedLop] = useState(
+    selectedClass || ""
+  );
+
+  const [selectedMon, setSelectedMon] = useState("Tin học");
+  const [activityType, setActivityType] = useState("ktdk");
+
+  const [selectedHocKy, setSelectedHocKy] = useState(
+    config?.hocKy || "Giữa kỳ I"
+  );
+
+  const [selectedWeek, setSelectedWeek] = useState(
+    Number(config?.tuan) || 1
+  );
+
+  const [results, setResults] = useState([]);
+
+  // ================= ĐỒNG BỘ CONTEXT =================
   useEffect(() => {
     if (selectedClass) {
       setSelectedLop(selectedClass);
     }
   }, [selectedClass]);
 
-  const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
-
-  // ================= DATA STATE =================
-  const [selectedMon, setSelectedMon] = useState("Tin học");
-  const [activityType, setActivityType] = useState("ktdk");
-  const [selectedHocKy, setSelectedHocKy] = useState(
-    config?.hocKy || "Giữa kỳ I"
-  );
-  const [selectedWeek, setSelectedWeek] = useState(Number(config?.tuan) || 1);
-  const [results, setResults] = useState([]);
-
-  // Đồng bộ giá trị mặc định khi config tải xong hoặc đổi
   useEffect(() => {
     if (config?.hocKy) {
       setSelectedHocKy(config.hocKy);
@@ -290,7 +306,7 @@ export default function TongHopKQ() {
   const isSemesterBased =
     activityType === "ontap" || activityType === "ktdk";
 
-  // ================= LOADING / ACTION =================
+  // ================= LOADING =================
   const [loading, setLoading] = useState(false);
 
   // ================= SNACKBAR =================
@@ -305,21 +321,22 @@ export default function TongHopKQ() {
   const [deleteItem, setDeleteItem] = useState(null);
   const [openDeleteRow, setOpenDeleteRow] = useState(false);
 
+  // ================= STYLE ICON BUTTON =================
   const circleIconStyle = {
-    bgcolor: "white",
-    boxShadow: 1,
-    p: 0.5,
-    width: 35,
-    height: 35,
+    bgcolor: "#fff",
+    boxShadow: "0 2px 8px rgba(15, 23, 42, 0.12)",
+    border: "1px solid #e2e8f0",
+    width: 38,
+    height: 38,
     "& svg": {
       fontSize: 20,
     },
     "&:hover": {
-      bgcolor: "primary.light",
-      color: "white",
+      bgcolor: "#eaf3ff",
     },
   };
 
+  // ================= TẢI KẾT QUẢ =================
   const loadResults = useCallback(
     async ({ showRefreshToast = false } = {}) => {
       if (!selectedLop || !selectedMon) return;
@@ -330,12 +347,18 @@ export default function TongHopKQ() {
 
       try {
         const classKey = selectedLop.replace(/\./g, "_");
+
         const subjectKey =
-          selectedMon === "Công nghệ" ? "CongNghe" : "TinHoc";
+          selectedMon === "Công nghệ"
+            ? "CongNghe"
+            : "TinHoc";
+
         const hocKyCode = HOC_KY_MAP[selectedHocKy] || "";
+
         const currentTypeLabel =
-          ACTIVITY_TYPES.find((item) => item.value === activityType)?.label ||
-          activityType;
+          ACTIVITY_TYPES.find(
+            (item) => item.value === activityType
+          )?.label || activityType;
 
         const colRef = collection(
           db,
@@ -367,20 +390,34 @@ export default function TongHopKQ() {
           )
         );
 
-        // Sắp xếp tên chuẩn tiếng Việt
+        // Sắp xếp tên theo chuẩn tiếng Việt
         const compareVietnameseName = (a, b) => {
-          const namePartsA = (a.hoVaTen || "").trim().split(" ").reverse();
-          const namePartsB = (b.hoVaTen || "").trim().split(" ").reverse();
+          const namePartsA = (a.hoVaTen || "")
+            .trim()
+            .split(" ")
+            .reverse();
 
-          const len = Math.max(namePartsA.length, namePartsB.length);
+          const namePartsB = (b.hoVaTen || "")
+            .trim()
+            .split(" ")
+            .reverse();
+
+          const len = Math.max(
+            namePartsA.length,
+            namePartsB.length
+          );
 
           for (let i = 0; i < len; i++) {
             const cmp = (namePartsA[i] || "")
               .toLowerCase()
-              .localeCompare((namePartsB[i] || "").toLowerCase(), "vi");
+              .localeCompare(
+                (namePartsB[i] || "").toLowerCase(),
+                "vi"
+              );
 
             if (cmp !== 0) return cmp;
           }
+
           return 0;
         };
 
@@ -397,6 +434,7 @@ export default function TongHopKQ() {
           const scopeLabel = isSemesterBased
             ? selectedHocKy
             : `Tuần ${selectedWeek}`;
+
           setSnackbarSeverity("info");
           setSnackbarMessage(
             `Đã làm mới dữ liệu lớp ${selectedLop} - ${selectedMon} (${currentTypeLabel} - ${scopeLabel})`
@@ -405,6 +443,7 @@ export default function TongHopKQ() {
         }
       } catch (err) {
         console.error("❌ Lỗi khi load kết quả:", err);
+
         setResults([]);
         setSnackbarSeverity("error");
         setSnackbarMessage("❌ Lỗi khi load kết quả!");
@@ -424,10 +463,12 @@ export default function TongHopKQ() {
     ]
   );
 
+  // ================= TỰ ĐỘNG TẢI KHI ĐỔI BỘ LỌC =================
   useEffect(() => {
     if (!selectedLop || !selectedMon) return;
     if (isSemesterBased && !selectedHocKy) return;
     if (!isSemesterBased && !selectedWeek) return;
+
     loadResults();
   }, [
     selectedLop,
@@ -439,11 +480,17 @@ export default function TongHopKQ() {
     loadResults,
   ]);
 
+  // ================= RESET MỘT HỌC SINH =================
   const handleResetStudent = async (student) => {
     if (!student) return;
 
     const classKey = selectedLop.replace(/\./g, "_");
-    const subjectKey = selectedMon === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+    const subjectKey =
+      selectedMon === "Công nghệ"
+        ? "CongNghe"
+        : "TinHoc";
+
     const hocKyCode = HOC_KY_MAP?.[selectedHocKy] || "";
 
     const docRef = doc(
@@ -478,6 +525,7 @@ export default function TongHopKQ() {
     setDeleteItem(null);
 
     const batch = writeBatch(db);
+
     const updates = buildClearUpdatesByType(
       subjectKey,
       hocKyCode,
@@ -491,30 +539,45 @@ export default function TongHopKQ() {
       await batch.commit();
     } catch (err) {
       console.error("RESET FAIL:", err);
+
       setSnackbarSeverity("error");
       setSnackbarMessage("❌ Reset thất bại trên server!");
       setSnackbarOpen(true);
     }
   };
 
+  // ================= RESET NHIỀU LỚP =================
   const handleResetMultipleClasses = async (selectedClasses) => {
     try {
       setResults([]);
+
       setSnackbarSeverity("success");
       setSnackbarMessage("🧹 Đang reset dữ liệu...");
       setSnackbarOpen(true);
 
       const subjectKey =
-        selectedMon === "Công nghệ" ? "CongNghe" : "TinHoc";
+        selectedMon === "Công nghệ"
+          ? "CongNghe"
+          : "TinHoc";
+
       const hocKyCode = HOC_KY_MAP?.[selectedHocKy] || "";
 
       if (!selectedClasses?.length) return;
 
-      const classKeys = selectedClasses.map((lop) => lop.replace(/\./g, "_"));
+      const classKeys = selectedClasses.map((lop) =>
+        lop.replace(/\./g, "_")
+      );
 
       const snapshots = await Promise.all(
         classKeys.map((classKey) =>
-          getDocs(collection(db, `DATA_${namHocKey}`, classKey, "HOCSINH"))
+          getDocs(
+            collection(
+              db,
+              `DATA_${namHocKey}`,
+              classKey,
+              "HOCSINH"
+            )
+          )
         )
       );
 
@@ -539,19 +602,28 @@ export default function TongHopKQ() {
             activityType
           );
 
-          updatesTasks.push({ docRef, updates });
+          updatesTasks.push({
+            docRef,
+            updates,
+          });
         });
       });
 
       const CHUNK_SIZE = 450;
       const commitTasks = [];
 
-      for (let i = 0; i < updatesTasks.length; i += CHUNK_SIZE) {
+      for (
+        let i = 0;
+        i < updatesTasks.length;
+        i += CHUNK_SIZE
+      ) {
         const batch = writeBatch(db);
 
-        updatesTasks.slice(i, i + CHUNK_SIZE).forEach(({ docRef, updates }) => {
-          batch.update(docRef, updates);
-        });
+        updatesTasks
+          .slice(i, i + CHUNK_SIZE)
+          .forEach(({ docRef, updates }) => {
+            batch.update(docRef, updates);
+          });
 
         commitTasks.push(batch.commit());
       }
@@ -563,12 +635,14 @@ export default function TongHopKQ() {
       setSnackbarOpen(true);
     } catch (err) {
       console.error("RESET MULTI FAIL:", err);
+
       setSnackbarSeverity("error");
       setSnackbarMessage("❌ Reset dữ liệu thất bại!");
       setSnackbarOpen(true);
     }
   };
 
+  // ================= XUẤT EXCEL =================
   const handleExportExcel = () => {
     setOpenExportDialog(true);
   };
@@ -587,13 +661,19 @@ export default function TongHopKQ() {
       ? selectedHocKy
       : `Tuần ${selectedWeek}`;
 
-    exportKetQuaExcel(results, selectedLop, selectedMon, scopeLabel);
+    exportKetQuaExcel(
+      results,
+      selectedLop,
+      selectedMon,
+      scopeLabel
+    );
 
     setSnackbarSeverity("success");
     setSnackbarMessage("✅ Xuất file Excel thành công!");
     setSnackbarOpen(true);
   };
 
+  // ================= SNACKBAR STYLE =================
   const snackbarStyleMap = {
     success: {
       backgroundColor: "#2e7d32",
@@ -621,73 +701,170 @@ export default function TongHopKQ() {
     !loading &&
     Boolean(selectedLop) &&
     Boolean(selectedMon) &&
-    (isSemesterBased ? Boolean(selectedHocKy) : Boolean(selectedWeek));
+    (isSemesterBased
+      ? Boolean(selectedHocKy)
+      : Boolean(selectedWeek));
 
+  // ================= THỐNG KÊ HIỂN THỊ =================
+  const filteredResults = results.filter(
+    (r) =>
+      r.diem !== "" &&
+      r.diem !== null &&
+      r.diem !== undefined
+  );
+
+  const totalStudents = results.length;
+  const completedStudents = filteredResults.length;
+
+  const displayData =
+    completedStudents > 0
+      ? filteredResults.map((item, idx) => ({
+          ...item,
+          stt: idx + 1,
+        }))
+      : Array.from({ length: 5 }, (_, i) => ({
+          stt: i + 1,
+          hoVaTen: "",
+          diem: "",
+          soLanLam: "",
+          thoiGianLamBai: "",
+          ngayHienThi: "",
+        }));
+
+  const currentTypeLabel =
+    ACTIVITY_TYPES.find(
+      (item) => item.value === activityType
+    )?.label || activityType;
+
+  const currentScopeLabel = isSemesterBased
+    ? selectedHocKy
+    : `Tuần ${selectedWeek}`;
+
+  // ================= GIAO DIỆN =================
   return (
     <Box
       sx={{
-        minHeight: "100vh",
-        background: "linear-gradient(to bottom, #e3f2fd, #bbdefb)",
-        pt: 3,
-        px: 2,
-        display: "flex",
-        justifyContent: "center",
+        minHeight: "calc(100vh - 44px)",
+        bgcolor: "#f3f6fb",
+        p: {
+          xs: 1.5,
+          sm: 2,
+          md: 3,
+        },
+        fontFamily: '"Segoe UI", Arial, sans-serif',
       }}
     >
-      <Paper
+      <Box
         sx={{
-          p: 4,
-          borderRadius: 3,
+          maxWidth: 1600,
+          mx: "auto",
           width: "100%",
-          maxWidth: 800,
-          bgcolor: "white",
-          position: "relative",
         }}
-        elevation={6}
       >
-        <IconButton
-          onClick={() => window.close()}
+        {/* ================= HEADER ================= */}
+        <Paper
+          elevation={0}
           sx={{
-            position: "absolute",
-            top: 12,
-            right: 12,
-            color: "#64748b",
-            backgroundColor: "#f1f5f9",
-            "&:hover": {
-              backgroundColor: "#e2e8f0",
-              color: "#ef4444",
+            p: {
+              xs: 2,
+              sm: 2.5,
+              md: 3,
             },
-            boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+            mb: 2,
+            borderRadius: 3,
+            border: "1px solid #e5eaf2",
+            background:
+              "linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%)",
           }}
         >
-          <CloseIcon />
-        </IconButton>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 2,
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
+                minWidth: 0,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 2.5,
+                  bgcolor: "#e8f1ff",
+                  color: "#1976d2",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <AssessmentRounded sx={{ fontSize: 30 }} />
+              </Box>
 
-        <Box sx={{ position: "relative", mb: 2 }}>
-          {/* ICONS – luôn căn trái */}
-          <Box sx={{ display: "flex", alignItems: "center", mt: -2, ml: -2 }}>
-            <Stack direction="row" spacing={1}>
-              <Tooltip title="Xuất Excel">
+              <Box>
+                <Typography
+                  sx={{
+                    fontSize: {
+                      xs: 18,
+                      sm: 21,
+                      md: 23,
+                    },
+                    fontWeight: 800,
+                    color: "#174a80",
+                    lineHeight: 1.3,
+                  }}
+                >
+                  KẾT QUẢ KIỂM TRA
+                </Typography>
+
+                <Typography
+                  sx={{
+                    mt: 0.4,
+                    fontSize: 13,
+                    color: "#64748b",
+                  }}
+                >
+                  Tổng hợp và quản lý kết quả học tập của học sinh
+                </Typography>
+              </Box>
+            </Box>
+
+            {/* CÁC NÚT THAO TÁC */}
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+            >
+              <Tooltip title="Xuất kết quả Excel">
                 <IconButton
                   onClick={handleExportExcel}
                   sx={{
                     ...circleIconStyle,
-                    color: "primary.main",
+                    color: "#1976d2",
                   }}
                 >
                   <FileDownload />
                 </IconButton>
               </Tooltip>
 
-              <Tooltip title="Xóa lớp">
+              <Tooltip title="Xóa dữ liệu nhiều lớp">
                 <IconButton
                   onClick={() => setDeleteDialogOpen(true)}
                   sx={{
                     ...circleIconStyle,
-                    color: "error.main",
+                    color: "#d32f2f",
                     "&:hover": {
-                      bgcolor: "error.main",
-                      color: "white",
+                      bgcolor: "#ffebee",
+                      color: "#c62828",
                     },
                   }}
                 >
@@ -695,26 +872,38 @@ export default function TongHopKQ() {
                 </IconButton>
               </Tooltip>
 
-              <Tooltip title="Tải lại dữ liệu đang hiển thị">
+              <Tooltip title="Tải lại dữ liệu">
                 <span>
                   <IconButton
                     disabled={!canRefresh}
-                    onClick={() => loadResults({ showRefreshToast: true })}
+                    onClick={() =>
+                      loadResults({ showRefreshToast: true })
+                    }
                     sx={{
                       ...circleIconStyle,
-                      color: "info.main",
+                      color: "#0288d1",
                       "&:hover": {
-                        bgcolor: "info.main",
-                        color: "white",
+                        bgcolor: "#e1f5fe",
+                        color: "#0277bd",
+                      },
+                      "&.Mui-disabled": {
+                        bgcolor: "#f1f5f9",
+                        color: "#cbd5e1",
                       },
                     }}
                   >
-                    <RefreshIcon
+                    <RefreshRounded
                       sx={{
-                        animation: loading ? "spin 1s linear infinite" : "none",
+                        animation: loading
+                          ? "spin 1s linear infinite"
+                          : "none",
                         "@keyframes spin": {
-                          "0%": { transform: "rotate(0deg)" },
-                          "100%": { transform: "rotate(360deg)" },
+                          "0%": {
+                            transform: "rotate(0deg)",
+                          },
+                          "100%": {
+                            transform: "rotate(360deg)",
+                          },
                         },
                       }}
                     />
@@ -723,319 +912,439 @@ export default function TongHopKQ() {
               </Tooltip>
             </Stack>
           </Box>
+        </Paper>
 
-          {/* TIÊU ĐỀ */}
-          <Box sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
-            <Typography
-              variant="h5"
-              fontWeight="bold"
-              sx={{
-                color: "#1976d2",
-                mt: 1,
-                textAlign: "center",
-              }}
-            >
-              KẾT QUẢ KIỂM TRA
-            </Typography>
-          </Box>
-        </Box>        
-        <Box
+        {/* ================= BỘ LỌC ================= */}
+        <Paper
+          elevation={0}
           sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "repeat(2, minmax(0, 1fr))",
-              sm: "80px 130px 190px 140px",
+            p: {
+              xs: 2,
+              sm: 2.5,
             },
-            gap: 1,
-            mb: 3,
-            mt: 1,
-            width: "100%",
-            minWidth: 0,
-            boxSizing: "border-box",
-            justifyContent: "center",
+            mb: 2,
+            borderRadius: 3,
+            border: "1px solid #e5eaf2",
+            bgcolor: "#fff",
           }}
         >
-          <TextField
-            select
-            label="Lớp"
-            value={selectedLop}
-            onChange={(e) => setSelectedLop(e.target.value)}
-            size="small"
-            sx={{ width: "100%", minWidth: 0 }}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              mb: 2,
+            }}
           >
-            {classesList.map((lop) => (
-              <MenuItem key={lop} value={lop}>
-                {lop}
-              </MenuItem>
-            ))}
-          </TextField>
+            <FactCheckRounded
+              sx={{
+                color: "#1976d2",
+                fontSize: 22,
+              }}
+            />
 
-          <TextField
-            select
-            label="Môn"
-            value={selectedMon}
-            onChange={(e) => setSelectedMon(e.target.value)}
-            size="small"
-            sx={{ width: "100%", minWidth: 0 }}
-          >
-            {["Tin học", "Công nghệ"].map((mon) => (
-              <MenuItem key={mon} value={mon}>
-                {mon}
-              </MenuItem>
-            ))}
-          </TextField>
-
-          <TextField
-            select
-            label="Loại"
-            value={activityType}
-            onChange={(e) => setActivityType(e.target.value)}
-            size="small"
-            sx={{ width: "100%", minWidth: 0 }}
-          >
-            {ACTIVITY_TYPES.map((item) => (
-              <MenuItem key={item.value} value={item.value}>
-                {item.label}
-              </MenuItem>
-            ))}
-          </TextField>
-
-          {isSemesterBased ? (
-            <TextField
-              select
-              label="Học kì"
-              value={selectedHocKy}
-              onChange={(e) => setSelectedHocKy(e.target.value)}
-              size="small"
-              sx={{ width: "100%", minWidth: 0 }}
+            <Typography
+              sx={{
+                fontWeight: 750,
+                color: "#334155",
+                fontSize: 15,
+              }}
             >
-              {HOC_KY_OPTIONS.map((hk) => (
-                <MenuItem key={hk.code} value={hk.label}>
-                  {hk.label}
-                </MenuItem>
-              ))}
-            </TextField>
-          ) : (
-            <TextField
-              select
-              label="Tuần"
-              value={selectedWeek}
-              onChange={(e) => setSelectedWeek(Number(e.target.value))}
-              size="small"
-              sx={{ width: "100%", minWidth: 0 }}
-            >
-              {WEEK_OPTIONS.map((week) => (
-                <MenuItem key={week} value={week}>
-                  Tuần {week}
-                </MenuItem>
-              ))}
-            </TextField>
-          )}
-        </Box>
-
-
-        {loading ? (
-          <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
-            <CircularProgress />
+              ĐIỀU KIỆN THỐNG KÊ
+            </Typography>
           </Box>
-        ) : (
-          <Box sx={{ width: "100%", overflowX: "auto" }}>
-            <TableContainer
-              component={Paper}
-              sx={{ boxShadow: "none", minWidth: 700 }}
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(4, minmax(0, 1fr))",
+              },
+              gap: 1.5,
+            }}
+          >
+            <TextField
+              select
+              fullWidth
+              label="Lớp"
+              value={selectedLop}
+              onChange={(e) => setSelectedLop(e.target.value)}
+              size="small"
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                  bgcolor: "#fff",
+                },
+              }}
             >
-              <Table size="small">
+              {classesList.map((lop) => (
+                <MenuItem key={lop} value={lop}>
+                  {lop}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            <TextField
+              select
+              fullWidth
+              label="Môn học"
+              value={selectedMon}
+              onChange={(e) => setSelectedMon(e.target.value)}
+              size="small"
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                  bgcolor: "#fff",
+                },
+              }}
+            >
+              {["Tin học", "Công nghệ"].map((mon) => (
+                <MenuItem key={mon} value={mon}>
+                  {mon}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            <TextField
+              select
+              fullWidth
+              label="Loại hoạt động"
+              value={activityType}
+              onChange={(e) => setActivityType(e.target.value)}
+              size="small"
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                  bgcolor: "#fff",
+                },
+              }}
+            >
+              {ACTIVITY_TYPES.map((item) => (
+                <MenuItem
+                  key={item.value}
+                  value={item.value}
+                >
+                  {item.label}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            {isSemesterBased ? (
+              <TextField
+                select
+                fullWidth
+                label="Học kỳ"
+                value={selectedHocKy}
+                onChange={(e) =>
+                  setSelectedHocKy(e.target.value)
+                }
+                size="small"
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: 2,
+                    bgcolor: "#fff",
+                  },
+                }}
+              >
+                {HOC_KY_OPTIONS.map((hk) => (
+                  <MenuItem
+                    key={hk.code}
+                    value={hk.label}
+                  >
+                    {hk.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            ) : (
+              <TextField
+                select
+                fullWidth
+                label="Tuần học"
+                value={selectedWeek}
+                onChange={(e) =>
+                  setSelectedWeek(Number(e.target.value))
+                }
+                size="small"
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: 2,
+                    bgcolor: "#fff",
+                  },
+                }}
+              >
+                {WEEK_OPTIONS.map((week) => (
+                  <MenuItem key={week} value={week}>
+                    Tuần {week}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          </Box>
+        </Paper>
+
+        {/* ================= BẢNG KẾT QUẢ ================= */}
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: 3,
+            border: "1px solid #e5eaf2",
+            bgcolor: "#fff",
+            overflow: "hidden",
+          }}
+        >
+          {/* HEADER BẢNG */}
+          <Box
+            sx={{
+              p: {
+                xs: 1.5,
+                sm: 2,
+              },
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 1,
+              borderBottom: "1px solid #e5eaf2",
+            }}
+          >
+            <Box>
+              <Typography
+                sx={{
+                  fontSize: 16,
+                  fontWeight: 750,
+                  color: "#334155",
+                }}
+              >
+                DANH SÁCH KẾT QUẢ
+              </Typography>
+
+              <Typography
+                sx={{
+                  fontSize: 12,
+                  color: "#64748b",
+                  mt: 0.3,
+                }}
+              >
+                {selectedLop || "Chưa chọn lớp"} · {selectedMon} ·{" "}
+                {currentTypeLabel} · {currentScopeLabel}
+              </Typography>
+            </Box>
+
+            <Typography
+              sx={{
+                fontSize: 12,
+                fontWeight: 650,
+                color: "#1976d2",
+                bgcolor: "#eaf3ff",
+                px: 1.5,
+                py: 0.7,
+                borderRadius: 5,
+              }}
+            >
+              {completedStudents}/{totalStudents} học sinh
+            </Typography>
+          </Box>
+
+          {loading ? (
+            <Box
+              sx={{
+                minHeight: 260,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 1.5,
+              }}
+            >
+              <CircularProgress size={34} />
+
+              <Typography
+                sx={{
+                  fontSize: 13,
+                  color: "#64748b",
+                }}
+              >
+                Đang tải dữ liệu kết quả...
+              </Typography>
+            </Box>
+          ) : (
+            <TableContainer
+              sx={{
+                width: "100%",
+                maxHeight: "calc(100vh - 390px)",
+                minHeight: 260,
+                overflowX: "auto",
+                "&::-webkit-scrollbar": {
+                  height: 8,
+                  width: 8,
+                },
+                "&::-webkit-scrollbar-thumb": {
+                  bgcolor: "#cbd5e1",
+                  borderRadius: 5,
+                },
+              }}
+            >
+              <Table
+                size="small"
+                stickyHeader
+                sx={{
+                  minWidth: activityType === "ontap" ? 850 : 760,
+                  borderCollapse: "separate",
+                  borderSpacing: 0,
+                }}
+              >
                 <TableHead>
                   <TableRow>
-                    <TableCell
-                      sx={{
-                        bgcolor: "#1976d2",
-                        color: "#fff",
-                        textAlign: "center",
-                        width: 50,
-                      }}
-                    >
-                      STT
-                    </TableCell>
-                    <TableCell
-                      sx={{
-                        bgcolor: "#1976d2",
-                        color: "#fff",
-                        textAlign: "center",
-                        width: 200,
-                      }}
-                    >
-                      Họ và tên
-                    </TableCell>
-                    <TableCell
-                      sx={{
-                        bgcolor: "#1976d2",
-                        color: "#fff",
-                        textAlign: "center",
-                        width: 70,
-                      }}
-                    >
-                      Điểm
-                    </TableCell>
-                    {activityType === "ontap" && (
+                    {[
+                      { label: "STT", width: 60 },
+                      { label: "HỌ VÀ TÊN", width: 220 },
+                      { label: "ĐIỂM", width: 85 },
+                      ...(activityType === "ontap"
+                        ? [{ label: "SỐ LẦN", width: 85 }]
+                        : []),
+                      { label: "THỜI GIAN", width: 110 },
+                      { label: "NGÀY", width: 120 },
+                      { label: "XÓA", width: 65 },
+                    ].map((col) => (
                       <TableCell
+                        key={col.label}
+                        align="center"
                         sx={{
+                          width: col.width,
+                          minWidth: col.width,
                           bgcolor: "#1976d2",
                           color: "#fff",
-                          textAlign: "center",
-                          width: 80,
+                          fontWeight: 750,
+                          fontSize: 12,
+                          py: 1.4,
+                          borderBottom: "none",
+                          whiteSpace: "nowrap",
+                          zIndex: 2,
                         }}
                       >
-                        Số lần
+                        {col.label}
                       </TableCell>
-                    )}
-                    <TableCell
-                      sx={{
-                        bgcolor: "#1976d2",
-                        color: "#fff",
-                        textAlign: "center",
-                        width: 70,
-                      }}
-                    >
-                      Thời gian
-                    </TableCell>
-                    <TableCell
-                      sx={{
-                        bgcolor: "#1976d2",
-                        color: "#fff",
-                        textAlign: "center",
-                        width: 100,
-                      }}
-                    >
-                      Ngày
-                    </TableCell>
-                    <TableCell
-                      sx={{
-                        bgcolor: "#1976d2",
-                        color: "#fff",
-                        textAlign: "center",
-                        width: 40,
-                      }}
-                    >
-                      Xóa
-                    </TableCell>
+                    ))}
                   </TableRow>
                 </TableHead>
+
                 <TableBody>
-                  {(() => {
-                    const filtered = results.filter(
-                      (r) =>
-                        r.diem !== "" &&
-                        r.diem !== null &&
-                        r.diem !== undefined
-                    );
+                  {displayData.map((r, index) => {
+                    const hasData =
+                      r.diem !== "" &&
+                      r.diem !== null &&
+                      r.diem !== undefined;
 
-                    const displayData =
-                      filtered.length > 0
-                        ? filtered.map((item, idx) => ({
-                            ...item,
-                            stt: idx + 1,
-                          }))
-                        : Array.from({ length: 5 }, (_, i) => ({
-                            stt: i + 1,
-                            hoVaTen: "",
-                            diem: "",
-                            soLanLam: "",
-                            thoiGianLamBai: "",
-                            ngayHienThi: "",
-                          }));
+                    const isHovered =
+                      hasData && hoverRow === r.docId;
 
-                    return displayData.map((r) => {
-                      const hasData =
-                        r.diem !== "" &&
-                        r.diem !== null &&
-                        r.diem !== undefined;
-
-                      return (
-                        <TableRow
-                          key={r.docId || r.stt}
-                          onMouseEnter={() => hasData && setHoverRow(r.docId)}
-                          onMouseLeave={() => setHoverRow(null)}
+                    return (
+                      <TableRow
+                        key={r.docId || r.stt}
+                        onMouseEnter={() =>
+                          hasData && setHoverRow(r.docId)
+                        }
+                        onMouseLeave={() => setHoverRow(null)}
+                        sx={{
+                          bgcolor: isHovered
+                            ? "#eaf3ff"
+                            : index % 2 === 0
+                            ? "#fff"
+                            : "#f8fafc",
+                          transition: "background-color 0.15s",
+                          "&:hover": {
+                            bgcolor: hasData
+                              ? "#eaf3ff"
+                              : undefined,
+                          },
+                        }}
+                      >
+                        <TableCell
+                          align="center"
                           sx={{
-                            cursor: hasData ? "pointer" : "default",
-                            transition: "background-color 0.2s",
-                            backgroundColor:
-                              hasData && hoverRow === r.docId
-                                ? "rgba(0,0,0,0.04)"
-                                : "transparent",
+                            py: 1.15,
+                            borderBottom: "1px solid #edf1f7",
+                            color: "#64748b",
+                            fontSize: 13,
                           }}
                         >
+                          {r.stt}
+                        </TableCell>
+
+                        <TableCell
+                          sx={{
+                            py: 1.15,
+                            borderBottom: "1px solid #edf1f7",
+                            color: "#334155",
+                            fontSize: 13,
+                            fontWeight: hasData ? 600 : 400,
+                          }}
+                        >
+                          {r.hoVaTen?.toUpperCase()}
+                        </TableCell>
+
+                        <TableCell
+                          align="center"
+                          sx={{
+                            py: 1.15,
+                            borderBottom: "1px solid #edf1f7",
+                            color: hasData ? "#1976d2" : "#94a3b8",
+                            fontSize: 14,
+                            fontWeight: 800,
+                          }}
+                        >
+                          {r.diem}
+                        </TableCell>
+
+                        {activityType === "ontap" && (
                           <TableCell
+                            align="center"
                             sx={{
-                              px: 1,
-                              textAlign: "center",
-                              border: "1px solid rgba(0,0,0,0.12)",
+                              py: 1.15,
+                              borderBottom: "1px solid #edf1f7",
+                              color: "#475569",
+                              fontSize: 13,
                             }}
                           >
-                            {r.stt}
+                            {r.soLanLam}
                           </TableCell>
+                        )}
 
-                          <TableCell
-                            sx={{
-                              px: 1,
-                              textAlign: "left",
-                              border: "1px solid rgba(0,0,0,0.12)",
-                            }}
-                          >
-                            {r.hoVaTen?.toUpperCase()}
-                          </TableCell>
+                        <TableCell
+                          align="center"
+                          sx={{
+                            py: 1.15,
+                            borderBottom: "1px solid #edf1f7",
+                            color: "#475569",
+                            fontSize: 13,
+                          }}
+                        >
+                          {r.thoiGianLamBai}
+                        </TableCell>
 
-                          <TableCell
-                            sx={{
-                              px: 1,
-                              textAlign: "center",
-                              border: "1px solid rgba(0,0,0,0.12)",
-                              fontWeight: "bold",
-                            }}
-                          >
-                            {r.diem}
-                          </TableCell>
+                        <TableCell
+                          align="center"
+                          sx={{
+                            py: 1.15,
+                            borderBottom: "1px solid #edf1f7",
+                            color: "#475569",
+                            fontSize: 13,
+                          }}
+                        >
+                          {r.ngayHienThi}
+                        </TableCell>
 
-                          {activityType === "ontap" && (
-                            <TableCell
-                              sx={{
-                                px: 1,
-                                textAlign: "center",
-                                border: "1px solid rgba(151, 127, 127, 0.12)",
-                              }}
-                            >
-                              {r.soLanLam}
-                            </TableCell>
-                          )}
-
-                          <TableCell
-                            sx={{
-                              px: 1,
-                              textAlign: "center",
-                              border: "1px solid rgba(0,0,0,0.12)",
-                            }}
-                          >
-                            {r.thoiGianLamBai}
-                          </TableCell>
-
-                          <TableCell
-                            sx={{
-                              px: 1,
-                              textAlign: "center",
-                              border: "1px solid rgba(0,0,0,0.12)",
-                            }}
-                          >
-                            {r.ngayHienThi}
-                          </TableCell>
-
-                          <TableCell
-                            sx={{
-                              width: 40,
-                              textAlign: "center",
-                              border: "1px solid rgba(0,0,0,0.12)",
-                            }}
-                          >
-                            {hasData && (
+                        <TableCell
+                          align="center"
+                          sx={{
+                            py: 0.5,
+                            borderBottom: "1px solid #edf1f7",
+                          }}
+                        >
+                          {hasData && (
+                            <Tooltip title="Xóa kết quả học sinh">
                               <IconButton
                                 size="small"
                                 onClick={() => {
@@ -1043,33 +1352,79 @@ export default function TongHopKQ() {
                                     docId: r.docId,
                                     hoVaTen: r.hoVaTen,
                                   });
+
                                   setOpenDeleteRow(true);
                                 }}
                                 sx={{
-                                  opacity: hoverRow === r.docId ? 1 : 0,
+                                  opacity: {
+                                    xs: 1,
+                                    sm: isHovered ? 1 : 0,
+                                  },
+                                  color: "#d32f2f",
                                   transition: "0.2s",
-                                  color: "error.main",
+                                  "&:hover": {
+                                    bgcolor: "#ffebee",
+                                  },
                                 }}
                               >
                                 <Delete fontSize="small" />
                               </IconButton>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    });
-                  })()}
+                            </Tooltip>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </TableContainer>
-          </Box>
-        )}
+          )}
 
+          {/* FOOTER BẢNG */}
+          {!loading && (
+            <Box
+              sx={{
+                px: 2,
+                py: 1.3,
+                borderTop: "1px solid #e5eaf2",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 1,
+                bgcolor: "#fbfdff",
+              }}
+            >
+              <Typography
+                sx={{
+                  fontSize: 12,
+                  color: "#64748b",
+                }}
+              >
+                Hiển thị {completedStudents} học sinh có kết quả
+              </Typography>
+
+              <Typography
+                sx={{
+                  fontSize: 12,
+                  color: "#64748b",
+                }}
+              >
+                Năm học {config?.namHoc || "2026-2027"}
+              </Typography>
+            </Box>
+          )}
+        </Paper>
+
+        {/* ================= SNACKBAR ================= */}
         <Snackbar
           open={snackbarOpen}
           autoHideDuration={3000}
           onClose={() => setSnackbarOpen(false)}
-          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+          anchorOrigin={{
+            vertical: "bottom",
+            horizontal: "right",
+          }}
         >
           <Alert
             onClose={() => setSnackbarOpen(false)}
@@ -1086,6 +1441,7 @@ export default function TongHopKQ() {
           </Alert>
         </Snackbar>
 
+        {/* ================= DIALOG XUẤT EXCEL ================= */}
         <ConfirmExportExcelDialog
           open={openExportDialog}
           title="Xuất Excel"
@@ -1094,6 +1450,7 @@ export default function TongHopKQ() {
           onConfirm={handleConfirmExport}
         />
 
+        {/* ================= DIALOG XÓA NHIỀU LỚP ================= */}
         <DeleteDataClassesDialog
           open={deleteDialogOpen}
           onClose={() => setDeleteDialogOpen(false)}
@@ -1105,12 +1462,18 @@ export default function TongHopKQ() {
           onConfirmDelete={async (selectedClasses) => {
             setDeleteDialogOpen(false);
 
-            if (!selectedClasses || selectedClasses.length === 0) return;
+            if (
+              !selectedClasses ||
+              selectedClasses.length === 0
+            ) {
+              return;
+            }
 
             await handleResetMultipleClasses(selectedClasses);
           }}
         />
 
+        {/* ================= DIALOG XÓA HỌC SINH ================= */}
         <DeleteStudentConfirmDialog
           open={openDeleteRow}
           student={deleteItem}
@@ -1120,7 +1483,7 @@ export default function TongHopKQ() {
           }}
           onConfirm={handleResetStudent}
         />
-      </Paper>
+      </Box>
     </Box>
   );
 }

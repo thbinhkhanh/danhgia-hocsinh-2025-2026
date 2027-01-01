@@ -270,7 +270,8 @@ export default function NhapdiemKTDK() {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#e3f2fd", pt: 3 }}>
+    //<Box sx={{ minHeight: "100vh", backgroundColor: "#e3f2fd", pt: 3 }}>
+    <Box sx={{ minHeight: "100vh", pt: -2 }}>
       <Card
         elevation={6}
         sx={{
@@ -402,6 +403,30 @@ export default function NhapdiemKTDK() {
             boxShadow: 3,
             borderRadius: 2,
             fontSize: "0.9rem",
+            fontWeight: 600,
+            color: "#fff",
+            "&.MuiAlert-standardSuccess": {
+              bgcolor: "#2e7d32",
+              color: "#fff",
+            },
+            "&.MuiAlert-standardError": {
+              bgcolor: "#c62828",
+              color: "#fff",
+            },
+            "&.MuiAlert-standardWarning": {
+              bgcolor: "#e65100",
+              color: "#fff",
+            },
+            "&.MuiAlert-standardInfo": {
+              bgcolor: "#1565c0",
+              color: "#fff",
+            },
+            "& .MuiAlert-icon": {
+              color: "#fff",
+            },
+            "& .MuiAlert-action": {
+              color: "#fff",
+            },
           }}
         >
           {snackbar.message}

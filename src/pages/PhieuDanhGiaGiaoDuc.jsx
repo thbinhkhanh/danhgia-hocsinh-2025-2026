@@ -354,8 +354,8 @@ export default function PhieuDanhGiaGIaoDuc() {
     <Box
       sx={{
         minHeight: "100vh",
-        backgroundColor: "#e3f2fd",
-        pt: 3,
+        //backgroundColor: "#e3f2fd",
+        pt: -2,
         pb: 4
       }}
     >

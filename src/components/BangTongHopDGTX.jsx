@@ -69,6 +69,45 @@ const BangTongHopDGTX = ({
       : "TinHoc";
 
   // =====================================================
+  // CHUẨN HÓA GIÁ TRỊ - TRÁNH RENDER OBJECT
+  // =====================================================
+
+  const getSafeValue = (value) => {
+    if (value === undefined || value === null || value === "") {
+      return "";
+    }
+
+    // Nếu dữ liệu là object theo môn học
+    if (typeof value === "object") {
+      if (Array.isArray(value)) {
+        return "";
+      }
+
+      // Lấy đúng dữ liệu môn đang chọn
+      if (Object.prototype.hasOwnProperty.call(value, subjectKey)) {
+        return getSafeValue(value[subjectKey]);
+      }
+
+      // Hỗ trợ một số cấu trúc dữ liệu có trường giá trị
+      if (Object.prototype.hasOwnProperty.call(value, "diem")) {
+        return getSafeValue(value.diem);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(value, "status")) {
+        return getSafeValue(value.status);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(value, "value")) {
+        return getSafeValue(value.value);
+      }
+
+      return "";
+    }
+
+    return value;
+  };
+
+  // =====================================================
   // CÁC LOẠI ĐÁNH GIÁ
   // =====================================================
 
@@ -110,27 +149,33 @@ const BangTongHopDGTX = ({
   // =====================================================
 
   const toShort = (statusStr) => {
-    const value = String(statusStr ?? "").trim();
+    const value = getSafeValue(statusStr);
+    const text = String(value ?? "").trim();
 
     if (
-      value === "T" ||
-      value === "H" ||
-      value === "C"
+      text === "T" ||
+      text === "H" ||
+      text === "C"
     ) {
-      return value;
+      return text;
     }
 
-    if (value === "Hoàn thành tốt") return "T";
-    if (value === "Hoàn thành") return "H";
-    if (value === "Chưa hoàn thành") return "C";
+    if (text === "Hoàn thành tốt") return "T";
+    if (text === "Hoàn thành") return "H";
+    if (text === "Chưa hoàn thành") return "C";
 
-    return value;
+    return text;
   };
 
-  const hasValue = (value) =>
-    value !== undefined &&
-    value !== null &&
-    value !== "";
+  const hasValue = (value) => {
+    const safeValue = getSafeValue(value);
+
+    return (
+      safeValue !== undefined &&
+      safeValue !== null &&
+      safeValue !== ""
+    );
+  };
 
   // =====================================================
   // MÀU SẮC KẾT QUẢ
@@ -165,11 +210,12 @@ const BangTongHopDGTX = ({
     const hsShort = toShort(hs);
 
     // KIỂM TRA BÀI CŨ
-    const ktbcDiem =
+    const ktbcDiem = getSafeValue(
       raw?.KTBC_diem ??
       raw?.TN_diem ??
       student[`Tuan_${weekNum}_KTBC`] ??
-      "";
+      ""
+    );
 
     // BÀI TẬP GIÁO VIÊN
     const gv =
@@ -180,26 +226,29 @@ const BangTongHopDGTX = ({
     const gvShort = toShort(gv);
 
     // PHIẾU HỌC TẬP
-    const phtDiem =
+    const phtDiem = getSafeValue(
       raw?.PHT_diem ??
       student[`Tuan_${weekNum}_PHT`] ??
-      "";
+      ""
+    );
 
     // GAME
-    const gameDiem =
+    const gameDiem = getSafeValue(
       raw?.GAME_diem ??
       student?.[subjectKey]?.game?.[weekId]?.GAME_diem ??
       student?.game?.[weekId]?.GAME_diem ??
       student[`Tuan_${weekNum}_GAME`] ??
-      "";
+      ""
+    );
 
     // ĐẤU TRƯỜNG KIẾN THỨC
-    const dtDiem =
+    const dtDiem = getSafeValue(
       raw?.DT_diem ??
       student?.[subjectKey]?.dauTruong?.[weekId]?.DT_diem ??
       student?.dauTruong?.[weekId]?.DT_diem ??
       student[`Tuan_${weekNum}_DT`] ??
-      "";
+      ""
+    );
 
     return {
       DG: hsShort,
@@ -213,11 +262,6 @@ const BangTongHopDGTX = ({
 
   // =====================================================
   // XÁC ĐỊNH CÁC CỘT CÓ DỮ LIỆU TRONG TỪNG TUẦN
-  // =====================================================
-  // Thu hẹp: chỉ hiển thị cột có dữ liệu ở ÍT NHẤT
-  // MỘT học sinh trong tuần đó.
-  //
-  // Mở rộng: luôn hiển thị đủ 6 cột.
   // =====================================================
 
   const weekConfigs = useMemo(() => {
@@ -263,8 +307,8 @@ const BangTongHopDGTX = ({
   // =====================================================
 
   const calculateCombinedResult = (hsValue, gvValue) => {
-    const hs = String(hsValue || "").trim();
-    const gv = String(gvValue || "").trim();
+    const hs = String(getSafeValue(hsValue) || "").trim();
+    const gv = String(getSafeValue(gvValue) || "").trim();
 
     if (!hs && gv) return gv;
     if (!gv) return hs;
@@ -467,14 +511,9 @@ const BangTongHopDGTX = ({
           },
         }}
       >
-        {/* ================================================= */}
         {/* HEADER */}
-        {/* ================================================= */}
-
         <TableHead>
-          {/* HÀNG HEADER 1 */}
           <TableRow>
-            {/* STT */}
             <TableCell
               rowSpan={2}
               align="center"
@@ -492,7 +531,6 @@ const BangTongHopDGTX = ({
               STT
             </TableCell>
 
-            {/* HỌ VÀ TÊN */}
             <TableCell
               rowSpan={2}
               align="center"
@@ -510,7 +548,6 @@ const BangTongHopDGTX = ({
               HỌ VÀ TÊN
             </TableCell>
 
-            {/* NHÓM TUẦN */}
             {showWeeks &&
               weekConfigs.map((week) => {
                 const columnCount =
@@ -520,10 +557,7 @@ const BangTongHopDGTX = ({
                   <TableCell
                     key={week.weekNum}
                     align="center"
-                    colSpan={Math.max(
-                      columnCount,
-                      1
-                    )}
+                    colSpan={Math.max(columnCount, 1)}
                     sx={{
                       ...headerSx,
                       padding: "3px 5px",
@@ -586,7 +620,6 @@ const BangTongHopDGTX = ({
                 );
               })}
 
-            {/* HỌC SINH */}
             <TableCell
               rowSpan={2}
               align="center"
@@ -599,7 +632,6 @@ const BangTongHopDGTX = ({
               Học sinh
             </TableCell>
 
-            {/* GIÁO VIÊN */}
             <TableCell
               rowSpan={2}
               align="center"
@@ -678,7 +710,6 @@ const BangTongHopDGTX = ({
               </Box>
             </TableCell>
 
-            {/* MỨC ĐẠT */}
             <TableCell
               rowSpan={2}
               align="center"
@@ -692,16 +723,10 @@ const BangTongHopDGTX = ({
             </TableCell>
           </TableRow>
 
-          {/* HÀNG HEADER 2: CÁC LOẠI ĐÁNH GIÁ */}
           <TableRow>
             {showWeeks &&
               weekConfigs.map((week) => {
-                // Nếu tuần chưa có dữ liệu nào và đang thu hẹp,
-                // hiển thị một cột dấu gạch để giữ cấu trúc bảng.
-                const types =
-                  week.visibleTypes.length > 0
-                    ? week.visibleTypes
-                    : [];
+                const types = week.visibleTypes;
 
                 if (types.length === 0) {
                   return (
@@ -756,10 +781,7 @@ const BangTongHopDGTX = ({
           </TableRow>
         </TableHead>
 
-        {/* ================================================= */}
         {/* BODY */}
-        {/* ================================================= */}
-
         <TableBody>
           {(students || []).map((student, idx) => {
             const isSpecialNote = [
@@ -796,7 +818,6 @@ const BangTongHopDGTX = ({
                   },
                 }}
               >
-                {/* STT */}
                 <TableCell
                   align="center"
                   sx={{
@@ -809,10 +830,9 @@ const BangTongHopDGTX = ({
                     backgroundColor: rowBackground,
                   }}
                 >
-                  {student.stt}
+                  {getSafeValue(student.stt)}
                 </TableCell>
 
-                {/* HỌ VÀ TÊN */}
                 <TableCell
                   align="left"
                   sx={{
@@ -828,10 +848,9 @@ const BangTongHopDGTX = ({
                     backgroundColor: rowBackground,
                   }}
                 >
-                  {student.hoVaTen}
+                  {getSafeValue(student.hoVaTen)}
                 </TableCell>
 
-                {/* CÁC CỘT TUẦN */}
                 {showWeeks &&
                   weekConfigs.map((week) => {
                     const weekData = getWeekData(
@@ -839,7 +858,6 @@ const BangTongHopDGTX = ({
                       week.weekNum
                     );
 
-                    // TUẦN KHÔNG CÓ LOẠI ĐÁNH GIÁ NÀO
                     if (
                       week.visibleTypes.length === 0
                     ) {
@@ -852,17 +870,15 @@ const BangTongHopDGTX = ({
                             color: "#bdbdbd",
                             backgroundColor: rowBackground,
                           }}
-                        >
-                         
-                        </TableCell>
+                        />
                       );
                     }
 
-                    // CHỈ HIỂN THỊ CÁC CỘT ĐƯỢC XÁC ĐỊNH
                     return week.visibleTypes.map(
                       (type) => {
-                        const value =
-                          weekData[type.key];
+                        const value = getSafeValue(
+                          weekData[type.key]
+                        );
 
                         return (
                           <TableCell
@@ -877,7 +893,7 @@ const BangTongHopDGTX = ({
                             }}
                           >
                             {hasValue(value)
-                              ? value
+                              ? String(value)
                               : ""}
                           </TableCell>
                         );
@@ -885,10 +901,7 @@ const BangTongHopDGTX = ({
                     );
                   })}
 
-                {/* ================================================= */}
                 {/* XẾP LOẠI HỌC SINH */}
-                {/* ================================================= */}
-
                 <TableCell
                   align="center"
                   sx={{
@@ -915,7 +928,7 @@ const BangTongHopDGTX = ({
                     }}
                   >
                     <Select
-                      value={student.xepLoai || ""}
+                      value={getSafeValue(student.xepLoai) || ""}
                       onChange={(e) =>
                         handleStudentRatingChange(
                           student,
@@ -946,10 +959,7 @@ const BangTongHopDGTX = ({
                   </FormControl>
                 </TableCell>
 
-                {/* ================================================= */}
                 {/* GIÁO VIÊN */}
-                {/* ================================================= */}
-
                 <TableCell
                   align="center"
                   sx={{
@@ -968,8 +978,7 @@ const BangTongHopDGTX = ({
                     sx={{
                       "& .MuiSelect-icon": {
                         opacity: 0,
-                        transition:
-                          "opacity 0.2s ease",
+                        transition: "opacity 0.2s ease",
                       },
                       "&:hover .MuiSelect-icon": {
                         opacity: 1,
@@ -977,7 +986,7 @@ const BangTongHopDGTX = ({
                     }}
                   >
                     <Select
-                      value={student.dgtx_gv || ""}
+                      value={getSafeValue(student.dgtx_gv) || ""}
                       onChange={(e) =>
                         handleTeacherRatingChange(
                           student,
@@ -1010,10 +1019,7 @@ const BangTongHopDGTX = ({
                   </FormControl>
                 </TableCell>
 
-                {/* ================================================= */}
                 {/* MỨC ĐẠT CHUNG */}
-                {/* ================================================= */}
-
                 <TableCell
                   align="center"
                   sx={{
@@ -1028,7 +1034,7 @@ const BangTongHopDGTX = ({
                             : "inherit",
                   }}
                 >
-                  {student.dgtx || ""}
+                  {getSafeValue(student.dgtx) || ""}
                 </TableCell>
               </TableRow>
             );

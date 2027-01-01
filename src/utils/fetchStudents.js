@@ -16,15 +16,25 @@ export const createFetchStudents = ({
   danhGiaHocSinh,
   setStudentData,
 }) => {
-  const fetchStudents = async ({ forceReload = false } = {}) => {
-    if (!selectedClass || !selectedSubject) return;
+  const fetchStudents = async ({
+    forceReload = false,
+    classOverride,
+    subjectOverride,
+    updateUI = true,
+  } = {}) => {
+    const targetClass = classOverride || selectedClass;
+    const targetSubject = subjectOverride || selectedSubject;
+
+    if (!targetClass || !targetSubject) return [];
 
     try {
-      setLoadingMessage(
-        forceReload
-          ? "Đang làm mới dữ liệu..."
-          : "Đang tải dữ liệu học sinh..."
-      );
+      if (updateUI && setLoadingMessage) {
+        setLoadingMessage(
+          forceReload
+            ? "Đang làm mới dữ liệu..."
+            : "Đang tải dữ liệu học sinh..."
+        );
+      }
 
       const mapTerm = {
         "Giữa kỳ I": "GKI",
@@ -33,22 +43,30 @@ export const createFetchStudents = ({
         "Cuối năm": "CN",
       };
 
-      const semester = selectedSemester || config.hocKy;
-      if (!semester || !mapTerm[semester]) return;
+      const semester = selectedSemester || config?.hocKy;
+
+      if (!semester || !mapTerm[semester]) return [];
 
       const termDoc = mapTerm[semester];
-      const classKey = selectedClass.replace(".", "_");
-      const subjectKey =
-        selectedSubject === "Công nghệ" ? "CongNghe" : "TinHoc";
-      const cacheKey = `${classKey}_${selectedSubject}_${termDoc}`;
 
-      if (!forceReload && studentData[cacheKey]?.length) {
+      const classKey = targetClass.replace(/\./g, "_");
+
+      const subjectKey =
+        targetSubject === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+      const cacheKey = `${classKey}_${targetSubject}_${termDoc}`;
+
+      // ==========================================
+      // 1. ĐỌC CACHE
+      // ==========================================
+      if (!forceReload && studentData?.[cacheKey]?.length) {
         const cachedStudents = studentData[cacheKey];
-        setStudents(cachedStudents);
 
         const dgtxMucDatData = {};
+
         cachedStudents.forEach((s) => {
           if (!s.maDinhDanh) return;
+
           dgtxMucDatData[s.maDinhDanh] = s.dgtx || "";
         });
 
@@ -60,17 +78,29 @@ export const createFetchStudents = ({
           dgtxMucDatData
         );
 
-        setLoadingMessage("✅ Đã tải dữ liệu từ cache");
-        setTimeout(() => setLoadingMessage(""), 1000);
-        return;
+        if (updateUI && setStudents) {
+          setStudents(cachedStudents);
+          setLoadingMessage?.("✅ Đã tải dữ liệu từ cache");
+
+          setTimeout(() => setLoadingMessage?.(""), 1000);
+        }
+
+        return cachedStudents;
       }
 
+      // ==========================================
+      // 2. ĐỌC FIRESTORE
+      // ==========================================
       const hsSnap = await getDocs(
         collection(db, `DATA_${namHocKey}`, classKey, "HOCSINH")
       );
+
       if (hsSnap.empty) {
-        setStudents([]);
-        return;
+        if (updateUI && setStudents) {
+          setStudents([]);
+        }
+
+        return [];
       }
 
       const { from: weekFrom, to: weekTo } =
@@ -80,17 +110,20 @@ export const createFetchStudents = ({
 
       hsSnap.forEach((docSnap) => {
         const data = docSnap.data();
+
         const monData = data?.[subjectKey] || {};
-        const hoVaTen = monData.hoVaTen || data.hoVaTen || "";
+
+        const hoVaTen =
+          monData.hoVaTen || data.hoVaTen || "";
 
         const statusByWeek = {};
+
         const dgtxWeek = monData.dgtx || {};
         const phtWeek = monData.pht || {};
         const ktbcWeek = monData.ktbc || {};
         const gameWeek = monData.game || {};
         const dauTruongWeek = monData.dauTruong || {};
 
-        // Gộp tuần từ cả 3 nhánh để không bỏ sót tuần chỉ có KTBC hoặc PHT
         const allWeekKeys = new Set([
           ...Object.keys(dgtxWeek),
           ...Object.keys(phtWeek),
@@ -104,54 +137,48 @@ export const createFetchStudents = ({
 
           const weekNum = Number(key.replace(/\D/g, ""));
 
-          if (weekNum >= weekFrom && weekNum <= weekTo) {
-            const value = dgtxWeek[key] || {};
+          if (weekNum < weekFrom || weekNum > weekTo) return;
 
-            const phtDiem = phtWeek?.[key]?.diem;
-            const ktbcDiem = ktbcWeek?.[key]?.TN_diem;
+          const value = dgtxWeek[key] || {};
 
-            // Trạng thái GAME
-            const gameStatus = gameWeek?.[key]?.GAME_status;
+          const phtDiem = phtWeek?.[key]?.diem;
+          const ktbcDiem = ktbcWeek?.[key]?.TN_diem;
 
-            // Trạng thái ĐẤU TRƯỜNG
-            const dtStatus = dauTruongWeek?.[key]?.DT_status;
+          const gameStatus = gameWeek?.[key]?.GAME_status;
 
-            statusByWeek[key] = {
-              hs: value?.status || "",
-              gv: value?.TN_status || "",
-              TN_diem: value?.TN_diem ?? null,
+          const dtStatus = dauTruongWeek?.[key]?.DT_status;
 
-              // Điểm Phiếu học tập
-              PHT_diem:
-                phtDiem === null ||
-                phtDiem === undefined ||
-                phtDiem === ""
-                  ? ""
-                  : Number(phtDiem) < 50
-                  ? "C"
-                  : Number(phtDiem) >= 80
-                  ? "T"
-                  : "H",
+          statusByWeek[key] = {
+            hs: value?.status || "",
+            gv: value?.TN_status || "",
+            TN_diem: value?.TN_diem ?? null,
 
-              // Điểm Kiểm tra bài cũ
-              KTBC_diem:
-                ktbcDiem === null ||
-                ktbcDiem === undefined ||
-                ktbcDiem === ""
-                  ? ""
-                  : Number(ktbcDiem) < 50
-                  ? "C"
-                  : Number(ktbcDiem) >= 80
-                  ? "T"
-                  : "H",
+            PHT_diem:
+              phtDiem === null ||
+              phtDiem === undefined ||
+              phtDiem === ""
+                ? ""
+                : Number(phtDiem) < 50
+                ? "C"
+                : Number(phtDiem) >= 80
+                ? "T"
+                : "H",
 
-              // GAME: quy đổi trạng thái thành T/H/C
-              GAME_diem: quyDoiTrangThai(gameStatus),
+            KTBC_diem:
+              ktbcDiem === null ||
+              ktbcDiem === undefined ||
+              ktbcDiem === ""
+                ? ""
+                : Number(ktbcDiem) < 50
+                ? "C"
+                : Number(ktbcDiem) >= 80
+                ? "T"
+                : "H",
 
-              // ĐẤU TRƯỜNG: quy đổi trạng thái thành T/H/C
-              DT_diem: quyDoiTrangThai(dtStatus),
-            };
-          }
+            GAME_diem: quyDoiTrangThai(gameStatus),
+
+            DT_diem: quyDoiTrangThai(dtStatus),
+          };
         });
 
         const termData = monData?.ktdk?.[termDoc] || {};
@@ -166,29 +193,48 @@ export const createFetchStudents = ({
         });
       });
 
+      // ==========================================
+      // 3. TÍNH MỨC ĐẠT
+      // ==========================================
       const sortedWeekIds = Array.from(
-        new Set(studentList.flatMap((s) => Object.keys(s.statusByWeek)))
+        new Set(
+          studentList.flatMap((s) =>
+            Object.keys(s.statusByWeek)
+          )
+        )
       ).sort(
-        (a, b) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\D/g, ""))
+        (a, b) =>
+          Number(a.replace(/\D/g, "")) -
+          Number(b.replace(/\D/g, ""))
       );
 
       const evaluatedList = studentList.map((s) => {
-        const { xepLoai } = danhGiaHocSinh(s, weekFrom, weekTo);
+        const { xepLoai } = danhGiaHocSinh(
+          s,
+          weekFrom,
+          weekTo
+        );
 
-        const weekCols = sortedWeekIds.reduce((acc, weekId) => {
-          const weekNum = Number(weekId.replace(/\D/g, ""));
-          const raw = s.statusByWeek[weekId] || {};
+        const weekCols = sortedWeekIds.reduce(
+          (acc, weekId) => {
+            const weekNum = Number(
+              weekId.replace(/\D/g, "")
+            );
 
-          acc[`Tuan_${weekNum}_HS`] = raw.hs || "";
-          acc[`Tuan_${weekNum}_GV`] = raw.gv || "";
-          acc[`Tuan_${weekNum}_TN`] = raw.TN_diem ?? "";
-          acc[`Tuan_${weekNum}_PHT`] = raw.PHT_diem ?? "";
-          acc[`Tuan_${weekNum}_KTBC`] = raw.KTBC_diem ?? "";
-          acc[`Tuan_${weekNum}_GAME`] = raw.GAME_diem ?? "";
-          acc[`Tuan_${weekNum}_DT`] = raw.DT_diem ?? "";
+            const raw = s.statusByWeek[weekId] || {};
 
-          return acc;
-        }, {});
+            acc[`Tuan_${weekNum}_HS`] = raw.hs || "";
+            acc[`Tuan_${weekNum}_GV`] = raw.gv || "";
+            acc[`Tuan_${weekNum}_TN`] = raw.TN_diem ?? "";
+            acc[`Tuan_${weekNum}_PHT`] = raw.PHT_diem ?? "";
+            acc[`Tuan_${weekNum}_KTBC`] = raw.KTBC_diem ?? "";
+            acc[`Tuan_${weekNum}_GAME`] = raw.GAME_diem ?? "";
+            acc[`Tuan_${weekNum}_DT`] = raw.DT_diem ?? "";
+
+            return acc;
+          },
+          {}
+        );
 
         const mucDat = s.dgtx_gv?.trim()
           ? s.dgtx_gv.trim()
@@ -216,9 +262,14 @@ export const createFetchStudents = ({
         stt: i + 1,
       }));
 
+      // ==========================================
+      // 4. CẬP NHẬT CACHE — KHÔNG GHI FIRESTORE
+      // ==========================================
       const dgtxMucDatData = {};
+
       finalList.forEach((s) => {
         if (!s.maDinhDanh) return;
+
         dgtxMucDatData[s.maDinhDanh] = s.dgtx || "";
       });
 
@@ -230,13 +281,26 @@ export const createFetchStudents = ({
         dgtxMucDatData
       );
 
-      setStudentData((prev) => ({ ...prev, [cacheKey]: finalList }));
-      setStudents(finalList);
-      setTimeout(() => setLoadingMessage(""), 1200);
+      setStudentData((prev) => ({
+        ...prev,
+        [cacheKey]: finalList,
+      }));
+
+      if (updateUI && setStudents) {
+        setStudents(finalList);
+        setLoadingMessage?.("");
+      }
+
+      return finalList;
     } catch (err) {
       console.error("❌ Lỗi khi tải dữ liệu:", err);
-      setStudents([]);
-      setLoadingMessage("❌ Không thể tải dữ liệu");
+
+      if (updateUI && setStudents) {
+        setStudents([]);
+        setLoadingMessage?.("❌ Không thể tải dữ liệu");
+      }
+
+      throw err;
     }
   };
 

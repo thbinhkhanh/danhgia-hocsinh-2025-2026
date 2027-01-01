@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useContext } from "react";
 
 // ================= MUI =================
@@ -16,16 +17,13 @@ import {
   Tooltip,
   Snackbar,
   Alert,
+  LinearProgress,
+  CircularProgress,
 } from "@mui/material";
 
 // ================= FIREBASE =================
 import { db } from "../firebase";
-import {
-  doc,
-  getDoc,
-  getDocs,
-  collection,
-} from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 
 // ================= CONTEXT =================
 import { StudentDataContext } from "../context/StudentDataContext";
@@ -37,6 +35,7 @@ import { useSelectedClass } from "../context/SelectedClassContext";
 import SaveIcon from "@mui/icons-material/Save";
 import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import CalculateIcon from "@mui/icons-material/Calculate";
 
 // ================= UTILS =================
 import { exportEvaluationToExcelFromTable } from "../utils/exportExcelFromTable";
@@ -50,10 +49,8 @@ export default function TongHopDanhGia() {
   const { studentData, setStudentData } = useContext(StudentDataContext);
   const { config, setConfig } = useContext(ConfigContext);
 
-  // 🔹 Context lưu Mức đạt ĐGTX để tái sử dụng ở NhapdiemKTDK
   const { setDgtxMucDatForClass } = useContext(StudentKTDKContext);
 
-  // 🔹 Dùng chung danh sách lớp + lớp đang chọn
   const {
     classes,
     selectedClass,
@@ -61,28 +58,46 @@ export default function TongHopDanhGia() {
   } = useSelectedClass();
 
   const namHocKey = (config?.namHoc || "2026-2027").replace(/-/g, "_");
-  const selectedSemester = config.hocKy || "Giữa kỳ I";
+  const selectedSemester = config?.hocKy || "Giữa kỳ I";
 
-  // ================= CLASS / DATA =================
+  // ================= DATA =================
   const [students, setStudents] = useState([]);
-
-  // ================= SUBJECT =================
   const [selectedSubject, setSelectedSubject] = useState("");
-
-  // ================= FLAGS =================
   const [showWeeks, setShowWeeks] = useState(true);
+  const [selectedWeek, setSelectedWeek] = useState(null);
 
-  // ================= LOADING & SNACKBAR =================
+  // ================= LOADING =================
   const [, setLoadingMessage] = useState("");
+
+  // ================= TIẾN TRÌNH TÍNH TẤT CẢ =================
+  const [calculatingAll, setCalculatingAll] = useState(false);
+
+  const [progress, setProgress] = useState({
+    current: 0,
+    total: 0,
+    percent: 0,
+    currentClass: "",
+    currentSubject: "",
+    success: 0,
+    error: 0,
+  });
+
+  // ================= SNACKBAR =================
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
-    severity: "success", // success | error | warning | info
+    severity: "success",
   });
 
-  const [selectedWeek, setSelectedWeek] = useState(null); // ban đầu null
+  // ================= HỌC KỲ =================
+  const hocKyMap = {
+    "Giữa kỳ I": { from: 1, to: 9 },
+    "Cuối kỳ I": { from: 10, to: 18 },
+    "Giữa kỳ II": { from: 19, to: 27 },
+    "Cuối năm": { from: 28, to: 35 },
+  };
 
-  // Tính điểm trung bình từ tuần đến tuần, bỏ qua ô trống
+  // ================= TÍNH ĐIỂM TRUNG BÌNH =================
   function tinhDiemTrungBinhTheoKhoang(statusByWeek, from, to) {
     const diemMap = { T: 3, H: 2, C: 1 };
 
@@ -90,11 +105,15 @@ export default function TongHopDanhGia() {
     let dem = 0;
 
     const toShort = (statusStr) =>
-      statusStr === "Hoàn thành tốt" ? "T" :
-      statusStr === "Hoàn thành" ? "H" :
-      statusStr === "Chưa hoàn thành" ? "C" :
-      ["T", "H", "C"].includes(statusStr) ? statusStr :
-      "";
+      statusStr === "Hoàn thành tốt"
+        ? "T"
+        : statusStr === "Hoàn thành"
+        ? "H"
+        : statusStr === "Chưa hoàn thành"
+        ? "C"
+        : ["T", "H", "C"].includes(statusStr)
+        ? statusStr
+        : "";
 
     for (let i = from; i <= to; i++) {
       const weekId = `tuan_${i}`;
@@ -102,17 +121,15 @@ export default function TongHopDanhGia() {
 
       if (!raw || typeof raw !== "object") continue;
 
-      // Lấy đánh giá của 6 nhánh
       const danhGia = [
-        raw.hs,         // Nhận xét
-        raw.gv,         // Bài tập
-        raw.KTBC_diem,  // Kiểm tra bài cũ
-        raw.PHT_diem,   // Phiếu học tập
-        raw.GAME_diem,  // Trò chơi
-        raw.DT_diem,    // Đấu trường
+        raw.hs,
+        raw.gv,
+        raw.KTBC_diem,
+        raw.PHT_diem,
+        raw.GAME_diem,
+        raw.DT_diem,
       ];
 
-      // Quy đổi T/H/C thành điểm
       const diemTuan = danhGia
         .map((value) => {
           const short = toShort(value || "");
@@ -120,20 +137,20 @@ export default function TongHopDanhGia() {
         })
         .filter((value) => value !== null);
 
-      // Trung bình các nhánh có dữ liệu trong tuần
       if (diemTuan.length > 0) {
-        tong += diemTuan.reduce((sum, diem) => sum + diem, 0) / diemTuan.length;
+        tong +=
+          diemTuan.reduce((sum, diem) => sum + diem, 0) /
+          diemTuan.length;
         dem++;
       }
     }
 
-    // Trung bình các tuần có dữ liệu
     const diemTB = dem > 0 ? tong / dem : null;
 
     return { diemTB };
   }
 
-  // ================= QUY ĐỔI TRẠNG THÁI GAME / ĐẤU TRƯỜNG =================
+  // ================= QUY ĐỔI TRẠNG THÁI =================
   const quyDoiTrangThai = (status) => {
     const value = String(status || "").trim();
 
@@ -144,7 +161,7 @@ export default function TongHopDanhGia() {
     return "";
   };
 
-  // Đánh giá học sinh
+  // ================= ĐÁNH GIÁ HỌC SINH =================
   function danhGiaHocSinh(student, from, to) {
     const { diemTB } = tinhDiemTrungBinhTheoKhoang(
       student.statusByWeek,
@@ -152,11 +169,10 @@ export default function TongHopDanhGia() {
       to
     );
 
-    if (diemTB === null) {
-      return { xepLoai: "" };
-    }
+    if (diemTB === null) return { xepLoai: "" };
 
     let xepLoai;
+
     if (diemTB >= 2.5) {
       xepLoai = "T";
     } else if (diemTB >= 1.5) {
@@ -168,7 +184,10 @@ export default function TongHopDanhGia() {
     return { xepLoai };
   }
 
+  // ================= LƯU THỦ CÔNG =================
   const handleSaveAll = async () => {
+    if (calculatingAll) return;
+
     await handleSaveAllUtil({
       students,
       config,
@@ -180,7 +199,7 @@ export default function TongHopDanhGia() {
     });
   };
 
-  // --- Khi load config ---
+  // ================= LOAD CONFIG =================
   useEffect(() => {
     const fetchConfig = async () => {
       try {
@@ -189,9 +208,10 @@ export default function TongHopDanhGia() {
 
         if (docSnap.exists()) {
           const data = docSnap.data();
+
           setConfig(data);
           setSelectedWeek(data.tuan || 1);
-          setSelectedSubject(prev => prev || data.mon || "Tin học");
+          setSelectedSubject((prev) => prev || data.mon || "Tin học");
         } else {
           setSelectedWeek(1);
           setSelectedClass("");
@@ -199,6 +219,7 @@ export default function TongHopDanhGia() {
         }
       } catch (err) {
         console.error("❌ Lỗi khi tải cấu hình:", err);
+
         setSelectedWeek(1);
         setSelectedClass("");
         setSelectedSubject("Tin học");
@@ -208,13 +229,7 @@ export default function TongHopDanhGia() {
     fetchConfig();
   }, [setConfig, setSelectedClass]);
 
-  const hocKyMap = {
-    "Giữa kỳ I": { from: 1, to: 9 },
-    "Cuối kỳ I": { from: 10, to: 18 },
-    "Giữa kỳ II": { from: 19, to: 27 },
-    "Cuối năm": { from: 28, to: 35 },
-  };
-
+  // ================= FETCH STUDENTS =================
   const fetchStudents = createFetchStudents({
     selectedClass,
     selectedSubject,
@@ -232,37 +247,172 @@ export default function TongHopDanhGia() {
     setStudentData,
   });
 
-  const recalcMucDat = () => {
-    setStudents(prev =>
-      prev.map(s => {
-        const gv = s.dgtx_gv?.trim();
-        const hs = s.xepLoai?.trim();
-        const mucDat = gv ? gv : hs;
+  // ================= LÀM MỚI DỮ LIỆU =================
+  const handleRefresh = async () => {
+    if (!selectedClass || !selectedSubject || calculatingAll) return;
 
-        return {
-          ...s,
-          dgtx: mucDat || "",
-        };
-      })
-    );
+    try {
+      await fetchStudents({ forceReload: true });
+    } catch (err) {
+      console.error("❌ Lỗi làm mới dữ liệu:", err);
+    }
   };
 
+  // ================= TÍNH TẤT CẢ LỚP/MÔN =================
+  const handleCalculateAll = async () => {
+    if (calculatingAll) return;
+
+    if (!classes || classes.length === 0) {
+      setSnackbar({
+        open: true,
+        message: "Không có danh sách lớp để tính!",
+        severity: "warning",
+      });
+      return;
+    }
+
+    if (!hocKyMap[selectedSemester]) {
+      setSnackbar({
+        open: true,
+        message: "Học kỳ không hợp lệ!",
+        severity: "warning",
+      });
+      return;
+    }
+
+    const subjects = ["Tin học", "Công nghệ"];
+    const total = classes.length * subjects.length;
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    setCalculatingAll(true);
+
+    setProgress({
+      current: 0,
+      total,
+      percent: 0,
+      currentClass: "",
+      currentSubject: "",
+      success: 0,
+      error: 0,
+    });
+
+    try {
+      let current = 0;
+
+      for (const className of classes) {
+        for (const subject of subjects) {
+          current++;
+
+          // Hiển thị lớp và môn đang được xử lý
+          setProgress((prev) => ({
+            ...prev,
+            current,
+            total,
+            percent: Math.round((current / total) * 100),
+            currentClass: className,
+            currentSubject: subject,
+            success: successCount,
+            error: errorCount,
+          }));
+
+          try {
+            // Chỉ đọc Firestore và cập nhật cache.
+            // Không gọi hàm lưu Firestore.
+            await fetchStudents({
+              forceReload: true,
+              classOverride: className,
+              subjectOverride: subject,
+              updateUI: false,
+            });
+
+            successCount++;
+          } catch (err) {
+            console.error(
+              `❌ Lỗi tính lớp ${className}, môn ${subject}:`,
+              err
+            );
+
+            errorCount++;
+          }
+
+          // Cập nhật số liệu sau khi hoàn thành từng lượt
+          setProgress((prev) => ({
+            ...prev,
+            success: successCount,
+            error: errorCount,
+          }));
+        }
+      }
+
+      setProgress((prev) => ({
+        ...prev,
+        current: total,
+        total,
+        percent: 100,
+        success: successCount,
+        error: errorCount,
+        currentClass: "",
+        currentSubject: "",
+      }));
+
+      setSnackbar({
+        open: true,
+        message: "Hoàn tất tính mức đạt. Cache đã cập nhật.",
+        severity: "success",
+      });
+    } catch (err) {
+      console.error("❌ Lỗi tính mức đạt tất cả:", err);
+
+      setSnackbar({
+        open: true,
+        message: "❌ Không thể tính mức đạt tất cả lớp/môn!",
+        severity: "error",
+      });
+    } finally {
+      setCalculatingAll(false);
+    }
+  };
+
+  // ================= TỰ ĐỘNG TẢI DỮ LIỆU =================
   useEffect(() => {
     if (!selectedClass || !selectedSubject) return;
+
     fetchStudents();
   }, [selectedClass, selectedSubject, selectedSemester]);
 
+  // ================= XUẤT EXCEL =================
   const handleDownload = async () => {
     try {
-      const { from: weekFrom, to: weekTo } = hocKyMap[selectedSemester] || { from: 1, to: 9 };
-      exportEvaluationToExcelFromTable(students, selectedClass, weekFrom, weekTo);
+      const {
+        from: weekFrom,
+        to: weekTo,
+      } = hocKyMap[selectedSemester] || {
+        from: 1,
+        to: 9,
+      };
+
+      exportEvaluationToExcelFromTable(
+        students,
+        selectedClass,
+        weekFrom,
+        weekTo
+      );
     } catch (error) {
       console.error("❌ Lỗi khi xuất Excel:", error);
     }
   };
 
+  // ================= GIAO DIỆN =================
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#e3f2fd", pt: 3 }}>
+    <Box
+      sx={{
+        minHeight: "100vh",
+        //backgroundColor: "#e3f2fd",
+        pt: -2,
+      }}
+    >
       <Card
         elevation={6}
         sx={{
@@ -277,20 +427,34 @@ export default function TongHopDanhGia() {
           overflow: "visible",
         }}
       >
-        {/* 🔹 Nút chức năng */}
-        <Box sx={{ position: "absolute", top: 12, left: 12, display: "flex", gap: 1 }}>
+        {/* ================= NÚT CHỨC NĂNG ================= */}
+        <Box
+          sx={{
+            position: "absolute",
+            top: 12,
+            left: 12,
+            display: "flex",
+            gap: 1,
+          }}
+        >
           <Tooltip title="Lưu Xếp loại" arrow>
-            <IconButton
-              onClick={handleSaveAll}
-              sx={{
-                color: "primary.main",
-                bgcolor: "white",
-                boxShadow: 2,
-                "&:hover": { bgcolor: "primary.light", color: "white" },
-              }}
-            >
-              <SaveIcon fontSize="small" />
-            </IconButton>
+            <span>
+              <IconButton
+                onClick={handleSaveAll}
+                disabled={calculatingAll}
+                sx={{
+                  color: "primary.main",
+                  bgcolor: "white",
+                  boxShadow: 2,
+                  "&:hover": {
+                    bgcolor: "primary.light",
+                    color: "white",
+                  },
+                }}
+              >
+                <SaveIcon fontSize="small" />
+              </IconButton>
+            </span>
           </Tooltip>
 
           <Tooltip title="Tải xuống Excel" arrow>
@@ -300,7 +464,10 @@ export default function TongHopDanhGia() {
                 color: "primary.main",
                 bgcolor: "white",
                 boxShadow: 2,
-                "&:hover": { bgcolor: "primary.light", color: "white" },
+                "&:hover": {
+                  bgcolor: "primary.light",
+                  color: "white",
+                },
               }}
             >
               <DownloadIcon fontSize="small" />
@@ -308,43 +475,141 @@ export default function TongHopDanhGia() {
           </Tooltip>
 
           <Tooltip title="Làm mới dữ liệu" arrow>
-            <IconButton
-              onClick={() => {
-                fetchStudents({ forceReload: true });
-                recalcMucDat();
-              }}
-              sx={{
-                color: "primary.main",
-                bgcolor: "white",
-                boxShadow: 2,
-                "&:hover": { bgcolor: "primary.light", color: "white" },
-              }}
-            >
-              <RefreshIcon fontSize="small" />
-            </IconButton>
+            <span>
+              <IconButton
+                onClick={handleRefresh}
+                disabled={calculatingAll}
+                sx={{
+                  color: "primary.main",
+                  bgcolor: "white",
+                  boxShadow: 2,
+                  "&:hover": {
+                    bgcolor: "primary.light",
+                    color: "white",
+                  },
+                }}
+              >
+                <RefreshIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+
+          <Tooltip
+            title="Tính mức đạt tất cả lớp/môn"
+            arrow
+          >
+            <span>
+              <IconButton
+                onClick={handleCalculateAll}
+                disabled={calculatingAll}
+                sx={{
+                  color: "#2e7d32",
+                  bgcolor: "white",
+                  boxShadow: 2,
+                  "&:hover": {
+                    bgcolor: "#e8f5e9",
+                  },
+                }}
+              >
+                {calculatingAll ? (
+                  <CircularProgress size={20} color="inherit" />
+                ) : (
+                  <CalculateIcon fontSize="small" />
+                )}
+              </IconButton>
+            </span>
           </Tooltip>
         </Box>
 
-        {/* ===== Header ===== */}
+        {/* ================= HEADER ================= */}
         <Typography
           variant="h5"
           fontWeight="bold"
           color="primary"
           gutterBottom
-          sx={{ textAlign: "center", width: "100%", display: "block", mt: 3, mb: 2, textTransform: "uppercase" }}
+          sx={{
+            textAlign: "center",
+            width: "100%",
+            display: "block",
+            mt: 3,
+            mb: 2,
+            textTransform: "uppercase",
+          }}
         >
           ĐÁNH GIÁ {selectedSemester ? `${selectedSemester}` : ""}
         </Typography>
 
-        {/* 🔹 Hàng chọn lớp và bộ lọc */}
-        <Stack direction="row" spacing={2} justifyContent="center" alignItems="center" mb={3}>
-          {/* Lớp */}
+        {/* ================= TIẾN TRÌNH TÍNH TẤT CẢ ================= */}
+        {calculatingAll && (
+          <Box
+            sx={{
+              mt: 1,
+              mb: 1,
+              p: 1,
+              width: "25%",
+              mx: "auto",
+              borderRadius: 1.5,
+              bgcolor: "background.paper",
+              border: "1px solid",
+              borderColor: "divider",
+            }}
+          >
+            <Stack spacing={0.5}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography fontSize={12} fontWeight={600}>
+                  Đang tính mức đạt tất cả lớp/môn
+                </Typography>
+
+                <Typography fontSize={12} fontWeight={700} color="primary.main">
+                  {progress.percent}%
+                </Typography>
+              </Stack>
+
+              <LinearProgress
+                variant="determinate"
+                value={progress.percent}
+                sx={{ height: 5, borderRadius: 5 }}
+              />
+
+              <Stack direction="row" justifyContent="space-between">
+                <Typography fontSize={11} color="text.secondary">
+                  Tiến độ: {progress.current}/{progress.total}
+                </Typography>
+
+                <Typography fontSize={11} color="success.main">
+                  Thành công: {progress.success}
+                </Typography>
+
+                <Typography fontSize={11} color="error.main">
+                  Lỗi: {progress.error}
+                </Typography>
+              </Stack>
+
+              {progress.currentClass && (
+                <Typography fontSize={11} color="text.secondary">
+                  Đang xử lý: Lớp {progress.currentClass} – {progress.currentSubject}
+                </Typography>
+              )}
+            </Stack>
+          </Box>
+        )}
+
+        {/* ================= CHỌN LỚP VÀ BỘ LỌC ================= */}
+        <Stack
+          direction="row"
+          spacing={2}
+          justifyContent="center"
+          alignItems="center"
+          mb={3}
+        >
           <FormControl size="small" sx={{ minWidth: 60 }}>
             <InputLabel id="lop-label">Lớp</InputLabel>
+
             <Select
               labelId="lop-label"
               value={selectedClass}
               label="Lớp"
+              disabled={calculatingAll}
               onChange={(e) => {
                 setSelectedClass(e.target.value);
                 setLoadingMessage("Đang tải dữ liệu lớp mới...");
@@ -358,17 +623,16 @@ export default function TongHopDanhGia() {
             </Select>
           </FormControl>
 
-          {/* Dropdown chọn môn học */}
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <InputLabel id="monhoc-label">Môn</InputLabel>
+
             <Select
               labelId="monhoc-label"
               label="Môn"
               value={selectedSubject}
+              disabled={calculatingAll}
               onChange={(e) => {
-                const value = e.target.value;
-                setSelectedSubject(value);
-                fetchStudents(); // ✅ Đã sửa gọi đúng tên hàm tải dữ liệu
+                setSelectedSubject(e.target.value);
               }}
             >
               <MenuItem value="Tin học">Tin học</MenuItem>
@@ -377,12 +641,18 @@ export default function TongHopDanhGia() {
           </FormControl>
 
           <FormControlLabel
-            control={<Checkbox checked={showWeeks} onChange={(e) => setShowWeeks(e.target.checked)} />}
+            control={
+              <Checkbox
+                checked={showWeeks}
+                disabled={calculatingAll}
+                onChange={(e) => setShowWeeks(e.target.checked)}
+              />
+            }
             label={showWeeks ? "Ẩn tuần" : "Hiện tuần"}
           />
         </Stack>
 
-        {/* --- Bảng dữ liệu --- */}
+        {/* ================= BẢNG DỮ LIỆU ================= */}
         <BangTongHopDGTX
           showWeeks={showWeeks}
           selectedSemester={selectedSemester}
@@ -396,17 +666,35 @@ export default function TongHopDanhGia() {
         />
       </Card>
 
-      {/* Snackbar */}
+      {/* ================= SNACKBAR ================= */}
       <Snackbar
         open={snackbar.open}
         autoHideDuration={3000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        onClose={() =>
+          setSnackbar((prev) => ({
+            ...prev,
+            open: false,
+          }))
+        }
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "right",
+        }}
       >
         <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          onClose={() =>
+            setSnackbar((prev) => ({
+              ...prev,
+              open: false,
+            }))
+          }
           severity={snackbar.severity}
-          sx={{ width: "100%", boxShadow: 3, borderRadius: 2, fontSize: "0.9rem" }}
+          sx={{
+            width: "100%",
+            boxShadow: 3,
+            borderRadius: 2,
+            fontSize: "0.9rem",
+          }}
         >
           {snackbar.message}
         </Alert>
