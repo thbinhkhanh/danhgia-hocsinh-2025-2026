@@ -23,6 +23,7 @@ import {
   DescriptionRounded,
   SchoolRounded,
   CloseRounded,
+  TableViewRounded
 } from "@mui/icons-material";
 
 import ExcelJS from "exceljs";
@@ -261,6 +262,16 @@ export default function XuatDanhGia() {
                 row.getCell(6).value =
                   ktdk.tongCong ?? "";
               }
+
+              // Ghi mã học kỳ vào cột I
+              row.getCell(9).value =
+                term === "GKI"
+                  ? "GK1"
+                  : term === "GKII"
+                  ? "GK2"
+                  : term === "CKI"
+                  ? "CK1"
+                  : "CK2";
             });
           }
 
@@ -492,12 +503,12 @@ export default function XuatDanhGia() {
               color="primary"
               size="small"
               sx={{
-                fontWeight: 700,
-                maxWidth: "100%",
-                height: { xs: 23, sm: 24 },
-                "& .MuiChip-label": {
-                  px: { xs: 0.8, sm: 1.5 },
-                  fontSize: { xs: 11, sm: 13 },
+                bgcolor: "#fff",
+                color: "#1565c0",
+                border: "1px solid #bbdefb",
+                fontWeight: 600,
+                "& .MuiChip-icon": {
+                  color: "#217346",
                 },
               }}
             />
@@ -657,8 +668,7 @@ export default function XuatDanhGia() {
               alignItems: "center",
             }}
           >
-            Dữ liệu chỉ được ghi vào các file Excel trong thư mục
-            đã chọn. Firestore không bị thay đổi.
+            Dữ liệu chỉ được ghi vào các file Excel trong thư mục đã chọn. 
           </Alert>
 
           <Button
@@ -694,25 +704,32 @@ export default function XuatDanhGia() {
         <Card
           elevation={0}
           sx={{
-            mb: 2.5,
+            mb: 2,
             border: "1px solid #dbeafe",
-            borderRadius: 3,
+            borderRadius: 2.5,
+            width: { xs: "100%", sm: "75%", md: "60%" },
+            mx: "auto",
           }}
         >
-          <Box sx={{ p: 2.5 }}>
+          <Box sx={{ p: { xs: 1.5, sm: 1.8 } }}>
             <Stack
               direction="row"
               justifyContent="space-between"
               alignItems="center"
-              sx={{ mb: 1.5 }}
+              sx={{ mb: 1 }}
             >
-              <Typography fontWeight={700} color="#1e293b">
+              <Typography
+                fontWeight={700}
+                color="#1e293b"
+                fontSize={13}
+              >
                 Đang xử lý các file Excel
               </Typography>
 
               <Typography
                 fontWeight={800}
                 color="primary.main"
+                fontSize={13}
                 sx={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {progress}%
@@ -723,7 +740,7 @@ export default function XuatDanhGia() {
               variant="determinate"
               value={progress}
               sx={{
-                height: 10,
+                height: 6,
                 borderRadius: 5,
                 bgcolor: "#e2e8f0",
                 "& .MuiLinearProgress-bar": {
@@ -734,8 +751,8 @@ export default function XuatDanhGia() {
 
             <Typography
               sx={{
-                mt: 1.2,
-                fontSize: 12,
+                mt: 0.8,
+                fontSize: 11,
                 color: "#64748b",
                 textAlign: "center",
               }}
@@ -844,14 +861,14 @@ export default function XuatDanhGia() {
                           sx={{
                             p: 1.5,
                             borderRadius: 2,
-                            bgcolor: "#f0fdf4",
-                            border: "1px solid #bbf7d0",
+                            bgcolor: "#eaf4ff",
+                            border: "1px solid #bbdefb",
                           }}
                         >
                           <Typography
                             fontWeight={800}
                             fontSize={13}
-                            color="#166534"
+                            color="#1565c0"
                             sx={{ mb: 1 }}
                           >
                             KHỐI {grade}
@@ -865,7 +882,7 @@ export default function XuatDanhGia() {
                             {files.map((name) => (
                               <Chip
                                 key={name}
-                                icon={<DescriptionRounded />}
+                                icon={<TableViewRounded />}
                                 label={name}
                                 size="small"
                                 sx={{

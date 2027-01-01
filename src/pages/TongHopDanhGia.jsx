@@ -420,6 +420,7 @@ export default function TongHopDanhGia() {
     success: {
       bgcolor: "#2e7d32",
       color: "#fff",
+      fontWeight: 500,
     },
     error: {
       bgcolor: "#d32f2f",
