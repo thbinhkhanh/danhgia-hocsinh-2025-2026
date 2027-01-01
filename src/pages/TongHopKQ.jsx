@@ -435,9 +435,9 @@ export default function TongHopKQ() {
             ? selectedHocKy
             : `Tuần ${selectedWeek}`;
 
-          setSnackbarSeverity("info");
+          setSnackbarSeverity("success");
           setSnackbarMessage(
-            `Đã làm mới dữ liệu lớp ${selectedLop} - ${selectedMon} (${currentTypeLabel} - ${scopeLabel})`
+            `Đã làm mới dữ liệu`
           );
           setSnackbarOpen(true);
         }
@@ -671,30 +671,6 @@ export default function TongHopKQ() {
     setSnackbarSeverity("success");
     setSnackbarMessage("✅ Xuất file Excel thành công!");
     setSnackbarOpen(true);
-  };
-
-  // ================= SNACKBAR STYLE =================
-  const snackbarStyleMap = {
-    success: {
-      backgroundColor: "#2e7d32",
-      color: "#fff",
-      fontWeight: "bold",
-    },
-    error: {
-      backgroundColor: "#d32f2f",
-      color: "#fff",
-      fontWeight: "bold",
-    },
-    warning: {
-      backgroundColor: "#ed6c02",
-      color: "#fff",
-      fontWeight: "bold",
-    },
-    info: {
-      backgroundColor: "#0288d1",
-      color: "#fff",
-      fontWeight: "bold",
-    },
   };
 
   const canRefresh =
@@ -1472,14 +1448,40 @@ export default function TongHopKQ() {
           vertical: "bottom",
           horizontal: "right",
         }}
+        sx={{
+          bottom: { xs: 16, sm: 24 },
+          right: { xs: 12, sm: 24 },
+          left: "auto",
+          maxWidth: "calc(100vw - 24px)",
+        }}
       >
         <Alert
           onClose={() => setSnackbarOpen(false)}
           severity={snackbarSeverity}
+          variant="filled"
           sx={{
-            width: "100%",
-            ...snackbarStyleMap[snackbarSeverity],
+            width: "fit-content",
+            maxWidth: "100%",
+            borderRadius: 2.5,
+            boxShadow: "0 6px 20px rgba(15, 23, 42, 0.22)",
+            fontSize: 14,
+            fontWeight: 700,
+            alignItems: "center",
+
             "& .MuiAlert-icon": {
+              color: "#fff",
+              fontSize: 22,
+            },
+            "& .MuiAlert-message": {
+              color: "#fff",
+              py: 0.5,
+            },
+            "& .MuiAlert-action": {
+              color: "#fff",
+              alignItems: "center",
+              pt: 0,
+            },
+            "& .MuiIconButton-root": {
               color: "#fff",
             },
           }}

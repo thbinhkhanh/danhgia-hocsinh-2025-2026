@@ -253,8 +253,20 @@ export default function TongHopDanhGia() {
 
     try {
       await fetchStudents({ forceReload: true });
+
+      setSnackbar({
+        open: true,
+        message: "Đã làm mới dữ liệu",
+        severity: "success",
+      });
     } catch (err) {
       console.error("❌ Lỗi làm mới dữ liệu:", err);
+
+      setSnackbar({
+        open: true,
+        message: "Lỗi làm mới dữ liệu. Vui lòng thử lại!",
+        severity: "error",
+      });
     }
   };
 
@@ -402,6 +414,25 @@ export default function TongHopDanhGia() {
     } catch (error) {
       console.error("❌ Lỗi khi xuất Excel:", error);
     }
+  };
+
+  const snackbarStyleMap = {
+    success: {
+      bgcolor: "#2e7d32",
+      color: "#fff",
+    },
+    error: {
+      bgcolor: "#d32f2f",
+      color: "#fff",
+    },
+    warning: {
+      bgcolor: "#ed6c02",
+      color: "#fff",
+    },
+    info: {
+      bgcolor: "#0288d1",
+      color: "#fff",
+    },
   };
 
   // ================= GIAO DIỆN =================
@@ -691,9 +722,10 @@ export default function TongHopDanhGia() {
           severity={snackbar.severity}
           sx={{
             width: "100%",
-            boxShadow: 3,
-            borderRadius: 2,
-            fontSize: "0.9rem",
+            ...snackbarStyleMap[snackbar.severity],
+            "& .MuiAlert-icon": {
+              color: "#fff",
+            },
           }}
         >
           {snackbar.message}

@@ -157,7 +157,7 @@ export default function NhapdiemKTDK() {
 
       setSnackbar({
         open: true,
-        message: "✅ Đã làm mới dữ liệu!",
+        message: "Đã làm mới dữ liệu",
         severity: "success",
       });
     } catch (error) {
@@ -403,7 +403,7 @@ export default function NhapdiemKTDK() {
             boxShadow: 3,
             borderRadius: 2,
             fontSize: "0.9rem",
-            fontWeight: 600,
+            fontWeight: 500,
             color: "#fff",
             "&.MuiAlert-standardSuccess": {
               bgcolor: "#2e7d32",
