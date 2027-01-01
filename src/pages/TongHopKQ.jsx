@@ -742,748 +742,781 @@ export default function TongHopKQ() {
 
   // ================= GIAO DIỆN =================
   return (
+  <Box
+    sx={{
+      minHeight: "calc(100vh - 44px)",
+      bgcolor: "#f3f6fb",
+      p: {
+        xs: 0,
+        sm: 2,
+        md: 3,
+      },
+      fontFamily: '"Segoe UI", Arial, sans-serif',
+      width: "100%",
+      boxSizing: "border-box",
+    }}
+  >
     <Box
       sx={{
-        minHeight: "calc(100vh - 44px)",
-        bgcolor: "#f3f6fb",
-        p: {
-          xs: 1.5,
-          sm: 2,
-          md: 3,
+        width: "100%",
+        maxWidth: 1600,
+        mx: "auto",
+        px: 0,
+        boxSizing: "border-box",
+
+        "& > .MuiPaper-root": {
+          width: "100%",
+          boxSizing: "border-box",
         },
-        fontFamily: '"Segoe UI", Arial, sans-serif',
+      }}
+    >
+      {/* ================= HEADER ================= */}
+<Paper
+  elevation={0}
+  sx={{
+    p: {
+      xs: 2,
+      sm: 2.5,
+      md: 3,
+    },
+    mb: 2,
+    borderRadius: 3,
+    border: "1px solid #e5eaf2",
+    background:
+      "linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%)",
+  }}
+>
+  <Box
+    sx={{
+      display: "flex",
+      flexDirection: {
+        xs: "column",
+        md: "row",
+      },
+      alignItems: {
+        xs: "flex-start",
+        md: "center",
+      },
+      justifyContent: "space-between",
+      gap: {
+        xs: 1.5,
+        md: 2,
+      },
+    }}
+  >
+    {/* TIÊU ĐỀ */}
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1.5,
+        minWidth: 0,
+        order: {
+          xs: 2,
+          md: 1,
+        },
       }}
     >
       <Box
         sx={{
-          maxWidth: 1600,
-          mx: "auto",
-          width: "100%",
+          width: 48,
+          height: 48,
+          borderRadius: 2.5,
+          bgcolor: "#e8f1ff",
+          color: "#1976d2",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
         }}
       >
-        {/* ================= HEADER ================= */}
-        <Paper
-          elevation={0}
+        <AssessmentRounded sx={{ fontSize: 30 }} />
+      </Box>
+
+      <Box>
+        <Typography
           sx={{
-            p: {
-              xs: 2,
-              sm: 2.5,
-              md: 3,
+            fontSize: {
+              xs: 18,
+              sm: 21,
+              md: 23,
             },
-            mb: 2,
-            borderRadius: 3,
-            border: "1px solid #e5eaf2",
-            background:
-              "linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%)",
+            fontWeight: 800,
+            color: "#174a80",
+            lineHeight: 1.3,
           }}
         >
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 2,
-            }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 1.5,
-                minWidth: 0,
-              }}
-            >
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 2.5,
-                  bgcolor: "#e8f1ff",
-                  color: "#1976d2",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <AssessmentRounded sx={{ fontSize: 30 }} />
-              </Box>
+          KẾT QUẢ KIỂM TRA
+        </Typography>
 
-              <Box>
-                <Typography
-                  sx={{
-                    fontSize: {
-                      xs: 18,
-                      sm: 21,
-                      md: 23,
-                    },
-                    fontWeight: 800,
-                    color: "#174a80",
-                    lineHeight: 1.3,
-                  }}
-                >
-                  KẾT QUẢ KIỂM TRA
-                </Typography>
-
-                <Typography
-                  sx={{
-                    mt: 0.4,
-                    fontSize: 13,
-                    color: "#64748b",
-                  }}
-                >
-                  Tổng hợp và quản lý kết quả học tập của học sinh
-                </Typography>
-              </Box>
-            </Box>
-
-            {/* CÁC NÚT THAO TÁC */}
-            <Stack
-              direction="row"
-              spacing={1}
-              alignItems="center"
-            >
-              <Tooltip title="Xuất kết quả Excel">
-                <IconButton
-                  onClick={handleExportExcel}
-                  sx={{
-                    ...circleIconStyle,
-                    color: "#1976d2",
-                  }}
-                >
-                  <FileDownload />
-                </IconButton>
-              </Tooltip>
-
-              <Tooltip title="Xóa dữ liệu nhiều lớp">
-                <IconButton
-                  onClick={() => setDeleteDialogOpen(true)}
-                  sx={{
-                    ...circleIconStyle,
-                    color: "#d32f2f",
-                    "&:hover": {
-                      bgcolor: "#ffebee",
-                      color: "#c62828",
-                    },
-                  }}
-                >
-                  <Delete />
-                </IconButton>
-              </Tooltip>
-
-              <Tooltip title="Tải lại dữ liệu">
-                <span>
-                  <IconButton
-                    disabled={!canRefresh}
-                    onClick={() =>
-                      loadResults({ showRefreshToast: true })
-                    }
-                    sx={{
-                      ...circleIconStyle,
-                      color: "#0288d1",
-                      "&:hover": {
-                        bgcolor: "#e1f5fe",
-                        color: "#0277bd",
-                      },
-                      "&.Mui-disabled": {
-                        bgcolor: "#f1f5f9",
-                        color: "#cbd5e1",
-                      },
-                    }}
-                  >
-                    <RefreshRounded
-                      sx={{
-                        animation: loading
-                          ? "spin 1s linear infinite"
-                          : "none",
-                        "@keyframes spin": {
-                          "0%": {
-                            transform: "rotate(0deg)",
-                          },
-                          "100%": {
-                            transform: "rotate(360deg)",
-                          },
-                        },
-                      }}
-                    />
-                  </IconButton>
-                </span>
-              </Tooltip>
-            </Stack>
-          </Box>
-        </Paper>
-
-        {/* ================= BỘ LỌC ================= */}
-        <Paper
-          elevation={0}
+        <Typography
           sx={{
-            p: {
-              xs: 2,
-              sm: 2.5,
-            },
-            mb: 2,
-            borderRadius: 3,
-            border: "1px solid #e5eaf2",
-            bgcolor: "#fff",
+            mt: 0.4,
+            fontSize: 13,
+            color: "#64748b",
           }}
         >
-          <Box
+          Tổng hợp và quản lý kết quả học tập của học sinh
+        </Typography>
+      </Box>
+    </Box>
+
+    {/* CÁC NÚT THAO TÁC */}
+    <Stack
+      direction="row"
+      spacing={1}
+      alignItems="center"
+      sx={{
+        order: {
+          xs: 1,
+          md: 2,
+        },
+        alignSelf: {
+          xs: "flex-start",
+          md: "auto",
+        },
+      }}
+    >
+      <Tooltip title="Xuất kết quả Excel">
+        <IconButton
+          onClick={handleExportExcel}
+          sx={{
+            ...circleIconStyle,
+            color: "#1976d2",
+          }}
+        >
+          <FileDownload />
+        </IconButton>
+      </Tooltip>
+
+      <Tooltip title="Tải lại dữ liệu">
+        <span>
+          <IconButton
+            disabled={!canRefresh}
+            onClick={() =>
+              loadResults({ showRefreshToast: true })
+            }
             sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              mb: 2,
+              ...circleIconStyle,
+              color: "#0288d1",
+              "&:hover": {
+                bgcolor: "#e1f5fe",
+                color: "#0277bd",
+              },
+              "&.Mui-disabled": {
+                bgcolor: "#f1f5f9",
+                color: "#cbd5e1",
+              },
             }}
           >
-            <FactCheckRounded
+            <RefreshRounded
               sx={{
-                color: "#1976d2",
-                fontSize: 22,
+                animation: loading
+                  ? "spin 1s linear infinite"
+                  : "none",
+                "@keyframes spin": {
+                  "0%": {
+                    transform: "rotate(0deg)",
+                  },
+                  "100%": {
+                    transform: "rotate(360deg)",
+                  },
+                },
               }}
             />
+          </IconButton>
+        </span>
+      </Tooltip>
 
-            <Typography
-              sx={{
-                fontWeight: 750,
-                color: "#334155",
-                fontSize: 15,
-              }}
-            >
-              ĐIỀU KIỆN THỐNG KÊ
-            </Typography>
-          </Box>
-
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "repeat(2, minmax(0, 1fr))",
-                sm: "repeat(2, minmax(0, 1fr))",
-                md: "repeat(4, minmax(0, 1fr))",
-              },
-              gap: 1.5,
-            }}
-          >
-            <TextField
-              select
-              fullWidth
-              label="Lớp"
-              value={selectedLop}
-              onChange={(e) => setSelectedLop(e.target.value)}
-              size="small"
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  bgcolor: "#fff",
-                },
-              }}
-            >
-              {classesList.map((lop) => (
-                <MenuItem key={lop} value={lop}>
-                  {lop}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            <TextField
-              select
-              fullWidth
-              label="Môn học"
-              value={selectedMon}
-              onChange={(e) => setSelectedMon(e.target.value)}
-              size="small"
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  bgcolor: "#fff",
-                },
-              }}
-            >
-              {["Tin học", "Công nghệ"].map((mon) => (
-                <MenuItem key={mon} value={mon}>
-                  {mon}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            <TextField
-              select
-              fullWidth
-              label="Loại hoạt động"
-              value={activityType}
-              onChange={(e) => setActivityType(e.target.value)}
-              size="small"
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  bgcolor: "#fff",
-                },
-              }}
-            >
-              {ACTIVITY_TYPES.map((item) => (
-                <MenuItem
-                  key={item.value}
-                  value={item.value}
-                >
-                  {item.label}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            {isSemesterBased ? (
-              <TextField
-                select
-                fullWidth
-                label="Học kỳ"
-                value={selectedHocKy}
-                onChange={(e) =>
-                  setSelectedHocKy(e.target.value)
-                }
-                size="small"
-                sx={{
-                  "& .MuiOutlinedInput-root": {
-                    borderRadius: 2,
-                    bgcolor: "#fff",
-                  },
-                }}
-              >
-                {HOC_KY_OPTIONS.map((hk) => (
-                  <MenuItem
-                    key={hk.code}
-                    value={hk.label}
-                  >
-                    {hk.label}
-                  </MenuItem>
-                ))}
-              </TextField>
-            ) : (
-              <TextField
-                select
-                fullWidth
-                label="Tuần học"
-                value={selectedWeek}
-                onChange={(e) =>
-                  setSelectedWeek(Number(e.target.value))
-                }
-                size="small"
-                sx={{
-                  "& .MuiOutlinedInput-root": {
-                    borderRadius: 2,
-                    bgcolor: "#fff",
-                  },
-                }}
-              >
-                {WEEK_OPTIONS.map((week) => (
-                  <MenuItem key={week} value={week}>
-                    Tuần {week}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-          </Box>
-        </Paper>
-
-        {/* ================= BẢNG KẾT QUẢ ================= */}
-        <Paper
-          elevation={0}
+      <Tooltip title="Xóa dữ liệu nhiều lớp">
+        <IconButton
+          onClick={() => setDeleteDialogOpen(true)}
           sx={{
-            borderRadius: 3,
-            border: "1px solid #e5eaf2",
-            bgcolor: "#fff",
-            overflow: "hidden",
+            ...circleIconStyle,
+            color: "#d32f2f",
+            "&:hover": {
+              bgcolor: "#ffebee",
+              color: "#c62828",
+            },
           }}
         >
-          {/* HEADER BẢNG */}
-          <Box
+          <Delete />
+        </IconButton>
+      </Tooltip>
+    </Stack>
+  </Box>
+</Paper>
+
+      {/* ================= BỘ LỌC ================= */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: {
+            xs: 2,
+            sm: 2.5,
+          },
+          mb: 2,
+          borderRadius: 3,
+          border: "1px solid #e5eaf2",
+          bgcolor: "#fff",
+        }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            mb: 2,
+          }}
+        >
+          <FactCheckRounded
             sx={{
-              p: {
-                xs: 1.5,
-                sm: 2,
-              },
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 1,
-              borderBottom: "1px solid #e5eaf2",
+              color: "#1976d2",
+              fontSize: 22,
+            }}
+          />
+
+          <Typography
+            sx={{
+              fontWeight: 750,
+              color: "#334155",
+              fontSize: 15,
             }}
           >
-            <Box>
-              <Typography
-                sx={{
-                  fontSize: 16,
-                  fontWeight: 750,
-                  color: "#334155",
-                }}
-              >
-                DANH SÁCH KẾT QUẢ
-              </Typography>
+            ĐIỀU KIỆN THỐNG KÊ
+          </Typography>
+        </Box>
 
-              <Typography
-                sx={{
-                  fontSize: 12,
-                  color: "#64748b",
-                  mt: 0.3,
-                }}
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(4, minmax(0, 1fr))",
+            },
+            gap: 1.5,
+          }}
+        >
+          <TextField
+            select
+            fullWidth
+            label="Lớp"
+            value={selectedLop}
+            onChange={(e) => setSelectedLop(e.target.value)}
+            size="small"
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                borderRadius: 2,
+                bgcolor: "#fff",
+              },
+            }}
+          >
+            {classesList.map((lop) => (
+              <MenuItem key={lop} value={lop}>
+                {lop}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            fullWidth
+            label="Môn học"
+            value={selectedMon}
+            onChange={(e) => setSelectedMon(e.target.value)}
+            size="small"
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                borderRadius: 2,
+                bgcolor: "#fff",
+              },
+            }}
+          >
+            {["Tin học", "Công nghệ"].map((mon) => (
+              <MenuItem key={mon} value={mon}>
+                {mon}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            fullWidth
+            label="Loại hoạt động"
+            value={activityType}
+            onChange={(e) => setActivityType(e.target.value)}
+            size="small"
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                borderRadius: 2,
+                bgcolor: "#fff",
+              },
+            }}
+          >
+            {ACTIVITY_TYPES.map((item) => (
+              <MenuItem
+                key={item.value}
+                value={item.value}
               >
-                {selectedLop || "Chưa chọn lớp"} · {selectedMon} ·{" "}
-                {currentTypeLabel} · {currentScopeLabel}
-              </Typography>
-            </Box>
+                {item.label}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          {isSemesterBased ? (
+            <TextField
+              select
+              fullWidth
+              label="Học kỳ"
+              value={selectedHocKy}
+              onChange={(e) =>
+                setSelectedHocKy(e.target.value)
+              }
+              size="small"
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                  bgcolor: "#fff",
+                },
+              }}
+            >
+              {HOC_KY_OPTIONS.map((hk) => (
+                <MenuItem
+                  key={hk.code}
+                  value={hk.label}
+                >
+                  {hk.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : (
+            <TextField
+              select
+              fullWidth
+              label="Tuần học"
+              value={selectedWeek}
+              onChange={(e) =>
+                setSelectedWeek(Number(e.target.value))
+              }
+              size="small"
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                  bgcolor: "#fff",
+                },
+              }}
+            >
+              {WEEK_OPTIONS.map((week) => (
+                <MenuItem key={week} value={week}>
+                  Tuần {week}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+        </Box>
+      </Paper>
+
+      {/* ================= BẢNG KẾT QUẢ ================= */}
+      <Paper
+        elevation={0}
+        sx={{
+          borderRadius: 3,
+          border: "1px solid #e5eaf2",
+          bgcolor: "#fff",
+          overflow: "hidden",
+        }}
+      >
+        {/* HEADER BẢNG */}
+        <Box
+          sx={{
+            p: {
+              xs: 1.5,
+              sm: 2,
+            },
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 1,
+            borderBottom: "1px solid #e5eaf2",
+          }}
+        >
+          <Box>
+            <Typography
+              sx={{
+                fontSize: 16,
+                fontWeight: 750,
+                color: "#334155",
+              }}
+            >
+              DANH SÁCH KẾT QUẢ
+            </Typography>
 
             <Typography
               sx={{
                 fontSize: 12,
-                fontWeight: 650,
-                color: "#1976d2",
-                bgcolor: "#eaf3ff",
-                px: 1.5,
-                py: 0.7,
-                borderRadius: 5,
+                color: "#64748b",
+                mt: 0.3,
               }}
             >
-              {completedStudents}/{totalStudents} học sinh
+              {selectedLop || "Chưa chọn lớp"} · {selectedMon} ·{" "}
+              {currentTypeLabel} · {currentScopeLabel}
             </Typography>
           </Box>
 
-          {loading ? (
-            <Box
+          <Typography
+            sx={{
+              fontSize: 12,
+              fontWeight: 650,
+              color: "#1976d2",
+              bgcolor: "#eaf3ff",
+              px: 1.5,
+              py: 0.7,
+              borderRadius: 5,
+            }}
+          >
+            {completedStudents}/{totalStudents} học sinh
+          </Typography>
+        </Box>
+
+        {loading ? (
+          <Box
+            sx={{
+              minHeight: 260,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 1.5,
+            }}
+          >
+            <CircularProgress size={34} />
+
+            <Typography
               sx={{
-                minHeight: 260,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-                alignItems: "center",
-                gap: 1.5,
+                fontSize: 13,
+                color: "#64748b",
               }}
             >
-              <CircularProgress size={34} />
-
-              <Typography
-                sx={{
-                  fontSize: 13,
-                  color: "#64748b",
-                }}
-              >
-                Đang tải dữ liệu kết quả...
-              </Typography>
-            </Box>
-          ) : (
-            <TableContainer
-              sx={{
-                width: "100%",
-                maxHeight: "calc(100vh - 390px)",
-                minHeight: 260,
-                overflowX: "auto",
-                "&::-webkit-scrollbar": {
-                  height: 8,
-                  width: 8,
-                },
-                "&::-webkit-scrollbar-thumb": {
-                  bgcolor: "#cbd5e1",
-                  borderRadius: 5,
-                },
-              }}
-            >
-              <Table
-                size="small"
-                stickyHeader
-                sx={{
-                  minWidth: activityType === "ontap" ? 850 : 760,
-                  borderCollapse: "separate",
-                  borderSpacing: 0,
-                }}
-              >
-                <TableHead>
-                  <TableRow>
-                    {[
-                      { label: "STT", width: 60 },
-                      { label: "HỌ VÀ TÊN", width: 220 },
-                      { label: "ĐIỂM", width: 85 },
-                      ...(activityType === "ontap"
-                        ? [{ label: "SỐ LẦN", width: 85 }]
-                        : []),
-                      { label: "THỜI GIAN", width: 110 },
-                      { label: "NGÀY", width: 120 },
-                      { label: "XÓA", width: 65 },
-                    ].map((col) => (
-                      <TableCell
-                        key={col.label}
-                        align="center"
-                        sx={{
-                          width: col.width,
-                          minWidth: col.width,
-                          bgcolor: "#1976d2",
-                          color: "#fff",
-                          fontWeight: 750,
-                          fontSize: 12,
-                          py: 1.4,
-                          borderBottom: "none",
-                          whiteSpace: "nowrap",
-                          zIndex: 2,
-                        }}
-                      >
-                        {col.label}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-
-                <TableBody>
-                  {displayData.map((r, index) => {
-                    const hasData =
-                      r.diem !== "" &&
-                      r.diem !== null &&
-                      r.diem !== undefined;
-
-                    const isHovered =
-                      hasData && hoverRow === r.docId;
-
-                    return (
-                      <TableRow
-                        key={r.docId || r.stt}
-                        onMouseEnter={() =>
-                          hasData && setHoverRow(r.docId)
-                        }
-                        onMouseLeave={() => setHoverRow(null)}
-                        sx={{
-                          bgcolor: isHovered
-                            ? "#eaf3ff"
-                            : index % 2 === 0
-                            ? "#fff"
-                            : "#f8fafc",
-                          transition: "background-color 0.15s",
-                          "&:hover": {
-                            bgcolor: hasData
-                              ? "#eaf3ff"
-                              : undefined,
-                          },
-                        }}
-                      >
-                        <TableCell
-                          align="center"
-                          sx={{
-                            py: 1.15,
-                            borderBottom: "1px solid #edf1f7",
-                            color: "#64748b",
-                            fontSize: 13,
-                          }}
-                        >
-                          {r.stt}
-                        </TableCell>
-
-                        <TableCell
-                          sx={{
-                            py: 1.15,
-                            borderBottom: "1px solid #edf1f7",
-                            color: "#334155",
-                            fontSize: 13,
-                            fontWeight: hasData ? 600 : 400,
-                          }}
-                        >
-                          {r.hoVaTen?.toUpperCase()}
-                        </TableCell>
-
-                        <TableCell
-                          align="center"
-                          sx={{
-                            py: 1.15,
-                            borderBottom: "1px solid #edf1f7",
-                            color: hasData ? "#1976d2" : "#94a3b8",
-                            fontSize: 14,
-                            fontWeight: 800,
-                          }}
-                        >
-                          {r.diem}
-                        </TableCell>
-
-                        {activityType === "ontap" && (
-                          <TableCell
-                            align="center"
-                            sx={{
-                              py: 1.15,
-                              borderBottom: "1px solid #edf1f7",
-                              color: "#475569",
-                              fontSize: 13,
-                            }}
-                          >
-                            {r.soLanLam}
-                          </TableCell>
-                        )}
-
-                        <TableCell
-                          align="center"
-                          sx={{
-                            py: 1.15,
-                            borderBottom: "1px solid #edf1f7",
-                            color: "#475569",
-                            fontSize: 13,
-                          }}
-                        >
-                          {r.thoiGianLamBai}
-                        </TableCell>
-
-                        <TableCell
-                          align="center"
-                          sx={{
-                            py: 1.15,
-                            borderBottom: "1px solid #edf1f7",
-                            color: "#475569",
-                            fontSize: 13,
-                          }}
-                        >
-                          {r.ngayHienThi}
-                        </TableCell>
-
-                        <TableCell
-                          align="center"
-                          sx={{
-                            py: 0.5,
-                            borderBottom: "1px solid #edf1f7",
-                          }}
-                        >
-                          {hasData && (
-                            <Tooltip title="Xóa kết quả học sinh">
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  setDeleteItem({
-                                    docId: r.docId,
-                                    hoVaTen: r.hoVaTen,
-                                  });
-
-                                  setOpenDeleteRow(true);
-                                }}
-                                sx={{
-                                  opacity: {
-                                    xs: 1,
-                                    sm: isHovered ? 1 : 0,
-                                  },
-                                  color: "#d32f2f",
-                                  transition: "0.2s",
-                                  "&:hover": {
-                                    bgcolor: "#ffebee",
-                                  },
-                                }}
-                              >
-                                <Delete fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-
-          {/* FOOTER BẢNG */}
-          {!loading && (
-            <Box
-              sx={{
-                px: 2,
-                py: 1.3,
-                borderTop: "1px solid #e5eaf2",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 1,
-                bgcolor: "#fbfdff",
-              }}
-            >
-              <Typography
-                sx={{
-                  fontSize: 12,
-                  color: "#64748b",
-                }}
-              >
-                Hiển thị {completedStudents} học sinh có kết quả
-              </Typography>
-
-              <Typography
-                sx={{
-                  fontSize: 12,
-                  color: "#64748b",
-                }}
-              >
-                Năm học {config?.namHoc || "2026-2027"}
-              </Typography>
-            </Box>
-          )}
-        </Paper>
-
-        {/* ================= SNACKBAR ================= */}
-        <Snackbar
-          open={snackbarOpen}
-          autoHideDuration={3000}
-          onClose={() => setSnackbarOpen(false)}
-          anchorOrigin={{
-            vertical: "bottom",
-            horizontal: "right",
-          }}
-        >
-          <Alert
-            onClose={() => setSnackbarOpen(false)}
-            severity={snackbarSeverity}
+              Đang tải dữ liệu kết quả...
+            </Typography>
+          </Box>
+        ) : (
+          <TableContainer
             sx={{
               width: "100%",
-              ...snackbarStyleMap[snackbarSeverity],
-              "& .MuiAlert-icon": {
-                color: "#fff",
+              maxHeight: "calc(100vh - 390px)",
+              minHeight: 260,
+              overflowX: "auto",
+              "&::-webkit-scrollbar": {
+                height: 8,
+                width: 8,
+              },
+              "&::-webkit-scrollbar-thumb": {
+                bgcolor: "#cbd5e1",
+                borderRadius: 5,
               },
             }}
           >
-            {snackbarMessage}
-          </Alert>
-        </Snackbar>
+            <Table
+              size="small"
+              stickyHeader
+              sx={{
+                minWidth: activityType === "ontap" ? 850 : 760,
+                borderCollapse: "separate",
+                borderSpacing: 0,
+              }}
+            >
+              <TableHead>
+                <TableRow>
+                  {[
+                    { label: "STT", width: 60 },
+                    { label: "HỌ VÀ TÊN", width: 220 },
+                    { label: "ĐIỂM", width: 85 },
+                    ...(activityType === "ontap"
+                      ? [{ label: "SỐ LẦN", width: 85 }]
+                      : []),
+                    { label: "THỜI GIAN", width: 110 },
+                    { label: "NGÀY", width: 120 },
+                    { label: "XÓA", width: 65 },
+                  ].map((col) => (
+                    <TableCell
+                      key={col.label}
+                      align="center"
+                      sx={{
+                        width: col.width,
+                        minWidth: col.width,
+                        bgcolor: "#1976d2",
+                        color: "#fff",
+                        fontWeight: 750,
+                        fontSize: 12,
+                        py: 1.4,
+                        borderBottom: "none",
+                        whiteSpace: "nowrap",
+                        zIndex: 2,
+                      }}
+                    >
+                      {col.label}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
 
-        {/* ================= DIALOG XUẤT EXCEL ================= */}
-        <ConfirmExportExcelDialog
-          open={openExportDialog}
-          title="Xuất Excel"
-          content={`Bạn có muốn xuất kết quả lớp ${selectedLop} ra file Excel không?`}
-          onClose={() => setOpenExportDialog(false)}
-          onConfirm={handleConfirmExport}
-        />
+              <TableBody>
+                {displayData.map((r, index) => {
+                  const hasData =
+                    r.diem !== "" &&
+                    r.diem !== null &&
+                    r.diem !== undefined;
 
-        {/* ================= DIALOG XÓA NHIỀU LỚP ================= */}
-        <DeleteDataClassesDialog
-          open={deleteDialogOpen}
-          onClose={() => setDeleteDialogOpen(false)}
-          classesList={classesList}
-          selectedLop={selectedLop}
-          hocKi={selectedHocKy}
-          setHocKi={setSelectedHocKy}
-          examType={activityType}
-          onConfirmDelete={async (selectedClasses) => {
-            setDeleteDialogOpen(false);
+                  const isHovered =
+                    hasData && hoverRow === r.docId;
 
-            if (
-              !selectedClasses ||
-              selectedClasses.length === 0
-            ) {
-              return;
-            }
+                  return (
+                    <TableRow
+                      key={r.docId || r.stt}
+                      onMouseEnter={() =>
+                        hasData && setHoverRow(r.docId)
+                      }
+                      onMouseLeave={() => setHoverRow(null)}
+                      sx={{
+                        bgcolor: isHovered
+                          ? "#eaf3ff"
+                          : index % 2 === 0
+                          ? "#fff"
+                          : "#f8fafc",
+                        transition: "background-color 0.15s",
+                        "&:hover": {
+                          bgcolor: hasData
+                            ? "#eaf3ff"
+                            : undefined,
+                        },
+                      }}
+                    >
+                      <TableCell
+                        align="center"
+                        sx={{
+                          py: 1.15,
+                          borderBottom: "1px solid #edf1f7",
+                          color: "#64748b",
+                          fontSize: 13,
+                        }}
+                      >
+                        {r.stt}
+                      </TableCell>
 
-            await handleResetMultipleClasses(selectedClasses);
+                      <TableCell
+                        sx={{
+                          py: 1.15,
+                          borderBottom: "1px solid #edf1f7",
+                          color: "#334155",
+                          fontSize: 13,
+                          fontWeight: hasData ? 600 : 400,
+                        }}
+                      >
+                        {r.hoVaTen?.toUpperCase()}
+                      </TableCell>
+
+                      <TableCell
+                        align="center"
+                        sx={{
+                          py: 1.15,
+                          borderBottom: "1px solid #edf1f7",
+                          color: hasData ? "#1976d2" : "#94a3b8",
+                          fontSize: 14,
+                          fontWeight: 800,
+                        }}
+                      >
+                        {r.diem}
+                      </TableCell>
+
+                      {activityType === "ontap" && (
+                        <TableCell
+                          align="center"
+                          sx={{
+                            py: 1.15,
+                            borderBottom: "1px solid #edf1f7",
+                            color: "#475569",
+                            fontSize: 13,
+                          }}
+                        >
+                          {r.soLanLam}
+                        </TableCell>
+                      )}
+
+                      <TableCell
+                        align="center"
+                        sx={{
+                          py: 1.15,
+                          borderBottom: "1px solid #edf1f7",
+                          color: "#475569",
+                          fontSize: 13,
+                        }}
+                      >
+                        {r.thoiGianLamBai}
+                      </TableCell>
+
+                      <TableCell
+                        align="center"
+                        sx={{
+                          py: 1.15,
+                          borderBottom: "1px solid #edf1f7",
+                          color: "#475569",
+                          fontSize: 13,
+                        }}
+                      >
+                        {r.ngayHienThi}
+                      </TableCell>
+
+                      <TableCell
+                        align="center"
+                        sx={{
+                          py: 0.5,
+                          borderBottom: "1px solid #edf1f7",
+                        }}
+                      >
+                        {hasData && (
+                          <Tooltip title="Xóa kết quả học sinh">
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                setDeleteItem({
+                                  docId: r.docId,
+                                  hoVaTen: r.hoVaTen,
+                                });
+
+                                setOpenDeleteRow(true);
+                              }}
+                              sx={{
+                                opacity: {
+                                  xs: 1,
+                                  sm: isHovered ? 1 : 0,
+                                },
+                                color: "#d32f2f",
+                                transition: "0.2s",
+                                "&:hover": {
+                                  bgcolor: "#ffebee",
+                                },
+                              }}
+                            >
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+
+        {/* FOOTER BẢNG */}
+        {!loading && (
+          <Box
+            sx={{
+              px: 2,
+              py: 1.3,
+              borderTop: "1px solid #e5eaf2",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 1,
+              bgcolor: "#fbfdff",
+            }}
+          >
+            <Typography
+              sx={{
+                fontSize: 12,
+                color: "#64748b",
+              }}
+            >
+              Hiển thị {completedStudents} học sinh có kết quả
+            </Typography>
+
+            <Typography
+              sx={{
+                fontSize: 12,
+                color: "#64748b",
+              }}
+            >
+              Năm học {config?.namHoc || "2026-2027"}
+            </Typography>
+          </Box>
+        )}
+      </Paper>
+
+      {/* ================= SNACKBAR ================= */}
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={3000}
+        onClose={() => setSnackbarOpen(false)}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "right",
+        }}
+      >
+        <Alert
+          onClose={() => setSnackbarOpen(false)}
+          severity={snackbarSeverity}
+          sx={{
+            width: "100%",
+            ...snackbarStyleMap[snackbarSeverity],
+            "& .MuiAlert-icon": {
+              color: "#fff",
+            },
           }}
-        />
+        >
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
 
-        {/* ================= DIALOG XÓA HỌC SINH ================= */}
-        <DeleteStudentConfirmDialog
-          open={openDeleteRow}
-          student={deleteItem}
-          onClose={() => {
-            setOpenDeleteRow(false);
-            setDeleteItem(null);
-          }}
-          onConfirm={handleResetStudent}
-        />
-      </Box>
+      {/* ================= DIALOG XUẤT EXCEL ================= */}
+      <ConfirmExportExcelDialog
+        open={openExportDialog}
+        title="Xuất Excel"
+        content={`Bạn có muốn xuất kết quả lớp ${selectedLop} ra file Excel không?`}
+        onClose={() => setOpenExportDialog(false)}
+        onConfirm={handleConfirmExport}
+      />
+
+      {/* ================= DIALOG XÓA NHIỀU LỚP ================= */}
+      <DeleteDataClassesDialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        classesList={classesList}
+        selectedLop={selectedLop}
+        hocKi={selectedHocKy}
+        setHocKi={setSelectedHocKy}
+        examType={activityType}
+        onConfirmDelete={async (selectedClasses) => {
+          setDeleteDialogOpen(false);
+
+          if (
+            !selectedClasses ||
+            selectedClasses.length === 0
+          ) {
+            return;
+          }
+
+          await handleResetMultipleClasses(selectedClasses);
+        }}
+      />
+
+      {/* ================= DIALOG XÓA HỌC SINH ================= */}
+      <DeleteStudentConfirmDialog
+        open={openDeleteRow}
+        student={deleteItem}
+        onClose={() => {
+          setOpenDeleteRow(false);
+          setDeleteItem(null);
+        }}
+        onConfirm={handleResetStudent}
+      />
     </Box>
-  );
+  </Box>
+);
 }

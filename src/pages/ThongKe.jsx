@@ -1400,32 +1400,41 @@ export default function ThongKe() {
     <Box
       sx={{
         minHeight: "100vh",
-        p: { xs: 1, md: 3 },
+        width: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
+        p: {
+          xs: 0,
+          md: 3,
+        },
+        overflowX: "hidden",
       }}
     >
       <Card
         elevation={4}
         sx={{
           p: { xs: 1.5, md: 3 },
-          borderRadius: 3,
+          borderRadius: { xs: 0, md: 3 },
           width: "100%",
           maxWidth: 1400,
+          minWidth: 0,
+          boxSizing: "border-box",
           mx: "auto",
-          ml: { xs: 1, md: -3 },
-          mt: -3,
+          ml: 0,
+          mt: { xs: 0, md: -3 },
           position: "relative",
         }}
       >
         {/* NHÓM NÚT CÔNG CỤ */}
         <Box
           sx={{
-            position: "absolute",
-            top: 12,
-            left: 12,
             display: "flex",
             alignItems: "center",
+            justifyContent: "flex-start",
             gap: 0.5,
-            zIndex: 2,
+            mb: 1,
+            position: "relative",
+            zIndex: 1,
           }}
         >
           <Tooltip title="Tải xuống Excel" arrow>
@@ -1510,16 +1519,20 @@ export default function ThongKe() {
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
-            gap: 2,
+            gap: { xs: 1, sm: 2 },
             mb: 3,
-            flexWrap: "wrap",
+            flexWrap: "nowrap",
+            width: "100%",
           }}
         >
-          <Typography fontWeight="bold">
+          <Typography
+            fontWeight="bold"
+            sx={{ display: { xs: "none", sm: "block" } }}
+          >
             Môn:
           </Typography>
 
-          <FormControl size="small" sx={{ minWidth: 140 }}>
+          <FormControl size="small" sx={{ minWidth: { xs: 110, sm: 140 } }}>
             <Select
               value={config.mon || "Tin học"}
               onChange={(e) => {
@@ -1529,13 +1542,8 @@ export default function ThongKe() {
                 }));
               }}
             >
-              <MenuItem value="Tin học">
-                Tin học
-              </MenuItem>
-
-              <MenuItem value="Công nghệ">
-                Công nghệ
-              </MenuItem>
+              <MenuItem value="Tin học">Tin học</MenuItem>
+              <MenuItem value="Công nghệ">Công nghệ</MenuItem>
             </Select>
           </FormControl>
 
@@ -1544,76 +1552,70 @@ export default function ThongKe() {
             variant="outlined"
             size="small"
             sx={{
+              flexShrink: 0,
               "& .MuiButton-root": {
                 fontWeight: "bold",
-                px: 1.5,
+                px: { xs: 1, sm: 1.5 },
+                minWidth: { xs: 38, sm: "auto" },
+              },
+              "& .MuiButton-startIcon": {
+                mr: { xs: 0, sm: 0.75 },
+                ml: 0,
               },
             }}
           >
             <Button
               startIcon={<TableChartIcon />}
-              variant={
-                viewMode === "table"
-                  ? "contained"
-                  : "outlined"
-              }
+              variant={viewMode === "table" ? "contained" : "outlined"}
               onClick={() => setViewMode("table")}
             >
-              Dạng bảng
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                Dạng bảng
+              </Box>
             </Button>
 
             <Button
               startIcon={<BarChartIcon />}
-              variant={
-                viewMode === "chart"
-                  ? "contained"
-                  : "outlined"
-              }
+              variant={viewMode === "chart" ? "contained" : "outlined"}
               onClick={() => setViewMode("chart")}
             >
-              Dạng biểu đồ
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                Dạng biểu đồ
+              </Box>
             </Button>
           </ButtonGroup>
 
-          {/* MỞ RỘNG TỈ LỆ - CHỈ HIỆN Ở DẠNG BẢNG */}
+          {/* MỞ RỘNG TỈ LỆ */}
           {viewMode === "table" && (
             <Tooltip
-              title={
-                showDetailPercent
-                  ? "Thu gọn cột tỉ lệ"
-                  : "Mở rộng cột tỉ lệ"
-              }
+              title={showDetailPercent ? "Thu gọn cột tỉ lệ" : "Mở rộng cột tỉ lệ"}
               arrow
             >
               <IconButton
-                onClick={() =>
-                  setShowDetailPercent((prev) => !prev)
-                }
+                onClick={() => setShowDetailPercent((prev) => !prev)}
                 sx={{
                   color: "primary.main",
                   border: "1px solid #90caf9",
                   borderRadius: 2,
-                  px: 1.5,
-                  gap: 0.5,
+                  px: { xs: 0.75, sm: 1.5 },
+                  flexShrink: 0,
                   "&:hover": {
                     bgcolor: "#e3f2fd",
                   },
                 }}
               >
-                {showDetailPercent ? (
-                  <ExpandLessIcon />
-                ) : (
-                  <ExpandMoreIcon />
-                )}
+                {showDetailPercent ? <ExpandLessIcon /> : <ExpandMoreIcon />}
 
                 <Typography
                   variant="body2"
                   fontWeight="bold"
-                  sx={{ whiteSpace: "nowrap" }}
+                  sx={{
+                    display: { xs: "none", sm: "block" },
+                    ml: 0.5,
+                    whiteSpace: "nowrap",
+                  }}
                 >
-                  {showDetailPercent
-                    ? "Thu gọn %"
-                    : "Mở rộng %"}
+                  {showDetailPercent ? "Thu gọn %" : "Mở rộng %"}
                 </Typography>
               </IconButton>
             </Tooltip>

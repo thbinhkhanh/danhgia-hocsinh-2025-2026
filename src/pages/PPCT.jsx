@@ -507,11 +507,25 @@ return (
     sx={{
       minHeight: "calc(100vh - 44px)",
       bgcolor: "#f3f6fb",
-      p: { xs: 1.5, sm: 3 },
+      p: { xs: 0, sm: 3 },
       fontFamily: '"Segoe UI", Arial, sans-serif',
     }}
   >
-    <Box sx={{ maxWidth: 1600, mx: "auto" }}>
+    <Box
+      sx={{
+        width: "100%",
+        maxWidth: 1600,
+        mx: "auto",
+        px: 0,
+        boxSizing: "border-box",
+
+        // Không để các phần tử con bị co hẹp
+        "& > .MuiPaper-root": {
+          width: "100%",
+          boxSizing: "border-box",
+        },
+      }}
+    >
 
       {/* HEADER */}
 
@@ -715,7 +729,7 @@ return (
 
             {/* NĂM HỌC */}
 
-            <Box>
+            {/*<Box>
               <Typography
                 sx={{
                   fontSize: 11,
@@ -745,7 +759,7 @@ return (
               >
                 {config?.namHoc || "2026-2027"}
               </Box>
-            </Box>
+            </Box>*/}
           </Box>
 
           {/* HIỂN THỊ CHỦ ĐỀ */}
@@ -793,126 +807,62 @@ return (
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: {
-            xs: "repeat(2, minmax(0, 1fr))",
-            sm: "repeat(3, minmax(0, 1fr))",
-          },
-          gap: 1.5,
-          mb: 2.5,
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          gap: { xs: 0.7, sm: 1.5 },
+          mb: 2,
         }}
       >
-        {/* SỐ BÀI HỌC */}
-
+        {/* SỐ NỘI DUNG */}
         <Paper
           elevation={0}
           sx={{
-            p: 2,
+            p: { xs: 1, sm: 1.5 },
             border: "1px solid #dbeafe",
-            borderRadius: 3,
+            borderRadius: 2,
             bgcolor: "#fff",
           }}
         >
-          <Typography
-            sx={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: "#64748b",
-            }}
-          >
+          <Typography sx={{ fontSize: { xs: 9, sm: 11 }, fontWeight: 700, color: "#64748b" }}>
             SỐ NỘI DUNG
           </Typography>
-
-          <Typography
-            sx={{
-              fontSize: 25,
-              fontWeight: 800,
-              color: "#1976d2",
-              mt: 0.5,
-            }}
-          >
+          <Typography sx={{ fontSize: { xs: 19, sm: 23 }, fontWeight: 800, color: "#1976d2", mt: 0.3 }}>
             {ppct.length}
-          </Typography>
-
-          <Typography fontSize={11} color="#94a3b8">
-            Nội dung trong chương trình
           </Typography>
         </Paper>
 
         {/* LÝ THUYẾT */}
-
         <Paper
           elevation={0}
           sx={{
-            p: 2,
+            p: { xs: 1, sm: 1.5 },
             border: "1px solid #bfdbfe",
-            borderRadius: 3,
+            borderRadius: 2,
             bgcolor: "#eff6ff",
           }}
         >
-          <Typography
-            sx={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: "#64748b",
-            }}
-          >
+          <Typography sx={{ fontSize: { xs: 9, sm: 11 }, fontWeight: 700, color: "#64748b" }}>
             TỔNG LÝ THUYẾT
           </Typography>
-
-          <Typography
-            sx={{
-              fontSize: 25,
-              fontWeight: 800,
-              color: "#2563eb",
-              mt: 0.5,
-            }}
-          >
+          <Typography sx={{ fontSize: { xs: 19, sm: 23 }, fontWeight: 800, color: "#2563eb", mt: 0.3 }}>
             {tongLT}
-          </Typography>
-
-          <Typography fontSize={11} color="#64748b">
-            Tiết lý thuyết
           </Typography>
         </Paper>
 
         {/* THỰC HÀNH */}
-
         <Paper
           elevation={0}
           sx={{
-            p: 2,
+            p: { xs: 1, sm: 1.5 },
             border: "1px solid #bbf7d0",
-            borderRadius: 3,
+            borderRadius: 2,
             bgcolor: "#f0fdf4",
-            gridColumn: {
-              xs: "1 / -1",
-              sm: "auto",
-            },
           }}
         >
-          <Typography
-            sx={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: "#64748b",
-            }}
-          >
+          <Typography sx={{ fontSize: { xs: 9, sm: 11 }, fontWeight: 700, color: "#64748b" }}>
             TỔNG THỰC HÀNH
           </Typography>
-
-          <Typography
-            sx={{
-              fontSize: 25,
-              fontWeight: 800,
-              color: "#16a34a",
-              mt: 0.5,
-            }}
-          >
+          <Typography sx={{ fontSize: { xs: 19, sm: 23 }, fontWeight: 800, color: "#16a34a", mt: 0.3 }}>
             {tongTH}
-          </Typography>
-
-          <Typography fontSize={11} color="#64748b">
-            Tiết thực hành (không tính ôn tập, kiểm tra)
           </Typography>
         </Paper>
       </Box>

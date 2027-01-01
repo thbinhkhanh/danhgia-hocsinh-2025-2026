@@ -487,12 +487,26 @@ const confirmDeleteOnTap = async () => {
     sx={{
       minHeight: "calc(100vh - 44px)",
       bgcolor: "#f3f6fb",
-      p: { xs: 1.5, sm: 3 },
+      p: { xs: 0, sm: 3 },
       fontFamily: '"Segoe UI", Arial, sans-serif',
+      width: "100%",
+      boxSizing: "border-box",
+      overflowX: "hidden",
     }}
   >
-    <Box sx={{ maxWidth: 1600, mx: "auto" }}>
-
+    <Box
+      sx={{
+        width: "100%",
+        maxWidth: 1600,
+        mx: "auto",
+        px: 0,
+        boxSizing: "border-box",
+        "& > .MuiPaper-root": {
+          width: "100%",
+          boxSizing: "border-box",
+        },
+      }}
+    >
       {/* HEADER */}
 
       <Box
@@ -548,9 +562,9 @@ const confirmDeleteOnTap = async () => {
       >
         <Box
           sx={{
-            p: 2.2,
+            p: { xs: 1.5, sm: 2.2 },
             display: "flex",
-            alignItems: "center",
+            alignItems: { xs: "flex-start", sm: "center" },
             justifyContent: "space-between",
             gap: 2,
             flexWrap: "wrap",
@@ -642,12 +656,14 @@ const confirmDeleteOnTap = async () => {
         sx={{
           display: "grid",
           gridTemplateColumns: {
-            xs: "1fr",
+            xs: "minmax(0, 1fr)",
             md: "repeat(2, minmax(0, 1fr))",
             lg: "repeat(3, minmax(0, 1fr))",
           },
           gap: 2,
           alignItems: "start",
+          width: "100%",
+          minWidth: 0,
         }}
       >
 
@@ -662,6 +678,7 @@ const confirmDeleteOnTap = async () => {
             borderRadius: 3,
             overflow: "hidden",
             minWidth: 0,
+            width: "100%",
           }}
         >
           <Box
@@ -929,6 +946,7 @@ const confirmDeleteOnTap = async () => {
             borderRadius: 3,
             overflow: "hidden",
             minWidth: 0,
+            width: "100%",
           }}
         >
           <Box
@@ -1117,6 +1135,7 @@ const confirmDeleteOnTap = async () => {
             borderRadius: 3,
             overflow: "hidden",
             minWidth: 0,
+            width: "100%",
           }}
         >
           <Box

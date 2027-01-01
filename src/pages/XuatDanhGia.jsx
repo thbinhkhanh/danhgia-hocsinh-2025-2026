@@ -339,531 +339,508 @@ export default function XuatDanhGia() {
   // =====================================================
 
   return (
+  <Box
+    sx={{
+      minHeight: "calc(100vh - 44px)",
+      bgcolor: "#f3f6fb",
+      p: { xs: 0, sm: 3 },
+      fontFamily: '"Segoe UI", Arial, sans-serif',
+      width: "100%",
+      boxSizing: "border-box",
+      overflowX: "hidden",
+    }}
+  >
     <Box
       sx={{
-        minHeight: "calc(100vh - 44px)",
-        bgcolor: "#f3f6fb",
-        p: { xs: 1.5, sm: 3 },
-        fontFamily: '"Segoe UI", Arial, sans-serif',
+        width: "100%",
+        maxWidth: 1000,
+        mx: "auto",
+        px: 0,
+        boxSizing: "border-box",
+        "& > .MuiPaper-root": {
+          width: "100%",
+          boxSizing: "border-box",
+        },
       }}
     >
+      {/* TIÊU ĐỀ */}
+
       <Box
         sx={{
-          maxWidth: 1000,
-          mx: "auto",
+          mb: 3,
+          display: "flex",
+          alignItems: "center",
+          gap: 1.5,
         }}
       >
-        {/* TIÊU ĐỀ */}
-
         <Box
           sx={{
-            mb: 3,
+            width: 48,
+            height: 48,
+            borderRadius: 2.5,
+            bgcolor: "#e3f2fd",
+            color: "#1976d2",
             display: "flex",
             alignItems: "center",
-            gap: 1.5,
+            justifyContent: "center",
+          }}
+        >
+          <FileDownloadRounded sx={{ fontSize: 28 }} />
+        </Box>
+
+        <Box sx={{ flex: 1 }}>
+          <Typography
+            sx={{
+              fontSize: { xs: 18, sm: 22 },
+              fontWeight: 800,
+              color: "#17365d",
+            }}
+          >
+            XUẤT DỮ LIỆU ĐÁNH GIÁ
+          </Typography>
+
+          <Typography
+            sx={{
+              fontSize: 13,
+              color: "#64748b",
+              mt: 0.3,
+            }}
+          >
+            Cập nhật mức đạt và nội dung nhận xét vào file Excel
+          </Typography>
+        </Box>
+      </Box>
+
+      {/* THÔNG TIN ĐỢT ĐÁNH GIÁ */}
+
+      <Card
+        elevation={0}
+        sx={{
+          mb: 2.5,
+          border: "1px solid #dbeafe",
+          borderRadius: 3,
+          bgcolor: "#fff",
+        }}
+      >
+        <Box
+          sx={{
+            p: { xs: 1.2, sm: 2.2 },
+            display: "flex",
+            alignItems: "center",
+            gap: { xs: 1, sm: 2 },
+            flexWrap: "nowrap",
+            minWidth: 0,
           }}
         >
           <Box
             sx={{
-              width: 48,
-              height: 48,
-              borderRadius: 2.5,
-              bgcolor: "#e3f2fd",
-              color: "#1976d2",
+              width: { xs: 34, sm: 42 },
+              height: { xs: 34, sm: 42 },
+              flexShrink: 0,
+              borderRadius: 2,
+              bgcolor: "#eff6ff",
+              color: "#2563eb",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <FileDownloadRounded sx={{ fontSize: 28 }} />
+            <SchoolRounded />
           </Box>
 
-          <Box sx={{ flex: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography
               sx={{
-                fontSize: { xs: 18, sm: 22 },
-                fontWeight: 800,
-                color: "#17365d",
+                fontSize: { xs: 10, sm: 12 },
+                color: "#64748b",
+                mb: 0.4,
+                whiteSpace: "nowrap",
               }}
             >
-              XUẤT DỮ LIỆU ĐÁNH GIÁ
+              NĂM HỌC
             </Typography>
 
             <Typography
+              fontWeight={700}
+              color="#1e293b"
+              sx={{ fontSize: { xs: 12, sm: 14 }, whiteSpace: "nowrap" }}
+            >
+              {config?.namHoc || "2026-2027"}
+            </Typography>
+          </Box>
+
+          <Divider
+            orientation="vertical"
+            flexItem
+            sx={{ mx: { xs: 0.3, sm: 0 }, borderColor: "#dbeafe" }}
+          />
+
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
               sx={{
-                fontSize: 13,
+                fontSize: { xs: 10, sm: 12 },
                 color: "#64748b",
-                mt: 0.3,
+                mb: 0.4,
+                whiteSpace: "nowrap",
               }}
             >
-              Cập nhật mức đạt và nội dung nhận xét vào file Excel
+              HỌC KỲ ĐANG CHỌN
             </Typography>
+
+            <Chip
+              label={termText}
+              color="primary"
+              size="small"
+              sx={{
+                fontWeight: 700,
+                maxWidth: "100%",
+                height: { xs: 23, sm: 24 },
+                "& .MuiChip-label": {
+                  px: { xs: 0.8, sm: 1.5 },
+                  fontSize: { xs: 11, sm: 13 },
+                },
+              }}
+            />
           </Box>
         </Box>
+      </Card>
 
-        {/* THÔNG TIN ĐỢT ĐÁNH GIÁ */}
+      {/* KHU VỰC CHỌN THƯ MỤC */}
 
+      <Card
+        elevation={0}
+        sx={{
+          mb: 2.5,
+          border: "1px solid #e2e8f0",
+          borderRadius: 3,
+          overflow: "hidden",
+        }}
+      >
+        <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            sx={{ mb: 2 }}
+          >
+            <FolderOpenRounded color="primary" />
+
+            <Typography
+              sx={{
+                fontWeight: 800,
+                color: "#1e293b",
+                fontSize: 16,
+              }}
+            >
+              1. Chọn thư mục dữ liệu
+            </Typography>
+          </Stack>
+
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 2,
+              borderRadius: 2.5,
+              borderStyle: folderHandle ? "solid" : "dashed",
+              borderColor: folderHandle ? "#93c5fd" : "#cbd5e1",
+              bgcolor: folderHandle ? "#f0f7ff" : "#f8fafc",
+            }}
+          >
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              alignItems={{ xs: "stretch", sm: "center" }}
+              spacing={2}
+            >
+              <Box
+                sx={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 2,
+                  bgcolor: "#e0edff",
+                  color: "#2563eb",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <FolderOpenRounded sx={{ fontSize: 27 }} />
+              </Box>
+
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography fontWeight={700} color="#334155">
+                  {folderHandle
+                    ? folderHandle.name
+                    : "Chưa chọn thư mục"}
+                </Typography>
+
+                <Typography
+                  sx={{
+                    fontSize: 12,
+                    color: "#64748b",
+                    mt: 0.4,
+                  }}
+                >
+                  {folderHandle
+                    ? "Thư mục đã sẵn sàng để xuất dữ liệu"
+                    : "Chọn thư mục chứa các file Excel của từng lớp"}
+                </Typography>
+              </Box>
+
+              <Button
+                variant="outlined"
+                startIcon={<FolderOpenRounded />}
+                onClick={handleSelectFolder}
+                disabled={loading}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 700,
+                  borderRadius: 2,
+                  minWidth: 145,
+                }}
+              >
+                {folderHandle ? "Đổi thư mục" : "Chọn thư mục"}
+              </Button>
+            </Stack>
+          </Paper>
+        </Box>
+      </Card>
+
+      {/* KHU VỰC XUẤT */}
+
+      <Card
+        elevation={0}
+        sx={{
+          mb: 2.5,
+          border: "1px solid #e2e8f0",
+          borderRadius: 3,
+        }}
+      >
+        <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            sx={{ mb: 1.5 }}
+          >
+            <FileDownloadRounded color="primary" />
+
+            <Typography
+              sx={{
+                fontWeight: 800,
+                color: "#1e293b",
+                fontSize: 16,
+              }}
+            >
+              2. Xuất dữ liệu đánh giá
+            </Typography>
+          </Stack>
+
+          <Typography
+            sx={{
+              fontSize: 13,
+              color: "#64748b",
+              lineHeight: 1.7,
+              mb: 2,
+            }}
+          >
+            Hệ thống sẽ đối chiếu mã học sinh trong file Excel
+            với dữ liệu trên hệ thống, sau đó cập nhật mức đạt,
+            nội dung nhận xét và tổng cộng theo học kỳ đang chọn.
+          </Typography>
+
+          <Alert
+            severity="info"
+            sx={{
+              mb: 2,
+              borderRadius: 2,
+              fontSize: 13,
+              alignItems: "center",
+            }}
+          >
+            Dữ liệu chỉ được ghi vào các file Excel trong thư mục
+            đã chọn. Firestore không bị thay đổi.
+          </Alert>
+
+          <Button
+            fullWidth
+            variant="contained"
+            startIcon={
+              loading ? null : <FileDownloadRounded />
+            }
+            onClick={handleExportAll}
+            disabled={loading || !folderHandle}
+            sx={{
+              py: 1.35,
+              borderRadius: 2,
+              textTransform: "none",
+              fontWeight: 800,
+              fontSize: 15,
+              boxShadow: "none",
+              background: "linear-gradient(90deg, #1976d2, #2563eb)",
+              "&:hover": {
+                boxShadow: "0 5px 14px rgba(37,99,235,0.22)",
+                background: "linear-gradient(90deg, #1565c0, #1d4ed8)",
+              },
+            }}
+          >
+            {loading ? "Đang xuất dữ liệu..." : "Bắt đầu xuất dữ liệu"}
+          </Button>
+        </Box>
+      </Card>
+
+      {/* TIẾN TRÌNH */}
+
+      {loading && (
         <Card
           elevation={0}
           sx={{
             mb: 2.5,
             border: "1px solid #dbeafe",
             borderRadius: 3,
-            bgcolor: "#fff",
           }}
         >
-          <Box
+          <Box sx={{ p: 2.5 }}>
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              sx={{ mb: 1.5 }}
+            >
+              <Typography fontWeight={700} color="#1e293b">
+                Đang xử lý các file Excel
+              </Typography>
+
+              <Typography
+                fontWeight={800}
+                color="primary.main"
+                sx={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {progress}%
+              </Typography>
+            </Stack>
+
+            <LinearProgress
+              variant="determinate"
+              value={progress}
+              sx={{
+                height: 10,
+                borderRadius: 5,
+                bgcolor: "#e2e8f0",
+                "& .MuiLinearProgress-bar": {
+                  borderRadius: 5,
+                },
+              }}
+            />
+
+            <Typography
+              sx={{
+                mt: 1.2,
+                fontSize: 12,
+                color: "#64748b",
+                textAlign: "center",
+              }}
+            >
+              Vui lòng không đóng trang trong khi đang xuất dữ liệu.
+            </Typography>
+          </Box>
+        </Card>
+      )}
+
+      {/* THÔNG BÁO */}
+
+      {message && !loading && (
+        <Alert
+          severity={success ? "success" : "warning"}
+          sx={{
+            mb: 2.5,
+            borderRadius: 2.5,
+            alignItems: "center",
+            fontWeight: 600,
+          }}
+        >
+          {message}
+        </Alert>
+      )}
+
+      {/* KẾT QUẢ */}
+
+      {!loading &&
+        (openedFiles.length > 0 || skipped.length > 0) && (
+          <Card
+            elevation={0}
             sx={{
-              p: 2.2,
-              display: "flex",
-              alignItems: "center",
-              gap: 2,
-              flexWrap: "wrap",
+              border: "1px solid #e2e8f0",
+              borderRadius: 3,
+              overflow: "hidden",
             }}
           >
             <Box
               sx={{
-                width: 42,
-                height: 42,
-                borderRadius: 2,
-                bgcolor: "#eff6ff",
-                color: "#2563eb",
+                p: 2.2,
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
+                gap: 1,
               }}
             >
-              <SchoolRounded />
-            </Box>
+              <CheckCircleRounded color="success" />
 
-            <Box sx={{ flex: 1, minWidth: 150 }}>
               <Typography
                 sx={{
-                  fontSize: 12,
-                  color: "#64748b",
-                  mb: 0.4,
+                  fontWeight: 800,
+                  color: "#1e293b",
+                  flex: 1,
                 }}
               >
-                NĂM HỌC
-              </Typography>
-
-              <Typography fontWeight={700} color="#1e293b">
-                {config?.namHoc || "2026-2027"}
-              </Typography>
-            </Box>
-
-            <Divider
-              orientation="vertical"
-              flexItem
-              sx={{ display: { xs: "none", sm: "block" } }}
-            />
-
-            <Box sx={{ flex: 1, minWidth: 150 }}>
-              <Typography
-                sx={{
-                  fontSize: 12,
-                  color: "#64748b",
-                  mb: 0.4,
-                }}
-              >
-                HỌC KỲ ĐANG CHỌN
+                Kết quả xử lý
               </Typography>
 
               <Chip
-                label={termText}
-                color="primary"
                 size="small"
-                sx={{ fontWeight: 700 }}
-              />
-            </Box>
-          </Box>
-        </Card>
-
-        {/* KHU VỰC CHỌN THƯ MỤC */}
-
-        <Card
-          elevation={0}
-          sx={{
-            mb: 2.5,
-            border: "1px solid #e2e8f0",
-            borderRadius: 3,
-            overflow: "hidden",
-          }}
-        >
-          <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
-            <Stack
-              direction="row"
-              alignItems="center"
-              spacing={1}
-              sx={{ mb: 2 }}
-            >
-              <FolderOpenRounded color="primary" />
-
-              <Typography
-                sx={{
-                  fontWeight: 800,
-                  color: "#1e293b",
-                  fontSize: 16,
-                }}
-              >
-                1. Chọn thư mục dữ liệu
-              </Typography>
-            </Stack>
-
-            <Paper
-              variant="outlined"
-              sx={{
-                p: 2,
-                borderRadius: 2.5,
-                borderStyle: folderHandle ? "solid" : "dashed",
-                borderColor: folderHandle ? "#93c5fd" : "#cbd5e1",
-                bgcolor: folderHandle ? "#f0f7ff" : "#f8fafc",
-              }}
-            >
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                alignItems={{ xs: "stretch", sm: "center" }}
-                spacing={2}
-              >
-                <Box
-                  sx={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: 2,
-                    bgcolor: "#e0edff",
-                    color: "#2563eb",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <FolderOpenRounded sx={{ fontSize: 27 }} />
-                </Box>
-
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography
-                    fontWeight={700}
-                    color="#334155"
-                  >
-                    {folderHandle
-                      ? folderHandle.name
-                      : "Chưa chọn thư mục"}
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      fontSize: 12,
-                      color: "#64748b",
-                      mt: 0.4,
-                    }}
-                  >
-                    {folderHandle
-                      ? "Thư mục đã sẵn sàng để xuất dữ liệu"
-                      : "Chọn thư mục chứa các file Excel của từng lớp"}
-                  </Typography>
-                </Box>
-
-                <Button
-                  variant="outlined"
-                  startIcon={<FolderOpenRounded />}
-                  onClick={handleSelectFolder}
-                  disabled={loading}
-                  sx={{
-                    textTransform: "none",
-                    fontWeight: 700,
-                    borderRadius: 2,
-                    minWidth: 145,
-                  }}
-                >
-                  {folderHandle ? "Đổi thư mục" : "Chọn thư mục"}
-                </Button>
-              </Stack>
-            </Paper>
-          </Box>
-        </Card>
-
-        {/* KHU VỰC XUẤT */}
-
-        <Card
-          elevation={0}
-          sx={{
-            mb: 2.5,
-            border: "1px solid #e2e8f0",
-            borderRadius: 3,
-          }}
-        >
-          <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
-            <Stack
-              direction="row"
-              alignItems="center"
-              spacing={1}
-              sx={{ mb: 1.5 }}
-            >
-              <FileDownloadRounded color="primary" />
-
-              <Typography
-                sx={{
-                  fontWeight: 800,
-                  color: "#1e293b",
-                  fontSize: 16,
-                }}
-              >
-                2. Xuất dữ liệu đánh giá
-              </Typography>
-            </Stack>
-
-            <Typography
-              sx={{
-                fontSize: 13,
-                color: "#64748b",
-                lineHeight: 1.7,
-                mb: 2,
-              }}
-            >
-              Hệ thống sẽ đối chiếu mã học sinh trong file Excel
-              với dữ liệu trên hệ thống, sau đó cập nhật mức đạt,
-              nội dung nhận xét và tổng cộng theo học kỳ đang chọn.
-            </Typography>
-
-            <Alert
-              severity="info"
-              sx={{
-                mb: 2,
-                borderRadius: 2,
-                fontSize: 13,
-                alignItems: "center",
-              }}
-            >
-              Dữ liệu chỉ được ghi vào các file Excel trong thư mục
-              đã chọn. Firestore không bị thay đổi.
-            </Alert>
-
-            <Button
-              fullWidth
-              variant="contained"
-              startIcon={
-                loading ? null : <FileDownloadRounded />
-              }
-              onClick={handleExportAll}
-              disabled={loading || !folderHandle}
-              sx={{
-                py: 1.35,
-                borderRadius: 2,
-                textTransform: "none",
-                fontWeight: 800,
-                fontSize: 15,
-                boxShadow: "none",
-                background: "linear-gradient(90deg, #1976d2, #2563eb)",
-                "&:hover": {
-                  boxShadow: "0 5px 14px rgba(37,99,235,0.22)",
-                  background: "linear-gradient(90deg, #1565c0, #1d4ed8)",
-                },
-              }}
-            >
-              {loading ? "Đang xuất dữ liệu..." : "Bắt đầu xuất dữ liệu"}
-            </Button>
-          </Box>
-        </Card>
-
-        {/* TIẾN TRÌNH */}
-
-        {loading && (
-          <Card
-            elevation={0}
-            sx={{
-              mb: 2.5,
-              border: "1px solid #dbeafe",
-              borderRadius: 3,
-            }}
-          >
-            <Box sx={{ p: 2.5 }}>
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                sx={{ mb: 1.5 }}
-              >
-                <Typography fontWeight={700} color="#1e293b">
-                  Đang xử lý các file Excel
-                </Typography>
-
-                <Typography
-                  fontWeight={800}
-                  color="primary.main"
-                  sx={{ fontVariantNumeric: "tabular-nums" }}
-                >
-                  {progress}%
-                </Typography>
-              </Stack>
-
-              <LinearProgress
-                variant="determinate"
-                value={progress}
-                sx={{
-                  height: 10,
-                  borderRadius: 5,
-                  bgcolor: "#e2e8f0",
-                  "& .MuiLinearProgress-bar": {
-                    borderRadius: 5,
-                  },
-                }}
+                color="success"
+                label={`${openedFiles.length} thành công`}
               />
 
-              <Typography
-                sx={{
-                  mt: 1.2,
-                  fontSize: 12,
-                  color: "#64748b",
-                  textAlign: "center",
-                }}
-              >
-                Vui lòng không đóng trang trong khi đang xuất dữ liệu.
-              </Typography>
-            </Box>
-          </Card>
-        )}
-
-        {/* THÔNG BÁO */}
-
-        {message && !loading && (
-          <Alert
-            severity={success ? "success" : "warning"}
-            sx={{
-              mb: 2.5,
-              borderRadius: 2.5,
-              alignItems: "center",
-              fontWeight: 600,
-            }}
-          >
-            {message}
-          </Alert>
-        )}
-
-        {/* KẾT QUẢ */}
-
-        {!loading &&
-          (openedFiles.length > 0 || skipped.length > 0) && (
-            <Card
-              elevation={0}
-              sx={{
-                border: "1px solid #e2e8f0",
-                borderRadius: 3,
-                overflow: "hidden",
-              }}
-            >
-              <Box
-                sx={{
-                  p: 2.2,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                }}
-              >
-                <CheckCircleRounded color="success" />
-
-                <Typography
-                  sx={{
-                    fontWeight: 800,
-                    color: "#1e293b",
-                    flex: 1,
-                  }}
-                >
-                  Kết quả xử lý
-                </Typography>
-
+              {skipped.length > 0 && (
                 <Chip
                   size="small"
-                  color="success"
-                  label={`${openedFiles.length} thành công`}
+                  color="warning"
+                  label={`${skipped.length} bỏ qua`}
                 />
+              )}
+            </Box>
 
-                {skipped.length > 0 && (
-                  <Chip
-                    size="small"
-                    color="warning"
-                    label={`${skipped.length} bỏ qua`}
-                  />
-                )}
-              </Box>
+            <Divider />
 
-              <Divider />
+            <Box sx={{ p: 2.2 }}>
+              {/* FILE THÀNH CÔNG */}
 
-              <Box sx={{ p: 2.2 }}>
-                {/* FILE THÀNH CÔNG */}
+              {openedFiles.length > 0 && (
+                <Box sx={{ mb: skipped.length > 0 ? 2.5 : 0 }}>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={1}
+                    sx={{ mb: 1.5 }}
+                  >
+                    <CheckCircleRounded
+                      sx={{ color: "#16a34a", fontSize: 20 }}
+                    />
 
-                {openedFiles.length > 0 && (
-                  <Box sx={{ mb: skipped.length > 0 ? 2.5 : 0 }}>
-                    <Stack
-                      direction="row"
-                      alignItems="center"
-                      spacing={1}
-                      sx={{ mb: 1.5 }}
+                    <Typography
+                      fontWeight={800}
+                      color="#15803d"
                     >
-                      <CheckCircleRounded
-                        sx={{ color: "#16a34a", fontSize: 20 }}
-                      />
+                      Các lớp đã xuất thành công
+                    </Typography>
+                  </Stack>
 
-                      <Typography
-                        fontWeight={800}
-                        color="#15803d"
-                      >
-                        Các lớp đã xuất thành công
-                      </Typography>
-                    </Stack>
+                  <Stack spacing={1}>
+                    {groupedFiles.map(({ grade, files }) => {
+                      if (!files.length) return null;
 
-                    <Stack spacing={1}>
-                      {groupedFiles.map(({ grade, files }) => {
-                        if (!files.length) return null;
-
-                        return (
-                          <Box
-                            key={grade}
-                            sx={{
-                              p: 1.5,
-                              borderRadius: 2,
-                              bgcolor: "#f0fdf4",
-                              border: "1px solid #bbf7d0",
-                            }}
-                          >
-                            <Typography
-                              fontWeight={800}
-                              fontSize={13}
-                              color="#166534"
-                              sx={{ mb: 1 }}
-                            >
-                              KHỐI {grade}
-                            </Typography>
-
-                            <Stack
-                              direction="row"
-                              flexWrap="wrap"
-                              gap={0.8}
-                            >
-                              {files.map((name) => (
-                                <Chip
-                                  key={name}
-                                  icon={<DescriptionRounded />}
-                                  label={name}
-                                  size="small"
-                                  sx={{
-                                    bgcolor: "#fff",
-                                    color: "#166534",
-                                    border: "1px solid #bbf7d0",
-                                    fontWeight: 600,
-                                  }}
-                                />
-                              ))}
-                            </Stack>
-                          </Box>
-                        );
-                      })}
-
-                      {openedFiles.filter(
-                        (name) => !["4", "5"].some(
-                          (grade) => name.startsWith(grade + ".")
-                        )
-                      ).length > 0 && (
+                      return (
                         <Box
+                          key={grade}
                           sx={{
                             p: 1.5,
                             borderRadius: 2,
@@ -871,88 +848,138 @@ export default function XuatDanhGia() {
                             border: "1px solid #bbf7d0",
                           }}
                         >
-                          <Typography fontSize={13} color="#166534">
-                            {openedFiles
-                              .filter(
-                                (name) => !["4", "5"].some(
+                          <Typography
+                            fontWeight={800}
+                            fontSize={13}
+                            color="#166534"
+                            sx={{ mb: 1 }}
+                          >
+                            KHỐI {grade}
+                          </Typography>
+
+                          <Stack
+                            direction="row"
+                            flexWrap="wrap"
+                            gap={0.8}
+                          >
+                            {files.map((name) => (
+                              <Chip
+                                key={name}
+                                icon={<DescriptionRounded />}
+                                label={name}
+                                size="small"
+                                sx={{
+                                  bgcolor: "#fff",
+                                  color: "#166534",
+                                  border: "1px solid #bbf7d0",
+                                  fontWeight: 600,
+                                }}
+                              />
+                            ))}
+                          </Stack>
+                        </Box>
+                      );
+                    })}
+
+                    {openedFiles.filter(
+                      (name) =>
+                        !["4", "5"].some(
+                          (grade) => name.startsWith(grade + ".")
+                        )
+                    ).length > 0 && (
+                      <Box
+                        sx={{
+                          p: 1.5,
+                          borderRadius: 2,
+                          bgcolor: "#f0fdf4",
+                          border: "1px solid #bbf7d0",
+                        }}
+                      >
+                        <Typography fontSize={13} color="#166534">
+                          {openedFiles
+                            .filter(
+                              (name) =>
+                                !["4", "5"].some(
                                   (grade) => name.startsWith(grade + ".")
                                 )
-                              )
-                              .join(", ")}
-                          </Typography>
-                        </Box>
-                      )}
-                    </Stack>
-                  </Box>
-                )}
+                            )
+                            .join(", ")}
+                        </Typography>
+                      </Box>
+                    )}
+                  </Stack>
+                </Box>
+              )}
 
-                {/* FILE BỊ BỎ QUA */}
+              {/* FILE BỊ BỎ QUA */}
 
-                {skipped.length > 0 && (
-                  <Box>
-                    {openedFiles.length > 0 && <Divider sx={{ mb: 2 }} />}
+              {skipped.length > 0 && (
+                <Box>
+                  {openedFiles.length > 0 && (
+                    <Divider sx={{ mb: 2 }} />
+                  )}
 
-                    <Stack
-                      direction="row"
-                      alignItems="center"
-                      spacing={1}
-                      sx={{ mb: 1.5 }}
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={1}
+                    sx={{ mb: 1.5 }}
+                  >
+                    <ErrorOutlineRounded
+                      sx={{ color: "#d97706", fontSize: 20 }}
+                    />
+
+                    <Typography
+                      fontWeight={800}
+                      color="#b45309"
                     >
-                      <ErrorOutlineRounded
-                        sx={{ color: "#d97706", fontSize: 20 }}
-                      />
+                      File hoặc sheet bị bỏ qua
+                    </Typography>
+                  </Stack>
 
-                      <Typography
-                        fontWeight={800}
-                        color="#b45309"
+                  <Stack spacing={0.8}>
+                    {skipped.map((item, index) => (
+                      <Box
+                        key={`${index}-${item}`}
+                        sx={{
+                          p: 1.2,
+                          borderRadius: 1.5,
+                          bgcolor: "#fffbeb",
+                          border: "1px solid #fde68a",
+                        }}
                       >
-                        File hoặc sheet bị bỏ qua
-                      </Typography>
-                    </Stack>
-
-                    <Stack spacing={0.8}>
-                      {skipped.map((item, index) => (
-                        <Box
-                          key={`${index}-${item}`}
+                        <Typography
                           sx={{
-                            p: 1.2,
-                            borderRadius: 1.5,
-                            bgcolor: "#fffbeb",
-                            border: "1px solid #fde68a",
+                            fontSize: 12.5,
+                            color: "#92400e",
+                            lineHeight: 1.6,
+                            overflowWrap: "anywhere",
                           }}
                         >
-                          <Typography
-                            sx={{
-                              fontSize: 12.5,
-                              color: "#92400e",
-                              lineHeight: 1.6,
-                              overflowWrap: "anywhere",
-                            }}
-                          >
-                            {item}
-                          </Typography>
-                        </Box>
-                      ))}
-                    </Stack>
-                  </Box>
-                )}
-              </Box>
-            </Card>
-          )}
+                          {item}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Stack>
+                </Box>
+              )}
+            </Box>
+          </Card>
+        )}
 
-        {/* CHÂN TRANG */}
+      {/* CHÂN TRANG */}
 
-        <Typography
-          sx={{
-            textAlign: "center",
-            mt: 3,
-            fontSize: 11.5,
-            color: "#94a3b8",
-          }}
-        >
-          HỆ THỐNG THÔNG TIN QUẢN LÝ GIÁO DỤC
-        </Typography>
-      </Box>
+      <Typography
+        sx={{
+          textAlign: "center",
+          mt: 3,
+          fontSize: 11.5,
+          color: "#94a3b8",
+        }}
+      >
+        HỆ THỐNG THÔNG TIN QUẢN LÝ GIÁO DỤC
+      </Typography>
     </Box>
-  );
+  </Box>
+);
 }
