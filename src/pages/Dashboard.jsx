@@ -218,191 +218,77 @@ export default function Dashboard({ isLoggedIn }) {
     </List>
   );
 
-  return (
-    <Box
-      sx={{
-        height: "calc(100vh - 44px)",
-        minHeight: 0,
-        display: "flex",
-        bgcolor: "#f3f6fa",
-        fontFamily: '"Segoe UI", Arial, sans-serif',
-        overflow: "hidden",
-      }}
-    >
-      {/* =====================================================
-          DESKTOP SIDEBAR
-      ===================================================== */}
-      {!isMobile && (
+  
+return (
+  <Box
+    sx={{
+      height: {
+        xs: "calc(100dvh - 44px)",
+        sm: "calc(100vh - 44px)",
+      },
+      minHeight: 0,
+      display: "flex",
+      flexDirection: "row",
+      bgcolor: "#f3f6fa",
+      fontFamily: '"Segoe UI", Arial, sans-serif',
+      overflow: "hidden",
+      position: "relative",
+    }}
+  >
+    {/* =====================================================
+        DESKTOP SIDEBAR
+    ===================================================== */}
+    {!isMobile && (
+      <Box
+        sx={{
+          width: collapsed ? 76 : 285,
+          flexShrink: 0,
+          color: "#fff",
+          background:
+            "linear-gradient(160deg, #102b57 0%, #1555a5 52%, #287de0 100%)",
+          borderRight: "1px solid #102b57",
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          minHeight: 0,
+          transition: "width .25s ease",
+          overflow: "hidden",
+        }}
+      >
+        {/* SIDEBAR HEADER */}
         <Box
           sx={{
-            width: collapsed ? 76 : 285,
+            minHeight: 58,
             flexShrink: 0,
-            color: "#fff",
-            background:
-              "linear-gradient(160deg, #102b57 0%, #1555a5 52%, #287de0 100%)",
-            borderRight: "1px solid #102b57",
+            px: collapsed ? 1 : 2.5,
             display: "flex",
-            flexDirection: "column",
-            height: "100%",
-            minHeight: 0,
-            transition: "width .25s ease",
-            overflow: "hidden",
+            alignItems: "center",
+            justifyContent: collapsed ? "center" : "space-between",
+            gap: 1,
           }}
         >
-          {/* SIDEBAR HEADER */}
-          <Box
-            sx={{
-              minHeight: 58,
-              flexShrink: 0,
-              px: collapsed ? 1 : 2.5,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: collapsed ? "center" : "space-between",
-              gap: 1,
-            }}
-          >
-            {!collapsed && (
-              <Typography
-                sx={{
-                  fontSize: 14,
-                  fontWeight: 700,
-                  letterSpacing: 0.5,
-                  color: "#fff",
-                  whiteSpace: "nowrap",
-                  mt: 1,
-                }}
-              >
-                DANH MỤC CHỨC NĂNG
-              </Typography>
-            )}
-
-            <Tooltip
-              title={collapsed ? "Mở rộng menu" : "Thu hẹp menu"}
-              placement="right"
-            >
-              <IconButton
-                onClick={() => setCollapsed((prev) => !prev)}
-                size="small"
-                sx={{
-                  color: "#fff",
-                  bgcolor: "rgba(255,255,255,0.13)",
-                  borderRadius: 2,
-                  "&:hover": {
-                    bgcolor: "rgba(255,255,255,0.25)",
-                  },
-                }}
-              >
-                {collapsed ? (
-                  <MenuRoundedIcon />
-                ) : (
-                  <MenuOpenRoundedIcon />
-                )}
-              </IconButton>
-            </Tooltip>
-          </Box>
-
-          <Divider
-            sx={{
-              borderColor: "rgba(255,255,255,0.22)",
-              mx: 1.5,
-              flexShrink: 0,
-            }}
-          />
-
-          {/* MENU - CUỘN ĐỘC LẬP */}
-          <Box
-            sx={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: "auto",
-              overflowX: "hidden",
-              overscrollBehavior: "contain",
-              py: 1.5,
-
-              "&::-webkit-scrollbar": {
-                width: 5,
-              },
-
-              "&::-webkit-scrollbar-thumb": {
-                bgcolor: "rgba(255,255,255,0.35)",
-                borderRadius: 5,
-              },
-
-              "&::-webkit-scrollbar-thumb:hover": {
-                bgcolor: "rgba(255,255,255,0.6)",
-              },
-            }}
-          >
-            {renderMenuItems(collapsed)}
-          </Box>
-
-          {/* FOOTER */}
           {!collapsed && (
-            <Box
-              sx={{
-                p: 2,
-                flexShrink: 0,
-                borderTop: "1px solid rgba(255,255,255,0.22)",
-                textAlign: "center",
-                bgcolor: "#0d47a1",
-              }}
-            >
-              <Typography
-                fontSize={11}
-                color="rgba(255,255,255,0.8)"
-              >
-                © Trường Tiểu học Bình Khánh
-              </Typography>
-            </Box>
-          )}
-        </Box>
-      )}
-
-      {/* =====================================================
-          MOBILE DRAWER
-      ===================================================== */}
-      {isMobile && (
-        <Drawer
-          anchor="left"
-          open={mobileMenuOpen}
-          onClose={() => setMobileMenuOpen(false)}
-          ModalProps={{
-            keepMounted: true,
-          }}
-          PaperProps={{
-            sx: {
-              width: 285,
-              maxWidth: "82vw",
-              color: "#fff",
-              background:
-                "linear-gradient(160deg, #102b57 0%, #1555a5 52%, #287de0 100%)",
-              display: "flex",
-              flexDirection: "column",
-              overflow: "hidden",
-            },
-          }}
-        >
-          {/* DRAWER HEADER */}
-          <Box
-            sx={{
-              minHeight: 62,
-              px: 2,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexShrink: 0,
-            }}
-          >
             <Typography
-              fontSize={14}
-              fontWeight={700}
-              letterSpacing={0.5}
+              sx={{
+                fontSize: 14,
+                fontWeight: 700,
+                letterSpacing: 0.5,
+                color: "#fff",
+                whiteSpace: "nowrap",
+                mt: 1,
+              }}
             >
               DANH MỤC CHỨC NĂNG
             </Typography>
+          )}
 
+          <Tooltip
+            title={collapsed ? "Mở rộng menu" : "Thu hẹp menu"}
+            placement="right"
+          >
             <IconButton
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => setCollapsed((prev) => !prev)}
+              size="small"
               sx={{
                 color: "#fff",
                 bgcolor: "rgba(255,255,255,0.13)",
@@ -412,48 +298,55 @@ export default function Dashboard({ isLoggedIn }) {
                 },
               }}
             >
-              <MenuOpenRoundedIcon />
+              {collapsed ? <MenuRoundedIcon /> : <MenuOpenRoundedIcon />}
             </IconButton>
-          </Box>
+          </Tooltip>
+        </Box>
 
-          <Divider
-            sx={{
-              borderColor: "rgba(255,255,255,0.22)",
-              flexShrink: 0,
-            }}
-          />
+        <Divider
+          sx={{
+            borderColor: "rgba(255,255,255,0.22)",
+            mx: 1.5,
+            flexShrink: 0,
+          }}
+        />
 
-          {/* MOBILE MENU */}
-          <Box
-            sx={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: "auto",
-              overflowX: "hidden",
-              overscrollBehavior: "contain",
-              py: 1.5,
+        {/* MENU - CUỘN ĐỘC LẬP */}
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
+            overscrollBehavior: "contain",
+            py: 1.5,
 
-              "&::-webkit-scrollbar": {
-                width: 5,
-              },
+            "&::-webkit-scrollbar": {
+              width: 5,
+            },
 
-              "&::-webkit-scrollbar-thumb": {
-                bgcolor: "rgba(255,255,255,0.35)",
-                borderRadius: 5,
-              },
-            }}
-          >
-            {renderMenuItems(false)}
-          </Box>
+            "&::-webkit-scrollbar-thumb": {
+              bgcolor: "rgba(255,255,255,0.35)",
+              borderRadius: 5,
+            },
 
-          {/* DRAWER FOOTER */}
+            "&::-webkit-scrollbar-thumb:hover": {
+              bgcolor: "rgba(255,255,255,0.6)",
+            },
+          }}
+        >
+          {renderMenuItems(collapsed)}
+        </Box>
+
+        {/* FOOTER */}
+        {!collapsed && (
           <Box
             sx={{
               p: 2,
+              flexShrink: 0,
+              borderTop: "1px solid rgba(255,255,255,0.22)",
               textAlign: "center",
               bgcolor: "#0d47a1",
-              borderTop: "1px solid rgba(255,255,255,0.22)",
-              flexShrink: 0,
             }}
           >
             <Typography
@@ -463,246 +356,372 @@ export default function Dashboard({ isLoggedIn }) {
               © Trường Tiểu học Bình Khánh
             </Typography>
           </Box>
-        </Drawer>
-      )}
+        )}
+      </Box>
+    )}
 
-      {/* =====================================================
-          CONTENT AREA
-      ===================================================== */}
-      <Box
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          minHeight: 0,
-          height: "100%",
-          p: {
-            xs: 1.2,
-            sm: 3,
-            md: 4,
+    {/* =====================================================
+        MOBILE DRAWER
+    ===================================================== */}
+    {isMobile && (
+      <Drawer
+        anchor="left"
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        ModalProps={{
+          keepMounted: true,
+        }}
+        PaperProps={{
+          sx: {
+            width: 285,
+            maxWidth: "82vw",
+            color: "#fff",
+            background:
+              "linear-gradient(160deg, #102b57 0%, #1555a5 52%, #287de0 100%)",
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
           },
-          overflowY: "auto",
-          overflowX: "hidden",
-          overscrollBehavior: "contain",
-          bgcolor: "#f3f6fa",
         }}
       >
-        {/* =================================================
-            MOBILE TOOLBAR
-        ================================================= */}
-        {isMobile && (
-          <Box
+        {/* DRAWER HEADER */}
+        <Box
+          sx={{
+            minHeight: 62,
+            px: 2,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexShrink: 0,
+          }}
+        >
+          <Typography
+            fontSize={14}
+            fontWeight={700}
+            letterSpacing={0.5}
+          >
+            DANH MỤC CHỨC NĂNG
+          </Typography>
+
+          <IconButton
+            onClick={() => setMobileMenuOpen(false)}
             sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              mb: 1.5,
-              p: 1,
-              bgcolor: "#fff",
+              color: "#fff",
+              bgcolor: "rgba(255,255,255,0.13)",
               borderRadius: 2,
-              border: "1px solid #e2e8f0",
-              boxShadow: "0 2px 8px rgba(15,23,42,0.05)",
+              "&:hover": {
+                bgcolor: "rgba(255,255,255,0.25)",
+              },
             }}
           >
-            {/* NÚT BẬT MENU */}
-            <Tooltip title="Mở danh mục chức năng">
-              <IconButton
-                onClick={() => setMobileMenuOpen(true)}
-                sx={{
-                  bgcolor: "#1565c0",
-                  color: "#fff",
-                  borderRadius: 2,
-                  width: 42,
-                  height: 42,
-                  flexShrink: 0,
+            <MenuOpenRoundedIcon />
+          </IconButton>
+        </Box>
 
-                  "&:hover": {
-                    bgcolor: "#0d47a1",
-                  },
-                }}
-              >
-                <MenuRoundedIcon />
-              </IconButton>
-            </Tooltip>
+        <Divider
+          sx={{
+            borderColor: "rgba(255,255,255,0.22)",
+            flexShrink: 0,
+          }}
+        />
 
-            {/* TIÊU ĐỀ */}
-            <Box sx={{ minWidth: 0 }}>
-              <Typography
-                fontSize={13}
-                fontWeight={800}
-                color="#17365d"
-                noWrap
-              >
-                HỆ THỐNG QUẢN LÝ GIÁO DỤC
-              </Typography>
+        {/* MOBILE MENU */}
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
+            overscrollBehavior: "contain",
+            py: 1.5,
+            WebkitOverflowScrolling: "touch",
 
-              <Typography
-                fontSize={11}
-                color="#78909c"
-                noWrap
-              >
-                Trường Tiểu học Bình Khánh
-              </Typography>
-            </Box>
+            "&::-webkit-scrollbar": {
+              width: 5,
+            },
+
+            "&::-webkit-scrollbar-thumb": {
+              bgcolor: "rgba(255,255,255,0.35)",
+              borderRadius: 5,
+            },
+          }}
+        >
+          {renderMenuItems(false)}
+        </Box>
+
+        {/* DRAWER FOOTER */}
+        <Box
+          sx={{
+            p: 2,
+            textAlign: "center",
+            bgcolor: "#0d47a1",
+            borderTop: "1px solid rgba(255,255,255,0.22)",
+            flexShrink: 0,
+          }}
+        >
+          <Typography
+            fontSize={11}
+            color="rgba(255,255,255,0.8)"
+          >
+            © Trường Tiểu học Bình Khánh
+          </Typography>
+        </Box>
+      </Drawer>
+    )}
+
+    {/* =====================================================
+        CONTENT AREA
+    ===================================================== */}
+    <Box
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        minHeight: 0,
+
+        // Mobile: để nội dung tự mở rộng
+        // Desktop: giữ chiều cao cố định
+        height: {
+          xs: "auto",
+          sm: "100%",
+        },
+
+        p: {
+          xs: 1.2,
+          sm: 3,
+          md: 4,
+        },
+
+        // Mobile cuộn theo nội dung trang
+        // Desktop cuộn trong CONTENT AREA
+        overflowY: {
+          xs: "auto",
+          sm: "auto",
+        },
+
+        overflowX: "hidden",
+        overscrollBehaviorY: "auto",
+        WebkitOverflowScrolling: "touch",
+
+        bgcolor: "#f3f6fa",
+        boxSizing: "border-box",
+      }}
+    >
+      {/* =================================================
+          MOBILE TOOLBAR
+      ================================================= */}
+      {isMobile && (
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1.5,
+            mb: 1.5,
+            p: 1,
+            bgcolor: "#fff",
+            borderRadius: 2,
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 2px 8px rgba(15,23,42,0.05)",
+          }}
+        >
+          <Tooltip title="Mở danh mục chức năng">
+            <IconButton
+              onClick={() => setMobileMenuOpen(true)}
+              sx={{
+                bgcolor: "#1565c0",
+                color: "#fff",
+                borderRadius: 2,
+                width: 42,
+                height: 42,
+                flexShrink: 0,
+
+                "&:hover": {
+                  bgcolor: "#0d47a1",
+                },
+              }}
+            >
+              <MenuRoundedIcon />
+            </IconButton>
+          </Tooltip>
+
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              fontSize={13}
+              fontWeight={800}
+              color="#17365d"
+              noWrap
+            >
+              HỆ THỐNG QUẢN LÝ GIÁO DỤC
+            </Typography>
+
+            <Typography
+              fontSize={11}
+              color="#78909c"
+              noWrap
+            >
+              Trường Tiểu học Bình Khánh
+            </Typography>
           </Box>
-        )}
+        </Box>
+      )}
 
-        {/* =================================================
-            TRANG CHỦ
-        ================================================= */}
-        {activePath === "/dashboard" ? (
+      {/* =================================================
+          TRANG CHỦ
+      ================================================= */}
+      {activePath === "/dashboard" ? (
+        <Box
+          sx={{
+            width: "100%",
+            minHeight: { xs: 350, md: 390 },
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "42% 58%",
+            },
+            bgcolor: "#fff",
+            borderRadius: "10px",
+            overflow: "hidden",
+            border: "1px solid #e1e8f0",
+            boxShadow: "0 8px 30px rgba(25,60,100,0.07)",
+          }}
+        >
+          {/* BÊN TRÁI: ẢNH NỀN */}
           <Box
             sx={{
-              width: "100%",
-              minHeight: { xs: 350, md: 390 },
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                md: "42% 58%",
-              },
-              bgcolor: "#fff",
-              borderRadius: "10px",
-              overflow: "hidden",
-              border: "1px solid #e1e8f0",
-              boxShadow: "0 8px 30px rgba(25,60,100,0.07)",
+              position: "relative",
+              minHeight: { xs: 220, md: 390 },
+              backgroundImage: `
+                linear-gradient(
+                  180deg,
+                  rgba(13,71,161,0.08) 0%,
+                  rgba(13,71,161,0.18) 100%
+                ),
+                url("/images/background.webp")
+              `,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "flex-end",
+              p: { xs: 3, md: 4 },
+              color: "#fff",
             }}
           >
-            {/* BÊN TRÁI: ẢNH NỀN */}
-            <Box
-              sx={{
-                position: "relative",
-                minHeight: { xs: 220, md: 390 },
-                backgroundImage: `
-                  linear-gradient(
-                    180deg,
-                    rgba(13,71,161,0.08) 0%,
-                    rgba(13,71,161,0.18) 100%
-                  ),
-                  url("/images/background.webp")
-                `,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                backgroundRepeat: "no-repeat",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "flex-end",
-                p: { xs: 3, md: 4 },
-                color: "#fff",
-              }}
-            >
-            </Box>
+          </Box>
 
-            {/* BÊN PHẢI: NỘI DUNG */}
+          {/* BÊN PHẢI: NỘI DUNG */}
+          <Box
+            sx={{
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: {
+                xs: "center",
+                md: "flex-start",
+              },
+              textAlign: {
+                xs: "center",
+                md: "left",
+              },
+              px: { xs: 3, sm: 4, md: 5 },
+              py: { xs: 4, md: 5 },
+            }}
+          >
             <Box
               sx={{
-                minWidth: 0,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-                alignItems: {
-                  xs: "center",
-                  md: "flex-start",
-                },
-                textAlign: {
-                  xs: "center",
-                  md: "left",
-                },
-                px: { xs: 3, sm: 4, md: 5 },
-                py: { xs: 4, md: 5 },
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 1,
+                mb: 2.5,
+                px: 1.5,
+                py: 0.7,
+                borderRadius: "20px",
+                bgcolor: "#edf5ff",
               }}
             >
               <Box
                 sx={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 1,
-                  mb: 2.5,
-                  px: 1.5,
-                  py: 0.7,
-                  borderRadius: "20px",
-                  bgcolor: "#edf5ff",
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: "50%",
-                    bgcolor: "#1976d2",
-                  }}
-                />
-
-                <Typography
-                  sx={{
-                    color: "#1976d2",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    letterSpacing: 1.2,
-                  }}
-                >
-                  EDUCATION MANAGEMENT
-                </Typography>
-              </Box>
-
-              <Typography
-                sx={{
-                  color: "#17365d",
-                  fontSize: {
-                    xs: 22,
-                    sm: 25,
-                    md: 29,
-                  },
-                  fontWeight: 800,
-                  lineHeight: 1.4,
-                  maxWidth: 500,
-                }}
-              >
-                HỆ THỐNG QUẢN LÝ GIÁO DỤC
-              </Typography>
-
-              <Typography
-                sx={{
-                  color: "#1976d2",
-                  fontSize: {
-                    xs: 16,
-                    md: 19,
-                  },
-                  fontWeight: 600,
-                  mt: 1.5,
-                }}
-              >
-                Trường Tiểu học Bình Khánh
-              </Typography>
-
-              <Box
-                sx={{
-                  width: 55,
-                  height: 3,
-                  bgcolor: "#42a5f5",
-                  borderRadius: 5,
-                  my: 2.5,
+                  width: 7,
+                  height: 7,
+                  borderRadius: "50%",
+                  bgcolor: "#1976d2",
                 }}
               />
 
               <Typography
                 sx={{
-                  color: "#64748b",
-                  fontSize: 14,
-                  lineHeight: 1.9,
-                  maxWidth: 440,
+                  color: "#1976d2",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: 1.2,
                 }}
               >
-                Chào mừng bạn đến với hệ thống quản lý và hỗ trợ hoạt động
-                giáo dục. Hãy lựa chọn chức năng phù hợp tại danh mục bên
-                trái để bắt đầu làm việc.
+                EDUCATION MANAGEMENT
               </Typography>
             </Box>
+
+            <Typography
+              sx={{
+                color: "#17365d",
+                fontSize: {
+                  xs: 22,
+                  sm: 25,
+                  md: 29,
+                },
+                fontWeight: 800,
+                lineHeight: 1.4,
+                maxWidth: 500,
+              }}
+            >
+              HỆ THỐNG QUẢN LÝ GIÁO DỤC
+            </Typography>
+
+            <Typography
+              sx={{
+                color: "#1976d2",
+                fontSize: {
+                  xs: 16,
+                  md: 19,
+                },
+                fontWeight: 600,
+                mt: 1.5,
+              }}
+            >
+              Trường Tiểu học Bình Khánh
+            </Typography>
+
+            <Box
+              sx={{
+                width: 55,
+                height: 3,
+                bgcolor: "#42a5f5",
+                borderRadius: 5,
+                my: 2.5,
+              }}
+            />
+
+            <Typography
+              sx={{
+                color: "#64748b",
+                fontSize: 14,
+                lineHeight: 1.9,
+                maxWidth: 440,
+              }}
+            >
+              Chào mừng bạn đến với hệ thống quản lý và hỗ trợ hoạt động
+              giáo dục. Hãy lựa chọn chức năng phù hợp tại danh mục bên
+              trái để bắt đầu làm việc.
+            </Typography>
           </Box>
-        ) : (
-          <Outlet />
-        )}
-      </Box>
+        </Box>
+      ) : (
+        <Outlet />
+      )}
     </Box>
-  );
+  </Box>
+);
+
 }
 
 export { DashboardHome };
