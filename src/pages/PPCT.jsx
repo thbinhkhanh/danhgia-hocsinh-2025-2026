@@ -984,7 +984,19 @@ return (
         <TableContainer
           sx={{
             overflowX: "auto",
-            maxHeight: "calc(100vh - 340px)",
+
+            // Điện thoại: bỏ giới hạn chiều cao, không cuộn dọc riêng
+            // Máy tính: giữ chiều cao như cũ
+            maxHeight: {
+              xs: "none",
+              sm: "calc(100vh - 340px)",
+            },
+
+            overflowY: {
+              xs: "visible",
+              sm: "auto",
+            },
+
             "&::-webkit-scrollbar": {
               width: 7,
               height: 7,
@@ -997,7 +1009,7 @@ return (
         >
           <Table
             size="small"
-            stickyHeader
+            stickyHeader={false}
             sx={{
               tableLayout: "fixed",
               minWidth: showChuDe ? 1020 : 700,

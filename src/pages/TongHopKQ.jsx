@@ -771,181 +771,181 @@ export default function TongHopKQ() {
       }}
     >
       {/* ================= HEADER ================= */}
-<Paper
-  elevation={0}
-  sx={{
-    p: {
-      xs: 2,
-      sm: 2.5,
-      md: 3,
-    },
-    mb: 2,
-    borderRadius: 3,
-    border: "1px solid #e5eaf2",
-    background:
-      "linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%)",
-  }}
->
-  <Box
-    sx={{
-      display: "flex",
-      flexDirection: {
-        xs: "column",
-        md: "row",
-      },
-      alignItems: {
-        xs: "flex-start",
-        md: "center",
-      },
-      justifyContent: "space-between",
-      gap: {
-        xs: 1.5,
-        md: 2,
-      },
-    }}
-  >
-    {/* TIÊU ĐỀ */}
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        minWidth: 0,
-        order: {
-          xs: 2,
-          md: 1,
-        },
-      }}
-    >
-      <Box
+      <Paper
+        elevation={0}
         sx={{
-          width: 48,
-          height: 48,
-          borderRadius: 2.5,
-          bgcolor: "#e8f1ff",
-          color: "#1976d2",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
+          p: {
+            xs: 2,
+            sm: 2.5,
+            md: 3,
+          },
+          mb: 2,
+          borderRadius: 3,
+          border: "1px solid #e5eaf2",
+          background:
+            "linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%)",
         }}
       >
-        <AssessmentRounded sx={{ fontSize: 30 }} />
-      </Box>
-
-      <Box>
-        <Typography
+        <Box
           sx={{
-            fontSize: {
-              xs: 18,
-              sm: 21,
-              md: 23,
+            display: "flex",
+            flexDirection: {
+              xs: "column",
+              md: "row",
             },
-            fontWeight: 800,
-            color: "#174a80",
-            lineHeight: 1.3,
+            alignItems: {
+              xs: "flex-start",
+              md: "center",
+            },
+            justifyContent: "space-between",
+            gap: {
+              xs: 1.5,
+              md: 2,
+            },
           }}
         >
-          KẾT QUẢ KIỂM TRA
-        </Typography>
-
-        <Typography
-          sx={{
-            mt: 0.4,
-            fontSize: 13,
-            color: "#64748b",
-          }}
-        >
-          Tổng hợp và quản lý kết quả học tập của học sinh
-        </Typography>
-      </Box>
-    </Box>
-
-    {/* CÁC NÚT THAO TÁC */}
-    <Stack
-      direction="row"
-      spacing={1}
-      alignItems="center"
-      sx={{
-        order: {
-          xs: 1,
-          md: 2,
-        },
-        alignSelf: {
-          xs: "flex-start",
-          md: "auto",
-        },
-      }}
-    >
-      <Tooltip title="Xuất kết quả Excel">
-        <IconButton
-          onClick={handleExportExcel}
-          sx={{
-            ...circleIconStyle,
-            color: "#1976d2",
-          }}
-        >
-          <FileDownload />
-        </IconButton>
-      </Tooltip>
-
-      <Tooltip title="Tải lại dữ liệu">
-        <span>
-          <IconButton
-            disabled={!canRefresh}
-            onClick={() =>
-              loadResults({ showRefreshToast: true })
-            }
+          {/* TIÊU ĐỀ */}
+          <Box
             sx={{
-              ...circleIconStyle,
-              color: "#0288d1",
-              "&:hover": {
-                bgcolor: "#e1f5fe",
-                color: "#0277bd",
-              },
-              "&.Mui-disabled": {
-                bgcolor: "#f1f5f9",
-                color: "#cbd5e1",
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              minWidth: 0,
+              order: {
+                xs: 2,
+                md: 1,
               },
             }}
           >
-            <RefreshRounded
+            <Box
               sx={{
-                animation: loading
-                  ? "spin 1s linear infinite"
-                  : "none",
-                "@keyframes spin": {
-                  "0%": {
-                    transform: "rotate(0deg)",
-                  },
-                  "100%": {
-                    transform: "rotate(360deg)",
-                  },
-                },
+                width: 48,
+                height: 48,
+                borderRadius: 2.5,
+                bgcolor: "#e8f1ff",
+                color: "#1976d2",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
               }}
-            />
-          </IconButton>
-        </span>
-      </Tooltip>
+            >
+              <AssessmentRounded sx={{ fontSize: 30 }} />
+            </Box>
 
-      <Tooltip title="Xóa dữ liệu nhiều lớp">
-        <IconButton
-          onClick={() => setDeleteDialogOpen(true)}
-          sx={{
-            ...circleIconStyle,
-            color: "#d32f2f",
-            "&:hover": {
-              bgcolor: "#ffebee",
-              color: "#c62828",
-            },
-          }}
-        >
-          <Delete />
-        </IconButton>
-      </Tooltip>
-    </Stack>
-  </Box>
-</Paper>
+            <Box>
+              <Typography
+                sx={{
+                  fontSize: {
+                    xs: 18,
+                    sm: 21,
+                    md: 23,
+                  },
+                  fontWeight: 800,
+                  color: "#174a80",
+                  lineHeight: 1.3,
+                }}
+              >
+                KẾT QUẢ KIỂM TRA
+              </Typography>
+
+              <Typography
+                sx={{
+                  mt: 0.4,
+                  fontSize: 13,
+                  color: "#64748b",
+                }}
+              >
+                Tổng hợp và quản lý kết quả học tập của học sinh
+              </Typography>
+            </Box>
+          </Box>
+
+          {/* CÁC NÚT THAO TÁC */}
+          <Stack
+            direction="row"
+            spacing={1}
+            alignItems="center"
+            sx={{
+              order: {
+                xs: 1,
+                md: 2,
+              },
+              alignSelf: {
+                xs: "flex-start",
+                md: "auto",
+              },
+            }}
+          >
+            <Tooltip title="Xuất kết quả Excel">
+              <IconButton
+                onClick={handleExportExcel}
+                sx={{
+                  ...circleIconStyle,
+                  color: "#1976d2",
+                }}
+              >
+                <FileDownload />
+              </IconButton>
+            </Tooltip>
+
+            <Tooltip title="Tải lại dữ liệu">
+              <span>
+                <IconButton
+                  disabled={!canRefresh}
+                  onClick={() =>
+                    loadResults({ showRefreshToast: true })
+                  }
+                  sx={{
+                    ...circleIconStyle,
+                    color: "#0288d1",
+                    "&:hover": {
+                      bgcolor: "#e1f5fe",
+                      color: "#0277bd",
+                    },
+                    "&.Mui-disabled": {
+                      bgcolor: "#f1f5f9",
+                      color: "#cbd5e1",
+                    },
+                  }}
+                >
+                  <RefreshRounded
+                    sx={{
+                      animation: loading
+                        ? "spin 1s linear infinite"
+                        : "none",
+                      "@keyframes spin": {
+                        "0%": {
+                          transform: "rotate(0deg)",
+                        },
+                        "100%": {
+                          transform: "rotate(360deg)",
+                        },
+                      },
+                    }}
+                  />
+                </IconButton>
+              </span>
+            </Tooltip>
+
+            <Tooltip title="Xóa dữ liệu nhiều lớp">
+              <IconButton
+                onClick={() => setDeleteDialogOpen(true)}
+                sx={{
+                  ...circleIconStyle,
+                  color: "#d32f2f",
+                  "&:hover": {
+                    bgcolor: "#ffebee",
+                    color: "#c62828",
+                  },
+                }}
+              >
+                <Delete />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+        </Box>
+      </Paper>
 
       {/* ================= BỘ LỌC ================= */}
       <Paper
@@ -1206,9 +1206,23 @@ export default function TongHopKQ() {
           <TableContainer
             sx={{
               width: "100%",
-              maxHeight: "calc(100vh - 390px)",
+
+              // Điện thoại: hiển thị toàn bộ chiều cao bảng
+              // Máy tính: giữ giới hạn chiều cao hiện tại
+              maxHeight: {
+                xs: "none",
+                sm: "calc(100vh - 390px)",
+              },
+
               minHeight: 260,
+
               overflowX: "auto",
+
+              overflowY: {
+                xs: "visible",
+                sm: "auto",
+              },
+
               "&::-webkit-scrollbar": {
                 height: 8,
                 width: 8,
@@ -1221,7 +1235,7 @@ export default function TongHopKQ() {
           >
             <Table
               size="small"
-              stickyHeader
+              stickyHeader={false}
               sx={{
                 minWidth: activityType === "ontap" ? 850 : 760,
                 borderCollapse: "separate",
