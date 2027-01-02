@@ -470,7 +470,7 @@ export default function TongHopDanhGia() {
             textAlign: "center",
             width: "100%",
             display: "block",
-            mt: 3,
+            mt: 5,
             mb: 2,
             textTransform: "uppercase",
           }}

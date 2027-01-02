@@ -1,5 +1,9 @@
+import {
+  doc,
+  getDoc,
+  writeBatch,
+} from "firebase/firestore";
 
-import { doc, getDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 
 export const handleSaveAll = async ({
@@ -32,81 +36,86 @@ export const handleSaveAll = async ({
     selectedSubject === "Công nghệ" ? "CongNghe" : "TinHoc";
 
   try {
-    const batch = writeBatch(db);
-    let changedCount = 0;
+    // 1. Lọc học sinh hợp lệ
+    const validStudents = students.filter(
+      (student) => student.maDinhDanh
+    );
 
-    // Đọc và so sánh từng học sinh trước khi ghi
-    for (const student of students) {
-      if (!student.maDinhDanh) continue;
+    // 2. Đọc Firestore SONG SONG
+    const results = await Promise.all(
+      validStudents.map(async (student) => {
+        const hsRef = doc(
+          db,
+          `DATA_${namHoc}`,
+          classKey,
+          "HOCSINH",
+          student.maDinhDanh
+        );
 
-      const hsRef = doc(
-        db,
-        `DATA_${namHoc}`,
-        classKey,
-        "HOCSINH",
-        student.maDinhDanh
-      );
+        const hsSnap = await getDoc(hsRef);
 
-      const hsSnap = await getDoc(hsRef);
+        const currentData = hsSnap.exists()
+          ? hsSnap.data()?.[subjectKey]?.ktdk?.[termDoc] || {}
+          : {};
 
-      const currentData = hsSnap.exists()
-        ? hsSnap.data()?.[subjectKey]?.ktdk?.[termDoc] || {}
-        : {};
+        const newDgtxGv = student.dgtx_gv ?? "";
+        const newMucDat = student.dgtx ?? "";
 
-      const newDgtxGv = student.dgtx_gv ?? "";
-      const newMucDat = student.dgtx ?? "";
+        const oldDgtxGv = currentData.dgtx_gv ?? "";
+        const oldMucDat = currentData.dgtx_mucdat ?? "";
 
-      const oldDgtxGv = currentData.dgtx_gv ?? "";
-      const oldMucDat = currentData.dgtx_mucdat ?? "";
+        return {
+          hsRef,
+          changed:
+            oldDgtxGv !== newDgtxGv ||
+            oldMucDat !== newMucDat,
+          newDgtxGv,
+          newMucDat,
+        };
+      })
+    );
 
-      // Không có thay đổi thì bỏ qua, không ghi Firestore
-      if (
-        oldDgtxGv === newDgtxGv &&
-        oldMucDat === newMucDat
-      ) {
-        continue;
-      }
+    // 3. Chỉ lấy học sinh có thay đổi
+    const changedResults = results.filter(
+      (item) => item.changed
+    );
 
-      batch.set(
-        hsRef,
-        {
-          [subjectKey]: {
-            ktdk: {
-              [termDoc]: {
-                dgtx_gv: newDgtxGv,
-                dgtx_mucdat: newMucDat,
+    // 4. Ghi Firestore bằng một batch
+    if (changedResults.length > 0) {
+      const batch = writeBatch(db);
+
+      changedResults.forEach((item) => {
+        batch.set(
+          item.hsRef,
+          {
+            [subjectKey]: {
+              ktdk: {
+                [termDoc]: {
+                  dgtx_gv: item.newDgtxGv,
+                  dgtx_mucdat: item.newMucDat,
+                },
               },
             },
           },
-        },
-        { merge: true }
-      );
+          { merge: true }
+        );
+      });
 
-      changedCount++;
-    }
-
-    // Chỉ commit khi thực sự có học sinh thay đổi
-    if (changedCount > 0) {
       await batch.commit();
 
-      // Xóa cache đúng lớp, môn và học kỳ hiện tại
+      // Xóa cache hiện tại
       const cacheKey = `${classKey}_${selectedSubject}_${termDoc}`;
 
-      if (setStudentData) {
-        setStudentData((prev) => {
-          const newCache = { ...prev };
-          delete newCache[cacheKey];
-          return newCache;
-        });
-      }
+      setStudentData?.((prev) => {
+        const newCache = { ...prev };
+        delete newCache[cacheKey];
+        return newCache;
+      });
     }
 
     setSnackbar?.({
       open: true,
-      message:
-        changedCount > 0
-          ? `Đã cập nhật ${changedCount} học sinh có thay đổi!`
-          : "Dữ liệu đã giống Firestore, không cần ghi lại!",
+      message: "Đã lưu dữ liệu thành công!",
       severity: "success",
     });
   } catch (error) {

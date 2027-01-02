@@ -203,20 +203,32 @@ export default function NhapdiemKTDK() {
 
       const termDoc = termMap[selectedSemester];
 
-      // Cập nhật Context
+      // Tính mức ĐGTX chung: ưu tiên Giáo viên, sau đó đến kết quả Học sinh
+      const finalDgtxMap = {};
+
+      students.forEach((student) => {
+        const maDinhDanh = student.maDinhDanh;
+
+        const mucDatGiaoVien = String(student.dgtx_gv ?? "").trim();
+        const mucDatHocSinh = String(dgtxMap?.[maDinhDanh] ?? "").trim();
+
+        finalDgtxMap[maDinhDanh] = mucDatGiaoVien || mucDatHocSinh;
+      });
+
+      // Cập nhật Context bằng mức ĐGTX chung
       setDgtxMucDatForClass(
         namHocKey,
         classKey,
         subjectKey,
         termDoc,
-        dgtxMap
+        finalDgtxMap
       );
 
       // Hiển thị ngay trên bảng
       setStudents((prev) =>
         prev.map((student) => ({
           ...student,
-          dgtx_mucdat: dgtxMap?.[student.maDinhDanh] ?? "",
+          dgtx_mucdat: finalDgtxMap[student.maDinhDanh] ?? "",
         }))
       );
 

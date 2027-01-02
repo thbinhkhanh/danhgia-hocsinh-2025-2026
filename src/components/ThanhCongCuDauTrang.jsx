@@ -94,7 +94,7 @@ export default function ThanhCongCuDauTrang({
         </Tooltip>
 
         {/* Nút Làm mới: Gọi trực tiếp hàm tải lại từ đầu */}
-        <Tooltip title="Tải lại dữ liệu từ đầu" arrow>
+        <Tooltip title="Làm mới dữ liệu" arrow>
           <IconButton
             onClick={onRefresh}
             sx={{

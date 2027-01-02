@@ -522,10 +522,10 @@ const BangTongHopDGTX = ({
                 width: 45,
                 minWidth: 45,
                 maxWidth: 45,
-                position: { xs: "static", sm: "sticky" },
+                position: "sticky",
                 top: 0,
                 left: { xs: "auto", sm: 0 },
-                zIndex: { xs: 1, sm: 12 },
+                zIndex: { xs: 10, sm: 12 },
               }}
             >
               STT
@@ -539,10 +539,10 @@ const BangTongHopDGTX = ({
                 width: 220,
                 minWidth: 220,
                 maxWidth: 220,
-                position: { xs: "static", sm: "sticky" },
+                position: "sticky",
                 top: 0,
                 left: { xs: "auto", sm: 45 },
-                zIndex: { xs: 1, sm: 12 },
+                zIndex: { xs: 10, sm: 12 },
               }}
             >
               HỌ VÀ TÊN
