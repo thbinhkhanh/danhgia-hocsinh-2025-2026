@@ -522,10 +522,10 @@ const BangTongHopDGTX = ({
                 width: 45,
                 minWidth: 45,
                 maxWidth: 45,
-                position: "sticky",
+                position: { xs: "static", sm: "sticky" },
                 top: 0,
-                left: 0,
-                zIndex: 12,
+                left: { xs: "auto", sm: 0 },
+                zIndex: { xs: 1, sm: 12 },
               }}
             >
               STT
@@ -539,10 +539,10 @@ const BangTongHopDGTX = ({
                 width: 220,
                 minWidth: 220,
                 maxWidth: 220,
-                position: "sticky",
+                position: { xs: "static", sm: "sticky" },
                 top: 0,
-                left: 45,
-                zIndex: 12,
+                left: { xs: "auto", sm: 45 },
+                zIndex: { xs: 1, sm: 12 },
               }}
             >
               HỌ VÀ TÊN
@@ -822,9 +822,9 @@ const BangTongHopDGTX = ({
                 <TableCell
                   align="center"
                   sx={{
-                    position: "sticky",
-                    left: 0,
-                    zIndex: 4,
+                    position: { xs: "static", sm: "sticky" },
+                    left: { xs: "auto", sm: 0 },
+                    zIndex: { xs: "auto", sm: 4 },
                     width: 45,
                     minWidth: 45,
                     maxWidth: 45,
@@ -837,9 +837,9 @@ const BangTongHopDGTX = ({
                 <TableCell
                   align="left"
                   sx={{
-                    position: "sticky",
-                    left: 45,
-                    zIndex: 4,
+                    position: { xs: "static", sm: "sticky" },
+                    left: { xs: "auto", sm: 45 },
+                    zIndex: { xs: "auto", sm: 4 },
                     width: 220,
                     minWidth: 220,
                     maxWidth: 220,
