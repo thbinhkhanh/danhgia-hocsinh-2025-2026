@@ -502,6 +502,8 @@ export default function PPCT() {
   // =========================================================
 
 
+
+
 return (
   <Box
     sx={{
@@ -518,15 +520,12 @@ return (
         mx: "auto",
         px: 0,
         boxSizing: "border-box",
-
-        // Không để các phần tử con bị co hẹp
         "& > .MuiPaper-root": {
           width: "100%",
           boxSizing: "border-box",
         },
       }}
     >
-
       {/* HEADER */}
 
       <Box
@@ -618,25 +617,24 @@ return (
       >
         <Box
           sx={{
-            p: { xs: 2, sm: 2.5 },
+            p: { xs: 1.5, sm: 2.5 },
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            gap: 2,
+            justifyContent: "flex-start",
+            gap: 1.5,
             flexWrap: "wrap",
           }}
         >
-          {/* BỘ LỌC */}
-
           <Box
             sx={{
               display: "flex",
-              alignItems: "center",
-              gap: 1.5,
+              alignItems: "flex-end",
+              gap: { xs: 1, sm: 1.5 },
               flexWrap: "wrap",
+              width: "100%",
             }}
           >
-            {/* MÔN */}
+            {/* MÔN HỌC */}
 
             <Box>
               <Typography
@@ -653,14 +651,12 @@ return (
               <FormControl
                 size="small"
                 sx={{
-                  width: { xs: 145, sm: 160 },
+                  width: { xs: 135, sm: 160 },
                 }}
               >
                 <Select
                   value={selectedMon}
-                  onChange={(e) =>
-                    setSelectedMon(e.target.value)
-                  }
+                  onChange={(e) => setSelectedMon(e.target.value)}
                   sx={{
                     bgcolor: "#fff",
                     borderRadius: 2,
@@ -674,18 +670,13 @@ return (
                     },
                   }}
                 >
-                  <MenuItem value="Tin học">
-                    Tin học
-                  </MenuItem>
-
-                  <MenuItem value="Công nghệ">
-                    Công nghệ
-                  </MenuItem>
+                  <MenuItem value="Tin học">Tin học</MenuItem>
+                  <MenuItem value="Công nghệ">Công nghệ</MenuItem>
                 </Select>
               </FormControl>
             </Box>
 
-            {/* KHỐI */}
+            {/* KHỐI LỚP */}
 
             <Box>
               <Typography
@@ -701,13 +692,11 @@ return (
 
               <FormControl
                 size="small"
-                sx={{ width: 100 }}
+                sx={{ width: { xs: 90, sm: 100 } }}
               >
                 <Select
                   value={selectedKhoi}
-                  onChange={(e) =>
-                    setSelectedKhoi(e.target.value)
-                  }
+                  onChange={(e) => setSelectedKhoi(e.target.value)}
                   sx={{
                     bgcolor: "#fff",
                     borderRadius: 2,
@@ -727,9 +716,10 @@ return (
               </FormControl>
             </Box>
 
-            {/* NĂM HỌC */}
+            {/* NĂM HỌC - ĐANG ẨN */}
 
-            {/*<Box>
+            {/*
+            <Box>
               <Typography
                 sx={{
                   fontSize: 11,
@@ -759,24 +749,36 @@ return (
               >
                 {config?.namHoc || "2026-2027"}
               </Box>
-            </Box>*/}
-          </Box>
+            </Box>
+            */}
 
-          {/* HIỂN THỊ CHỦ ĐỀ */}
+            {/* HIỂN THỊ CHỦ ĐỀ */}
 
-          <Box
-            sx={{
-              px: 1.5,
-              py: 0.7,
-              borderRadius: 2,
-              bgcolor: showChuDe ? "#eff6ff" : "#f8fafc",
-              border: "1px solid",
-              borderColor: showChuDe ? "#bfdbfe" : "#e2e8f0",
-            }}
-          >
-            <FormControlLabel
-              sx={{ m: 0 }}
-              control={
+            <Box
+              sx={{
+                height: 40,
+                width: { xs: 44, sm: "auto" },
+                minWidth: { xs: 44, sm: "auto" },
+                px: { xs: 0, sm: 1.5 },
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxSizing: "border-box",
+                borderRadius: 2,
+                bgcolor: showChuDe ? "#eff6ff" : "#f8fafc",
+                border: "1px solid",
+                borderColor: showChuDe ? "#bfdbfe" : "#e2e8f0",
+                flexShrink: 0,
+              }}
+            >
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 0.5,
+                }}
+              >
                 <Switch
                   checked={showChuDe}
                   onChange={(e) =>
@@ -784,20 +786,27 @@ return (
                   }
                   color="primary"
                   size="small"
+                  sx={{
+                    m: 0,
+                    p: 0.5,
+                  }}
                 />
-              }
-              label={
+
+                {/* Chỉ hiện chữ trên máy tính */}
+
                 <Typography
                   sx={{
+                    display: { xs: "none", sm: "block" },
                     fontSize: 13,
                     fontWeight: 700,
                     color: "#334155",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   Hiện chủ đề
                 </Typography>
-              }
-            />
+              </Box>
+            </Box>
           </Box>
         </Box>
       </Paper>
@@ -812,7 +821,6 @@ return (
           mb: 2,
         }}
       >
-        {/* SỐ NỘI DUNG */}
         <Paper
           elevation={0}
           sx={{
@@ -822,15 +830,28 @@ return (
             bgcolor: "#fff",
           }}
         >
-          <Typography sx={{ fontSize: { xs: 9, sm: 11 }, fontWeight: 700, color: "#64748b" }}>
+          <Typography
+            sx={{
+              fontSize: { xs: 9, sm: 11 },
+              fontWeight: 700,
+              color: "#64748b",
+            }}
+          >
             SỐ NỘI DUNG
           </Typography>
-          <Typography sx={{ fontSize: { xs: 19, sm: 23 }, fontWeight: 800, color: "#1976d2", mt: 0.3 }}>
+
+          <Typography
+            sx={{
+              fontSize: { xs: 19, sm: 23 },
+              fontWeight: 800,
+              color: "#1976d2",
+              mt: 0.3,
+            }}
+          >
             {ppct.length}
           </Typography>
         </Paper>
 
-        {/* LÝ THUYẾT */}
         <Paper
           elevation={0}
           sx={{
@@ -840,15 +861,28 @@ return (
             bgcolor: "#eff6ff",
           }}
         >
-          <Typography sx={{ fontSize: { xs: 9, sm: 11 }, fontWeight: 700, color: "#64748b" }}>
+          <Typography
+            sx={{
+              fontSize: { xs: 9, sm: 11 },
+              fontWeight: 700,
+              color: "#64748b",
+            }}
+          >
             TỔNG LÝ THUYẾT
           </Typography>
-          <Typography sx={{ fontSize: { xs: 19, sm: 23 }, fontWeight: 800, color: "#2563eb", mt: 0.3 }}>
+
+          <Typography
+            sx={{
+              fontSize: { xs: 19, sm: 23 },
+              fontWeight: 800,
+              color: "#2563eb",
+              mt: 0.3,
+            }}
+          >
             {tongLT}
           </Typography>
         </Paper>
 
-        {/* THỰC HÀNH */}
         <Paper
           elevation={0}
           sx={{
@@ -858,10 +892,24 @@ return (
             bgcolor: "#f0fdf4",
           }}
         >
-          <Typography sx={{ fontSize: { xs: 9, sm: 11 }, fontWeight: 700, color: "#64748b" }}>
+          <Typography
+            sx={{
+              fontSize: { xs: 9, sm: 11 },
+              fontWeight: 700,
+              color: "#64748b",
+            }}
+          >
             TỔNG THỰC HÀNH
           </Typography>
-          <Typography sx={{ fontSize: { xs: 19, sm: 23 }, fontWeight: 800, color: "#16a34a", mt: 0.3 }}>
+
+          <Typography
+            sx={{
+              fontSize: { xs: 19, sm: 23 },
+              fontWeight: 800,
+              color: "#16a34a",
+              mt: 0.3,
+            }}
+          >
             {tongTH}
           </Typography>
         </Paper>
@@ -984,19 +1032,14 @@ return (
         <TableContainer
           sx={{
             overflowX: "auto",
-
-            // Điện thoại: bỏ giới hạn chiều cao, không cuộn dọc riêng
-            // Máy tính: giữ chiều cao như cũ
             maxHeight: {
               xs: "none",
               sm: "calc(100vh - 340px)",
             },
-
             overflowY: {
               xs: "visible",
               sm: "auto",
             },
-
             "&::-webkit-scrollbar": {
               width: 7,
               height: 7,
@@ -1017,8 +1060,6 @@ return (
               borderSpacing: 0,
             }}
           >
-            {/* HEADER */}
-
             <TableHead>
               <TableRow>
                 <TableCell
@@ -1109,8 +1150,6 @@ return (
               </TableRow>
             </TableHead>
 
-            {/* BODY */}
-
             <TableBody>
               {ppct.length === 0 ? (
                 <TableRow>
@@ -1131,9 +1170,7 @@ return (
                         color: "#94a3b8",
                       }}
                     >
-                      <FileUploadIcon
-                        sx={{ fontSize: 36 }}
-                      />
+                      <FileUploadIcon sx={{ fontSize: 36 }} />
 
                       <Typography
                         fontSize={14}
@@ -1178,8 +1215,6 @@ return (
                         },
                       }}
                     >
-                      {/* TUẦN */}
-
                       <TableCell
                         align="center"
                         sx={{
@@ -1195,34 +1230,29 @@ return (
                         {row.tuan}
                       </TableCell>
 
-                      {/* CHỦ ĐỀ */}
-
-                      {showChuDe &&
-                        row._showChuDe && (
-                          <TableCell
-                            rowSpan={row._rowSpan}
-                            sx={{
-                              width: 320,
-                              maxWidth: 320,
-                              borderRight: "1px solid #e2e8f0",
-                              borderBottom: "1px solid #e2e8f0",
-                              verticalAlign: "middle",
-                              fontSize: 13,
-                              fontWeight: 700,
-                              color: "#1e40af",
-                              bgcolor: "#eff6ff",
-                              textTransform: "uppercase",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                            title={row.chuDe}
-                          >
-                            {row.chuDe}
-                          </TableCell>
-                        )}
-
-                      {/* TÊN BÀI HỌC */}
+                      {showChuDe && row._showChuDe && (
+                        <TableCell
+                          rowSpan={row._rowSpan}
+                          sx={{
+                            width: 320,
+                            maxWidth: 320,
+                            borderRight: "1px solid #e2e8f0",
+                            borderBottom: "1px solid #e2e8f0",
+                            verticalAlign: "middle",
+                            fontSize: 13,
+                            fontWeight: 700,
+                            color: "#1e40af",
+                            bgcolor: "#eff6ff",
+                            textTransform: "uppercase",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                          title={row.chuDe}
+                        >
+                          {row.chuDe}
+                        </TableCell>
+                      )}
 
                       <TableCell
                         sx={{
@@ -1243,8 +1273,6 @@ return (
                         {row.tenBaiHoc}
                       </TableCell>
 
-                      {/* LÝ THUYẾT */}
-
                       <TableCell
                         align="center"
                         sx={{
@@ -1257,8 +1285,6 @@ return (
                       >
                         {row.lt || ""}
                       </TableCell>
-
-                      {/* THỰC HÀNH */}
 
                       <TableCell
                         align="center"
@@ -1429,5 +1455,4 @@ return (
     />
   </Box>
 );
-
 }

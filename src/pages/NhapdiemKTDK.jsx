@@ -12,6 +12,8 @@ import {
   InputLabel,
   Snackbar,
   Alert,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
 
 // ================= FIREBASE =================
@@ -22,6 +24,9 @@ import {
 } from "firebase/firestore";
 
 import { useNavigate } from "react-router-dom";
+
+import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
+import { fetchDgtxForKTDK } from "../utils/fetchDgtxForKTDK";
 
 // ================= CONTEXT =================
 import { StudentContext } from "../context/StudentContext";
@@ -59,6 +64,7 @@ export default function NhapdiemKTDK() {
     getStudentsForClass,
     setStudentsForClass,
     getDgtxMucDat,
+    setDgtxMucDatForClass,
   } = useContext(StudentKTDKContext);
 
   // 🔹 Dùng chung danh sách lớp + lớp đang chọn
@@ -95,6 +101,7 @@ export default function NhapdiemKTDK() {
 
   // ================= DATA STATE =================
   const [nhanXetData, setNhanXetData] = useState(null);
+  const [checkDgtxCache, setCheckDgtxCache] = useState(false);
 
   useEffect(() => {
     if (config?.mon && config.mon !== selectedSubject) {
@@ -125,6 +132,21 @@ export default function NhapdiemKTDK() {
       clsToFetch = arg;
     }
 
+    /*await fetchStudentsUtil({
+      cls: clsToFetch,
+      selectedClass,
+      config,
+      selectedSubject,
+      namHocKey,
+      getDgtxMucDat,
+      generateNhanXet,
+      setStudents,
+      setOriginalStudents,
+      setStudentsForClass,
+      studentData,
+      setStudentData,
+      forceReload: reloadFlag, 
+    });*/
     await fetchStudentsUtil({
       cls: clsToFetch,
       selectedClass,
@@ -138,9 +160,141 @@ export default function NhapdiemKTDK() {
       setStudentsForClass,
       studentData,
       setStudentData,
-      forceReload: reloadFlag, // 👈 Đảm bảo truyền cờ làm mới xuống utility
+      forceReload: reloadFlag,
     });
+
+    setCheckDgtxCache(true);
   };
+
+  // ================= TÍNH ĐGTX =================
+  const handleCalculateDgtx = async () => {
+    if (!selectedClass) {
+      setSnackbar({
+        open: true,
+        message: "Vui lòng chọn lớp!",
+        severity: "warning",
+      });
+      return;
+    }
+
+    try {
+      const selectedSemester = config?.hocKy || "Giữa kỳ I";
+
+      // Tính ĐGTX theo lớp, môn và học kỳ
+      const dgtxMap = await fetchDgtxForKTDK({
+        db,
+        namHocKey,
+        selectedClass,
+        selectedSubject,
+        selectedSemester,
+      });
+
+      const classKey = selectedClass.replace(/\./g, "_");
+
+      const subjectKey =
+        selectedSubject === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+      const termMap = {
+        "Giữa kỳ I": "GKI",
+        "Cuối kỳ I": "CKI",
+        "Giữa kỳ II": "GKII",
+        "Cuối năm": "CN",
+      };
+
+      const termDoc = termMap[selectedSemester];
+
+      // Cập nhật Context
+      setDgtxMucDatForClass(
+        namHocKey,
+        classKey,
+        subjectKey,
+        termDoc,
+        dgtxMap
+      );
+
+      // Hiển thị ngay trên bảng
+      setStudents((prev) =>
+        prev.map((student) => ({
+          ...student,
+          dgtx_mucdat: dgtxMap?.[student.maDinhDanh] ?? "",
+        }))
+      );
+
+      /*setSnackbar({
+        open: true,
+        message: "Đã tính và cập nhật ĐGTX thành công!",
+        severity: "success",
+      });*/
+    } catch (error) {
+      console.error("Lỗi tính ĐGTX:", error);
+
+      setSnackbar({
+        open: true,
+        message: "Không thể tính ĐGTX: " + error.message,
+        severity: "error",
+      });
+    }
+  };
+
+  // ================= KHÔI PHỤC ĐGTX TỪ CONTEXT =================
+  useEffect(() => {
+    if (!checkDgtxCache || students.length === 0 || !selectedClass) return;
+
+    const selectedSemester = config?.hocKy || "Giữa kỳ I";
+
+    const classKey = selectedClass.replace(/\./g, "_");
+    const subjectKey =
+      selectedSubject === "Công nghệ" ? "CongNghe" : "TinHoc";
+
+    const termMap = {
+      "Giữa kỳ I": "GKI",
+      "Cuối kỳ I": "CKI",
+      "Giữa kỳ II": "GKII",
+      "Cuối năm": "CN",
+    };
+
+    const termDoc = termMap[selectedSemester];
+
+    const cachedMap = {};
+
+    students.forEach((student) => {
+      cachedMap[student.maDinhDanh] = getDgtxMucDat(
+        namHocKey,
+        classKey,
+        subjectKey,
+        termDoc,
+        student.maDinhDanh
+      );
+    });
+
+    const hasCompleteCache = students.every(
+      (student) =>
+        cachedMap[student.maDinhDanh] !== null &&
+        cachedMap[student.maDinhDanh] !== undefined &&
+        cachedMap[student.maDinhDanh] !== ""
+    );
+
+    if (hasCompleteCache) {
+      setStudents((prev) =>
+        prev.map((student) => ({
+          ...student,
+          dgtx_mucdat: cachedMap[student.maDinhDanh],
+        }))
+      );
+
+      setCheckDgtxCache(false);
+    } else {
+      setCheckDgtxCache(false);
+      handleCalculateDgtx();
+    }
+  }, [
+    checkDgtxCache,
+    students,
+    selectedClass,
+    selectedSubject,
+    config?.hocKy,
+    namHocKey,
+  ]);
 
   useEffect(() => {
     fetchStudentsAndStatus();
@@ -148,23 +302,29 @@ export default function NhapdiemKTDK() {
 
 
   // 2️⃣ Hàm handleRefresh gọi thẳng và bật cờ forceReload: true
+  // Làm mới dữ liệu và tính lại ĐGTX
   const handleRefresh = async () => {
     try {
+      // Bước 1: Tải lại danh sách học sinh
       await fetchStudentsAndStatus({
         cls: selectedClass,
-        forceReload: true, // 👈 Ép tải mới từ Firestore, bỏ qua cache
+        forceReload: true,
       });
+
+      // Bước 2: Tính lại ĐGTX theo lớp, môn và học kỳ đang chọn
+      await handleCalculateDgtx();
 
       setSnackbar({
         open: true,
-        message: "Đã làm mới dữ liệu",
+        message: "Đã làm mới dữ liệu và tính lại ĐGTX thành công!",
         severity: "success",
       });
     } catch (error) {
       console.error("❌ Lỗi khi làm mới:", error);
+
       setSnackbar({
         open: true,
-        message: `❌ Lỗi khi làm mới: ${error.message}`,
+        message: `Lỗi khi làm mới: ${error.message}`,
         severity: "error",
       });
     }
@@ -367,6 +527,26 @@ export default function NhapdiemKTDK() {
               <MenuItem value="Công nghệ">Công nghệ</MenuItem>
             </Select>
           </FormControl>
+
+          {/* Nút tính ĐGTX */}
+          {/*<Tooltip title="Tính ĐGTX theo học kỳ đang chọn">
+            <IconButton
+              onClick={handleCalculateDgtx}
+              sx={{
+                mt: 1,
+                color: "#1976d2",
+                border: "1px solid #1976d2",
+                borderRadius: 2,
+                width: 38,
+                height: 38,
+                "&:hover": {
+                  bgcolor: "#e3f2fd",
+                },
+              }}
+            >
+              <CalculateOutlinedIcon />
+            </IconButton>
+          </Tooltip>*/}
         </Box>
 
         {/* 🧾 Bảng học sinh */}

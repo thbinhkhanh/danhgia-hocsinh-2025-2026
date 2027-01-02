@@ -1,25 +1,19 @@
-import { doc, writeBatch } from "firebase/firestore";
+
+import { doc, getDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
-import { tinhVaLuuDiemDGTX } from "./tinhVaLuuDiemDGTX";
 
 export const handleSaveAll = async ({
   students,
-  config,
   selectedClass,
   selectedSubject,
+  config,
   namHocKey,
   setStudentData,
   setSnackbar,
 }) => {
-  if (!students || students.length === 0) return;
+  if (!students?.length || !selectedClass || !selectedSubject) return;
 
-  const selectedSemester =
-    config?.hocKy || "Giữa kỳ I";
-
-  const selectedMon =
-    selectedSubject || config?.mon || "Công nghệ";
-
-  const isCongNghe = selectedMon === "Công nghệ";
+  const selectedSemester = config?.hocKy || "Giữa kỳ I";
 
   const mapTerm = {
     "Giữa kỳ I": "GKI",
@@ -28,107 +22,99 @@ export const handleSaveAll = async ({
     "Cuối năm": "CN",
   };
 
-  const termDoc = mapTerm[selectedSemester] || "CN";
+  const termDoc = mapTerm[selectedSemester];
+  if (!termDoc) return;
 
-  const isGiuaKy = selectedSemester
-    .toLowerCase()
-    .includes("giữa");
+  const classKey = String(selectedClass).replace(/\./g, "_");
+  const namHoc = String(namHocKey).replace(/-/g, "_");
 
-  const weekRangeMap = {
-    "Giữa kỳ I": { from: 1, to: 9 },
-    "Giữa kỳ II": { from: 19, to: 27 },
-  };
-
-  const weekRange =
-    weekRangeMap[selectedSemester] || {
-      from: 1,
-      to: 9,
-    };
-
-  const classKey = String(selectedClass || "")
-    .replace(/\./g, "_");
-
-  const namHoc = String(namHocKey || "")
-    .replace(/-/g, "_");
-
-  const batch = writeBatch(db);
-
-  students.forEach((s) => {
-    if (!s.maDinhDanh) return;
-
-    const hsRef = doc(
-      db,
-      `DATA_${namHoc}`,
-      classKey,
-      "HOCSINH",
-      s.maDinhDanh
-    );
-
-    const termUpdate = {};
-
-    if (s.dgtx_gv !== undefined) {
-      termUpdate.dgtx_gv = s.dgtx_gv;
-    }
-
-    if (s.dgtx !== undefined) {
-      termUpdate.dgtx_mucdat = s.dgtx;
-    }
-
-    if (Object.keys(termUpdate).length === 0) return;
-
-    batch.set(
-      hsRef,
-      {
-        [isCongNghe ? "CongNghe" : "TinHoc"]: {
-          ktdk: {
-            [termDoc]: termUpdate,
-          },
-        },
-      },
-      { merge: true }
-    );
-  });
+  const subjectKey =
+    selectedSubject === "Công nghệ" ? "CongNghe" : "TinHoc";
 
   try {
-    await batch.commit();
+    const batch = writeBatch(db);
+    let changedCount = 0;
 
-    if (isGiuaKy) {
-      await tinhVaLuuDiemDGTX({
-        namHocKey,
-        selectedClass,
-        selectedSubject: selectedMon,
-        selectedSemester,
-        weekFrom: weekRange.from,
-        weekTo: weekRange.to,
-      });
+    // Đọc và so sánh từng học sinh trước khi ghi
+    for (const student of students) {
+      if (!student.maDinhDanh) continue;
+
+      const hsRef = doc(
+        db,
+        `DATA_${namHoc}`,
+        classKey,
+        "HOCSINH",
+        student.maDinhDanh
+      );
+
+      const hsSnap = await getDoc(hsRef);
+
+      const currentData = hsSnap.exists()
+        ? hsSnap.data()?.[subjectKey]?.ktdk?.[termDoc] || {}
+        : {};
+
+      const newDgtxGv = student.dgtx_gv ?? "";
+      const newMucDat = student.dgtx ?? "";
+
+      const oldDgtxGv = currentData.dgtx_gv ?? "";
+      const oldMucDat = currentData.dgtx_mucdat ?? "";
+
+      // Không có thay đổi thì bỏ qua, không ghi Firestore
+      if (
+        oldDgtxGv === newDgtxGv &&
+        oldMucDat === newMucDat
+      ) {
+        continue;
+      }
+
+      batch.set(
+        hsRef,
+        {
+          [subjectKey]: {
+            ktdk: {
+              [termDoc]: {
+                dgtx_gv: newDgtxGv,
+                dgtx_mucdat: newMucDat,
+              },
+            },
+          },
+        },
+        { merge: true }
+      );
+
+      changedCount++;
     }
 
-    // Xóa cache sau khi ghi thành công
-    const cacheKey =
-      `${classKey}_${selectedMon}_${termDoc}`;
+    // Chỉ commit khi thực sự có học sinh thay đổi
+    if (changedCount > 0) {
+      await batch.commit();
 
-    if (setStudentData) {
-      setStudentData((prev) => {
-        const newCache = { ...prev };
-        delete newCache[cacheKey];
-        return newCache;
-      });
+      // Xóa cache đúng lớp, môn và học kỳ hiện tại
+      const cacheKey = `${classKey}_${selectedSubject}_${termDoc}`;
+
+      if (setStudentData) {
+        setStudentData((prev) => {
+          const newCache = { ...prev };
+          delete newCache[cacheKey];
+          return newCache;
+        });
+      }
     }
 
     setSnackbar?.({
       open: true,
-      message: "✅ Lưu dữ liệu thành công!",
+      message:
+        changedCount > 0
+          ? `Đã cập nhật ${changedCount} học sinh có thay đổi!`
+          : "Dữ liệu đã giống Firestore, không cần ghi lại!",
       severity: "success",
     });
-  } catch (err) {
-    console.error(
-      "❌ Lỗi ghi dữ liệu lên Firestore:",
-      err
-    );
+  } catch (error) {
+    console.error("Lỗi lưu xếp loại:", error);
 
     setSnackbar?.({
       open: true,
-      message: `❌ Lỗi lưu dữ liệu: ${err.message}`,
+      message: `Lỗi lưu dữ liệu: ${error.message}`,
       severity: "error",
     });
   }

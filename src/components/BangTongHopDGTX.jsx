@@ -579,7 +579,7 @@ const BangTongHopDGTX = ({
                           fontWeight: 700,
                         }}
                       >
-                        TUẦN {week.weekNum}
+                        T{week.weekNum}
                       </Typography>
 
                       <Tooltip
@@ -651,7 +651,8 @@ const BangTongHopDGTX = ({
                 <Typography
                   sx={{
                     color: "#fff",
-                    fontSize: 13,
+                    fontSize: 14,
+                    fontWeight: 700,
                   }}
                 >
                   Giáo viên

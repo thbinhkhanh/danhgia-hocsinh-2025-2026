@@ -117,7 +117,45 @@ export const StudentKTDKProvider = ({ children }) => {
   // LƯU MỨC ĐẠT CHO CẢ LỚP
   // Dùng khi TongHopDanhGia đã tính xong danh sách học sinh
   // ============================================================
+
   const setDgtxMucDatForClass = (
+    namHocKey,
+    classKey,
+    subjectKey,
+    termDoc,
+    data
+  ) => {
+    setDgtxMucDatState((prev) => {
+      const current =
+        prev?.[namHocKey]?.[classKey]?.[subjectKey]?.[termDoc] || {};
+
+      // Chỉ cập nhật những giá trị thực sự thay đổi
+      const changed = Object.entries(data).some(
+        ([id, value]) => current[id] !== value
+      );
+
+      if (!changed) return prev;
+
+      return {
+        ...prev,
+        [namHocKey]: {
+          ...prev[namHocKey],
+          [classKey]: {
+            ...prev[namHocKey]?.[classKey],
+            [subjectKey]: {
+              ...prev[namHocKey]?.[classKey]?.[subjectKey],
+              [termDoc]: {
+                ...current,
+                ...data,
+              },
+            },
+          },
+        },
+      };
+    });
+  };
+
+  const setDgtxMucDatForClass_Err = (
     namHocKey,
     classKey,
     subjectKey,

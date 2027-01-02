@@ -40,8 +40,8 @@ import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 const menuItems = [
   { label: "Phòng thi trực tuyến", path: "/dashboard/hocsinh", icon: <SchoolRoundedIcon /> },
   { label: "Tiến trình kiểm tra", path: "/giaovien", icon: <TimelineRoundedIcon /> },
-  { label: "Quá trình học tập", path: "/tonghopdanhgia", icon: <FactCheckRoundedIcon /> },
   { label: "Kết quả kiểm tra", path: "/ketqua", icon: <BarChartRoundedIcon /> },
+  { label: "Quá trình học tập", path: "/tonghopdanhgia", icon: <FactCheckRoundedIcon /> },
   { label: "Nhập điểm KTĐK", path: "/nhapdiemktdk", icon: <EditNoteRoundedIcon /> },
   { label: "Thống kê KTĐK", path: "/thongke", icon: <InsightsRoundedIcon /> },
   { label: "Xuất kết quả KTĐK", path: "/xuatdanhgia", icon: <FileDownloadRoundedIcon /> },
